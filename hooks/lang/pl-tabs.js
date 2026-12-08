@@ -1267,8 +1267,8 @@ export const PL_TABS = {
     '🌌 Litery Unown układają się na niebie: {words}',
   '🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!':
     '🌟 Raz w życiu litery ułożyły na niebie POKE, a pod budynkami CLAUDE!',
-  '📖 Unown dictionary {n}/{all}':
-    '📖 Słownik Unown {n}/{all}',
+  '📖 Unown dictionary, words seen: {n}':
+    '📖 Słownik Unown, zobaczone słowa: {n}',
   '🧩 Pieces of the ancient mosaic uncovered: {n}':
     '🧩 Odsłonięte kawałki starożytnej mozaiki: {n}',
   "🧩 The ancient mosaic on the dig's floor is whole!":

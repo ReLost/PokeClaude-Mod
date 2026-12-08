@@ -11,7 +11,7 @@ import { t } from '../i18n.js'
 import { FLOAT_MS, floatPeriod, periodStart, ruinsOpen } from '../ruins.js'
 import { digOf, isRareFind } from '../ruinsdig.js'
 import { DAY_MS, newNotebook, nextFrom, notebookOf, THEORIES, withEntry, withSeen } from '../ruinsnotes.js'
-import { dictionaryOf, isLateNight, OCCASION_WORDS, ONCE_ROWS, rowsWords, skyRows, wordPeriodFrom } from '../ruinssky.js'
+import { dictionaryOf, isLateNight, ONCE_ROWS, rowsWords, skyRows, wordPeriodFrom } from '../ruinssky.js'
 import { S } from '../state.js'
 import { isWhole } from '../unown.js'
 import { mondayOf } from '../weekly.js'
@@ -136,21 +136,17 @@ function entryLines(entry, once) {
 const theoryOf = (entry) => (entry.theory === null ? null : '💭 ' + t(THEORIES[entry.theory].text))
 const FIRST_ENTRY = 'The researchers write their first entry on Monday.'
 
-// The dictionary: every word the sky may spell in the mod's language, a to z, those seen in capitals,
-// the rest a dot a letter, folded under its head until clicked. An event's words only while events
-// are on, your birthday's once it's saved, unless seen.
+// The dictionary: the words of the mod's language seen in the sky, a to z, folded under its head until
+// clicked, and how many, never how many there are; none seen, no dictionary
 export const DICTIONARY_FOLD = 'ruins-notebook-dictionary'
-const occasionsOpen = () => (S.eventsOn ? Object.keys(OCCASION_WORDS).filter((name) => name !== 'Birthday' || S.birthday) : [])
 function dictionaryShown(book) {
   const seen = new Set(book?.dictionary ?? [])
-  const open = new Set(dictionaryOf(S.language, occasionsOpen()))
-  const words = dictionaryOf(S.language).filter((word) => open.has(word) || seen.has(word))
-  const n = words.filter((word) => seen.has(word)).length
-  return { head: t('📖 Unown dictionary {n}/{all}', { n, all: words.length }) + (n === words.length ? ' ✓' : ''), words: words.map((word) => (seen.has(word) ? word.toUpperCase() : '·'.repeat(word.length))).join(', ') }
+  const words = dictionaryOf(S.language).filter((word) => seen.has(word))
+  return words.length === 0 ? null : { head: t('📖 Unown dictionary, words seen: {n}', { n: words.length }), words: words.map((word) => word.toUpperCase()).join(', ') }
 }
-function dictionaryFold(elements, book) {
+function dictionaryFold(elements, shown) {
   const { Box, Text } = elements
-  const { head, words } = dictionaryShown(book)
+  const { head, words } = shown
   const fold = buttonsClient(elements, DICTIONARY_FOLD, [{ key: DICTIONARY_FOLD, label: (S.ruinsDictionaryOpen ? '▾ ' : '▸ ') + head, plain: true, bold: true }])
   return S.ruinsDictionaryOpen ? Box({ flexDirection: 'column', children: [fold, Text({ children: [words] })] }) : fold
 }
@@ -166,6 +162,7 @@ export function notebookSection(elements, book) {
   const entries = (book?.entries ?? []).toReversed()
   const page = Math.min(S.ruinsNotebookPage, lastNotebookPage(book))
   const shown = entries.slice(page * ENTRIES_SHOWN, (page + 1) * ENTRIES_SHOWN)
+  const dictionary = dictionaryShown(book)
   const entryBox = (entry) => {
     const theory = theoryOf(entry)
     const gold = goldLines(entry, book.once).map((line) => Text({ bold: true, color: FRAME_GOLD, children: [line] }))
@@ -183,17 +180,18 @@ export function notebookSection(elements, book) {
     paddingX: 1,
     children: [
       Text({ bold: true, children: [t("📓 Researchers' notebook")] }),
-      dictionaryFold(elements, book),
+      ...(dictionary ? [dictionaryFold(elements, dictionary)] : []),
       ...(entries.length === 0 ? [Text({ dimColor: true, children: [t(FIRST_ENTRY)] })] : []),
       ...shown.map(entryBox),
       ...(pages.length > 0 ? [buttonsClient(elements, 'ruins-notebook-pages', pages)] : []),
     ],
   })
 }
-// In a terminal, the latest entry in words, and how much of the dictionary is seen
+// In a terminal, the latest entry in words, and how many words the dictionary holds
 export function notebookText(book) {
   const entry = book?.entries.at(-1)
-  const dictionary = '\n  ' + dictionaryShown(book).head
+  const shown = dictionaryShown(book)
+  const dictionary = shown ? '\n  ' + shown.head : ''
   if (!entry) return t("📓 Researchers' notebook") + ': ' + t(FIRST_ENTRY) + dictionary
   const theory = theoryOf(entry)
   return [t("📓 Researchers' notebook") + ', ' + entryDays(entry) + ':', ...goldLines(entry, book.once), ...entryLines(entry, book.once), ...(theory ? [theory] : [])].join('\n  ') + dictionary

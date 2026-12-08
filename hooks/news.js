@@ -8,6 +8,15 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.99.3',
+    icon: '📖',
+    title: 'The Unown keep a secret',
+    rank: 1,
+    items: [
+      "📖 The researchers' notebook shows no Unown dictionary till you've seen the first word in the sky. Then it lists the words you saw, a to z, with how many, and keeps how many there are in all a secret.",
+    ],
+  },
+  {
     version: '0.99.2',
     icon: '📌',
     title: 'The Pokédex remembers',
@@ -59,7 +68,7 @@ export const NEWS = [
       "The four latest entries show, and Older entries ▸ pages back through a year of them. In a terminal, the Ruins tell the latest.",
       "🌌 Now and then, about every two hours, the Unown letters floating over the Ruins line up into a word in the sky for ten minutes: a word in the mod's language, of letters you caught. The notebook notes each one you saw. And once ever, something more.",
       "🎃 On the days of events, the words in the sky are the day's own, as boo! at Halloween or happy on your birthday. After a commit or a push that works, the next word spells COMMIT; after tests that pass, TEST. And about one word in 50 comes in shiny colors, noted with ✨.",
-      "📖 The notebook's Unown dictionary lists, a to z, every word the sky can spell: those you saw in capitals, the rest a dot for each letter, with how many you've seen.",
+      "📖 Once the first word is seen, the notebook opens an Unown dictionary: every word you saw in the sky, a to z, and how many. How many there are in all, it doesn't say.",
       "Unown C, G, S, Z and ? float over the Ruins, stand on their walls and in their niche at full size now, no longer halved.",
     ],
   },

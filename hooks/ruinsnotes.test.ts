@@ -21,8 +21,6 @@ const reportOf = (glyphs: string, when = 1) => ({ caught: Object.fromEntries([..
 const EVERY = reportOf(GLYPHS.join(''))
 const NO_SKY = { once: null, spelled: 0 }
 const sky = (language = 'en', more = {}) => ({ language, sky: NO_SKY, ...more })
-// The events' names but your birthday's, none saved
-const BIRTHDAYLESS = Object.keys(OCCASION_WORDS).filter((name) => name !== 'Birthday')
 // The first period from from on whose rows the sky has, as the Report and the notebook allow
 function wordPeriod(from: number, report = EVERY, options = sky()) {
   for (let period = floatPeriod(from); ; period++) if (skyRows(report, period, options)) return period
@@ -287,49 +285,36 @@ test('the scene draws a word in the sky in place of the letters floating, standi
   expect(await front()).toBe(word)
 })
 
-test('the dictionary folds open on the words seen, a dot a letter for the rest, and POKE CLAUDE shine in their entry', { timeoutMs: 60000 }, async ($, on) => {
+test("the dictionary folds open on the words seen, an event's too with events off, never telling how many there are, and POKE CLAUDE shine in their entry", { timeoutMs: 60000 }, async ($, on) => {
   const entry = { from: at(11, 30, 0), to: at(12, 7, 0), finds: [], letters: [], words: [], theory: null }
-  const notebook = { ...newNotebook(at(11, 30, 0)), entries: [entry], once: floatPeriod(at(12, 2)), spelled: 6, dictionary: ['hello', 'poke', 'claude'] }
+  const notebook = { ...newNotebook(at(11, 30, 0)), entries: [entry], once: floatPeriod(at(12, 2)), spelled: 6, dictionary: ['hello', 'poke', 'claude', 'candles'] }
   const { clock } = await startedWith($, on, { ...RUINS, alphNotebook: notebook }, {}, { now: at(12, 9) })
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
-  const all = dictionaryOf('en', []).length
   const text = textOf(await tab.drawn())
-  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▸ 📖 Unown dictionary 3/' + all])
+  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▸ 📖 Unown dictionary, words seen: 4'])
   expect(text).toContain('🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!')
   expect(text).not.toContain('A quiet week')
   expect(text).not.toContain('HELLO')
   await tab.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
   await clock.advance(100)
   const open = textOf(await tab.drawn())
-  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Unown dictionary 3/' + all])
-  expect(open).toContain('CLAUDE, ')
-  expect(open).toContain('HELLO')
-  expect(open).toContain(', ·····, ')
-  expect(open).not.toContain('AMBER')
-  expect(textOf(await (await terminalOf($)).drawn())).toContain('📖 Unown dictionary 3/' + all)
+  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Unown dictionary, words seen: 4'])
+  expect(open).toContain('CANDLES, CLAUDE, HELLO, POKE')
+  expect(open).not.toContain('··')
+  expect(textOf(await (await terminalOf($)).drawn())).toContain('📖 Unown dictionary, words seen: 4')
   await run($, 'language pl')
   await clock.advance(100)
   const polish = textOf(await tab.drawn())
-  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Słownik Unown 2/' + dictionaryOf('pl', []).length])
+  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Słownik Unown, zobaczone słowa: 2'])
   expect(polish).toContain('🌟 Raz w życiu litery ułożyły na niebie POKE, a pod budynkami CLAUDE!')
 })
 
-test("the dictionary counts an event's words while events are on, your birthday's once it's saved, and any seen", { timeoutMs: 60000 }, async ($, on) => {
-  const notebook = { ...newNotebook(at(11, 30, 0)), dictionary: ['candles'] }
-  const { clock } = await startedWith($, on, { ...RUINS, events: true, alphNotebook: notebook }, {}, { now: at(12, 9) })
+test('no dictionary shows before the first word seen in the sky', { timeoutMs: 60000 }, async ($, on) => {
+  await startedWith($, on, { ...RUINS, alphNotebook: newNotebook(at(11, 30, 0)) }, {}, { now: at(12, 9) })
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
-  const withCandles = (occasions: string[]) => new Set([...dictionaryOf('en', occasions), 'candles']).size
-  const head = async () => {
-    await tab.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
-    await clock.advance(100)
-    return (await labelsOf(tab, 'ruins-notebook-dictionary'))[0].slice(2)
-  }
-  expect(await head()).toBe('📖 Unown dictionary 1/' + withCandles(BIRTHDAYLESS))
-  await run($, 'birthday 03-12')
-  expect(await head()).toBe('📖 Unown dictionary 1/' + dictionaryOf('en').length)
-  await run($, 'events')
-  expect(await head()).toBe('📖 Unown dictionary 1/' + withCandles([]))
-  expect(withCandles([])).toBeLessThan(withCandles(BIRTHDAYLESS))
+  expect(nodesOf(await tab.drawn()).some((n) => n.type === 'Client' && propsOf(n).key === 'ruins-notebook-dictionary')).toBe(false)
+  expect(textOf(await tab.drawn())).toContain("📓 Researchers' notebook")
+  expect(textOf(await (await terminalOf($)).drawn())).not.toContain('Unown dictionary')
 })
 
 test("a trip west, Monday's midnight coming hours later, writes no extra entry", { timeoutMs: 60000 }, async ($, on) => {

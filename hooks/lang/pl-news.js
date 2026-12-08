@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  'The Unown keep a secret': 'Unown mają sekret',
   'The Pokédex remembers': 'Pokédex pamięta',
   'Babies wait for Johto': 'Maluchy czekają na Johto',
   'A closer look at the Lab': 'Laboratorium z bliska',
@@ -86,6 +87,9 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.99.3
+  "📖 The researchers' notebook shows no Unown dictionary till you've seen the first word in the sky. Then it lists the words you saw, a to z, with how many, and keeps how many there are in all a secret.":
+    '📖 Notatnik badaczy nie pokazuje Słownika Unown, dopóki nie zobaczysz pierwszego słowa na niebie. Potem wypisuje zobaczone słowa, alfabetycznie, z ich liczbą, a to, ile jest wszystkich, zostaje tajemnicą.',
   // 0.99.2
   '📌 On the desktop, a Pokédex entry tells when Professor Oak last studied that kind in his Lab, and what he wrote.':
     '📌 Na pulpicie wpis w Pokédexie mówi, kiedy Profesor Oak ostatnio badał ten gatunek w swoim Laboratorium i co zapisał.',
@@ -119,8 +123,8 @@ export const PL_NEWS = {
     "🌌 Od czasu do czasu, mniej więcej co dwie godziny, litery Unown unoszące się nad Ruinami układają się na dziesięć minut w słowo na niebie: słowo w języku moda, z liter, które masz. Notatnik zapisuje każde, które zobaczysz. A raz, tylko raz, coś więcej.",
   "🎃 On the days of events, the words in the sky are the day's own, as boo! at Halloween or happy on your birthday. After a commit or a push that works, the next word spells COMMIT; after tests that pass, TEST. And about one word in 50 comes in shiny colors, noted with ✨.":
     "🎃 W dni wydarzeń słowa na niebie pasują do dnia, jak buu! w Halloween albo stolat! w Twoje urodziny. Po udanym commicie albo pushu następne słowo to COMMIT, a po testach, które przechodzą, TESTY. A mniej więcej co pięćdziesiąte słowo ma kolory shiny i trafia do notatnika z ✨.",
-  "📖 The notebook's Unown dictionary lists, a to z, every word the sky can spell: those you saw in capitals, the rest a dot for each letter, with how many you've seen.":
-    "📖 Słownik Unown w notatniku wypisuje alfabetycznie każde słowo, które może pojawić się na niebie: już zobaczone wielkimi literami, resztę kropką za każdą literę, z licznikiem zobaczonych.",
+  "📖 Once the first word is seen, the notebook opens an Unown dictionary: every word you saw in the sky, a to z, and how many. How many there are in all, it doesn't say.":
+    "📖 Po pierwszym zobaczonym słowie w notatniku pojawia się Słownik Unown: alfabetycznie każde słowo zobaczone na niebie, z ich liczbą. Ile jest wszystkich, tego nie zdradza.",
   "Unown C, G, S, Z and ? float over the Ruins, stand on their walls and in their niche at full size now, no longer halved.":
     "Unowny C, G, S, Z i ? unoszą się nad Ruinami, stoją na ścianach i w swojej niszy w pełnej wielkości, już nie pomniejszone o połowę.",
   // 0.98.2

@@ -60,14 +60,13 @@ export const ONCE_ROWS = ['poke', 'claude']
 export const ONCE_AFTER = 5
 const inLanguage = (words, language) => words?.[language] ?? words?.en
 const dictionaries = new Map()
-// Every word the sky may spell in a language, on the days of the events named, a to z
-export function dictionaryOf(language, occasions = Object.keys(OCCASION_WORDS)) {
-  const key = language + '|' + occasions.join('|')
-  if (!dictionaries.has(key)) {
+// Every word the sky may spell in a language, a to z
+export function dictionaryOf(language) {
+  if (!dictionaries.has(language)) {
     const of = (words) => inLanguage(words, language)
-    dictionaries.set(key, [...new Set([...of(SKY_WORDS), ...of(NIGHT_WORDS), ...occasions.flatMap((name) => of(OCCASION_WORDS[name]) ?? []), ...Object.values(CUE_WORDS).map(of), ...ONCE_ROWS])].sort())
+    dictionaries.set(language, [...new Set([...of(SKY_WORDS), ...of(NIGHT_WORDS), ...Object.values(OCCASION_WORDS).flatMap((words) => of(words) ?? []), ...Object.values(CUE_WORDS).map(of), ...ONCE_ROWS])].sort())
   }
-  return dictionaries.get(key)
+  return dictionaries.get(language)
 }
 
 export const spellable = (word, report) => [...word].every((glyph) => hasGlyph(report, glyph))
