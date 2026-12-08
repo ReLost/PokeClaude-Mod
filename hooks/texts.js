@@ -21,7 +21,7 @@ import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
 import { goldSilver } from './johto.js'
 import { itemName, t } from './i18n.js'
-import { isFull, LETTERS, lettersCaught, panelLetters, panelOpen, PANELS } from './unown.js'
+import { caughtShiny, hasGlyph, isFull, lettersCaught, panelLetters, panelOpen, PANELS, reportGlyphs, signsOpen } from './unown.js'
 import { fullDate, pad2, shortDate } from './dates.js'
 import { ITEMS, itemUse } from './items.js'
 import { errandsAhead, storyAhead } from './ahead.js'
@@ -275,11 +275,13 @@ export function panelWords(panel, { bag = {}, seen = [] } = {}) {
   if (known && seen.includes(panel.mon)) return icon + ' ' + t(known)
   return icon + ' ' + t(clue)
 }
-// The Unown Report: the letters caught, a dot for each still to catch, the panels, and the letter shown
+// The Unown Report: the letters caught, a dot for each still to catch, ! and ? once in reach, the
+// panels, and the letter shown
 export function unownText(report, clues) {
-  const letters = PANELS.map((panel) => panelLetters(panel).map((letter) => (report.caught[letter] ? letter.toUpperCase() : '·')).join(' ')).join('   ')
+  const groups = [...PANELS.map(panelLetters), signsOpen(report)].filter((group) => group.length > 0)
+  const letters = groups.map((group) => group.map((letter) => (hasGlyph(report, letter) ? letter.toUpperCase() + (caughtShiny(report, letter) ? '✨' : '') : '·')).join(' ')).join('   ')
   return [
-    t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : ''),
+    t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: reportGlyphs(report).length }) + (isFull(report) ? ' ✓' : ''),
     letters,
     ...PANELS.map((panel) => panelWords(panel, clues)),
     t('Your Unown shows {letter}. /pokemon unown <letter> shows another you caught.', { letter: report.shown.toUpperCase() }),
@@ -520,7 +522,7 @@ export const HELP = [
 ]
 // The hidden debug options, at the top of /pokemon help only while debug is on
 const DEBUG_HELP = ['Debug', [
-  ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
+  ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy; an Unown takes a letter, ! or ? too once the 26 are in, as wild unown q'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['fault', 'Pause the desktop buttons as a fault would, until the wait passes'],
   ['letter', 'Have your rival Blue write a letter now, into the Journal'],
@@ -536,7 +538,7 @@ const DEBUG_HELP = ['Debug', [
   ['installed [folder]', 'Take the mod as installed at that folder, as Claude Code installs it from a marketplace, so its updates are looked for; with no folder, as it runs'],
   ['anniversary [mon]', "Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept"],
   ['alph riddle|puzzle|signal', "Bring Professor Elm's riddle, a panel's puzzle, or the strange radio signal now, in Johto or not, for a try this session"],
-  ['unown preview [full|off]', "Show a Report of a dozen Unown letters, or with full all 26 and the room's frame, in the Pokédex and here, for this session alone, nothing saved; off ends it"],
+  ['unown preview [full|whole|off]', "Show a Report of a dozen Unown letters, with full all 26 and the room's frame, or with whole all 28 and a shiny K, in the Pokédex and here, for this session alone, nothing saved; off ends it"],
   ['switchrow [pictures|off]', "Have a trainer's battle show the Party's row of buttons in the pane even where its pictures have room, or with pictures its pictures even with no room, for this session alone; off ends it"],
   ['trainerlevel <n>', 'Set the Trainer level, each level up to it told as if reached; never under what your XP counts'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],

@@ -251,6 +251,11 @@ function carvingOf() {
   return carving
 }
 const carvingStamps = () => [stamp(CARVING_AT[0] + CARVING_EDGE, CARVING_AT[1] + CARVING_EDGE, carvingOf().cut, CARVING_INKS), stamp(...CARVING_AT, carvingOf().tablet, CARVING_INKS)]
+// Professor Birch's postcard from Hoenn, pinned up under the badges' case: the sea, the sun, an
+// island
+const POSTCARD = ['....r....', 'wwwwwwwww', 'wSSSSSYSw', 'wSSSSYYYw', 'wSSgSSYSw', 'wSggggSSw', 'wnnnnnnnw', 'wwwwwwwww']
+const POSTCARD_INKS = { r: 0xd03030, w: 0xf4efe0, S: 0x90c8f0, Y: 0xf8d040, g: 0x58a048, n: 0x3870c0 }
+const POSTCARD_AT = [70, 16]
 // The case: two ornaments a shelf, four shelves, each ornament in its own place, standing on its
 // shelf
 const rowsOf = (width, height, at) => Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => at(x, y)).join(''))
@@ -287,7 +292,7 @@ function ornamentStamps(ornaments) {
   })
   return [...found, stamp(...ORNAMENT_CASE_AT, ORNAMENT_CASE, ORNAMENT_CASE_INKS)]
 }
-function trophyStamps({ badges, champion, fossils, legends, photo, report, carving, ornaments = [] }) {
+function trophyStamps({ badges, champion, fossils, legends, photo, report, carving, ornaments = [], postcard }) {
   return [
     ...badges.flatMap((won, i) => (won ? [stamp(CASE_AT[0] + 1 + (i % 4) * 4, CASE_AT[1] + 1 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
     stamp(...CASE_AT, BADGE_CASE, INKS),
@@ -298,6 +303,7 @@ function trophyStamps({ badges, champion, fossils, legends, photo, report, carvi
     ...(report ? [stamp(...REPORT_AT, REPORT, REPORT_INKS)] : []),
     ...(carving ? carvingStamps() : []),
     ...(ornaments.length > 0 ? ornamentStamps(ornaments) : []),
+    ...(postcard ? [stamp(...POSTCARD_AT, POSTCARD, POSTCARD_INKS)] : []),
   ]
 }
 
@@ -427,6 +433,7 @@ export function roomSpots(scene) {
     ...(trophies.report ? box('report', [...REPORT_AT, REPORT[0].length, REPORT.length]) : []),
     ...(trophies.carving ? box('carving', [...CARVING_AT, carvingOf().tablet[0].length, carvingOf().tablet.length]) : []),
     ...(trophies.ornaments?.length > 0 ? box('ornaments', [...ORNAMENT_CASE_AT, ORNAMENT_CASE[0].length, ORNAMENT_CASE.length]) : []),
+    ...(trophies.postcard ? box('postcard', [...POSTCARD_AT, POSTCARD[0].length, POSTCARD.length]) : []),
     ...(decor.plushes.length > 0 ? box('plushes', [PLUSH_AT[0], SHELF_AT[1] - 9, PLUSH_AT.at(-1) + 9 - PLUSH_AT[0], 9]) : []),
     // Drawn curtains cover the sill's gems, and their clicks go to the curtains
     ...(!scene.curtains && any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, GEM_Y, 25, GEM.length]) : []),

@@ -98,7 +98,7 @@ import { playDexMove } from './dexmove.js'
 import { closeJohtoBar } from './johtobar.js'
 import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
-import { ruinsOpen, wordOf } from '../ruins.js'
+import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
 import { DIG_MODES, pickHelper, REGISTER_SORTS, setMode } from './ruinsdig.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
@@ -629,11 +629,11 @@ export async function pressButton($, key) {
     replyToast($, (await tuneIn($)).text)
     return
   }
-  // A chamber's door at the Ruins of Alph clicked, or its button: its wall shown under the scene,
-  // or hidden again
+  // A chamber's door at the Ruins of Alph clicked, or its button, the inner chamber's too: its wall
+  // shown under the scene, or hidden again
   if (key.startsWith('ruins-door:')) {
     const mon = key.slice('ruins-door:'.length)
-    if (!wordOf(mon)) return
+    if (!wordOf(mon) && mon !== INNER_CHAMBER) return
     S.ruinsWall = S.ruinsWall === mon ? null : mon
     return tabChangedAlone(ELM_PANE_ID)
   }

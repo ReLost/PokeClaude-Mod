@@ -8,6 +8,19 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.98.2',
+    icon: '🕳️',
+    title: 'The inner chamber',
+    rank: 2,
+    items: [
+      "All 26 Unown letters open the inner chamber at the Ruins of Alph: the slab with Unown's eye in the grass between the paths slides aside, and steps go down. Click it, or its button, to see its wall: two empty niches over a sealed stone.",
+      "! and ? belong in them, two more Unown, and the Unown Report grows to 28, seven a row. Professor Elm's radio signal brings the !, and a week later the ?; now and then one turns up wild at the Ruins too.",
+      "With both in, the stone falls away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. Professor Elm calls with a letter from Professor Birch of Hoenn, and a postcard for your room.",
+      "After that, now and then a week's signal glitters, six weeks apart at most: it brings a shiny Unown. Every shiny Unown you catch is marked ✨ in the Report, in its shiny colors.",
+      "Cozy mode keeps the Ruins aside: there, ! and ? come only as wild Unown, now and then, once all 26 letters are in.",
+    ],
+  },
+  {
     version: '0.98.1',
     icon: '⛏️',
     title: 'The dig at the Ruins of Alph',
@@ -1208,6 +1221,15 @@ export function seriesUnder(entries, before) {
   return after < 0 ? entries.length - at : after
 }
 export const beforeLabel = (before) => t('Your version before: {version}', { version: before })
+
+// The newest entries that fit in this many characters, each as sizeOf measures it drawn: under
+// the 100,000 a drawn tree may hold, with room left for the line, the note and the tab around them
+const NEWS_CHARS = 90000
+export function newsFitting(entries, sizeOf) {
+  let left = NEWS_CHARS
+  const fits = entries.findIndex((n) => (left -= sizeOf(n)) < 0)
+  return fits < 0 ? entries : entries.slice(0, fits)
+}
 
 // The entries as the terminal says them, every one unless given fewer, as /pokemon news says the
 // latest and /pokemon news all every one, given the version you had before marked

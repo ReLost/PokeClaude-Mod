@@ -662,8 +662,8 @@ export const PL_REPLIES = {
     '{name}: tej litery nie ma jeszcze w Twoim Raporcie Unown.',
   'Your Unown shows the letter {letter} now.':
     'Twój Unown pokazuje teraz literę {letter}.',
-  'Unown come as the letters A to Z: /pokemon unown <letter> shows one you caught.':
-    'Unowny to litery od A do Z: /pokemon unown <litera> pokazuje jedną ze złapanych.',
+  'Unown come as the letters A to Z, ! and ?: /pokemon unown <letter> shows one you caught.':
+    'Unowny to litery od A do Z oraz ! i ?: /pokemon unown <litera> pokazuje jedną ze złapanych.',
   'Unown Report: {n} of {total} letters':
     'Raport Unown: {n} z {total} liter',
   'Your Unown shows {letter}. /pokemon unown <letter> shows another you caught.':
@@ -708,4 +708,6 @@ export const PL_REPLIES = {
     'W radiu teraz tylko szum.',
   'The signal clears into a strange call: a wild {unown} is on its way.':
     'Sygnał przechodzi w dziwne wołanie: dziki {unown} jest w drodze.',
+  'The signal clears into a strange call, and something glitters in it: a shiny wild {unown} is on its way.':
+    'Sygnał przechodzi w dziwne wołanie, a coś w nim połyskuje: dziki shiny {unown} jest w drodze.',
 }

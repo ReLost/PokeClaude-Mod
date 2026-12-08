@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  'The inner chamber': 'Wewnętrzna komnata',
   'The dig at the Ruins of Alph': 'Wykopaliska w Ruins of Alph',
   'Unown letters': 'Litery Unown',
   'Celebi': 'Celebi',
@@ -80,6 +81,17 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.98.2
+  "All 26 Unown letters open the inner chamber at the Ruins of Alph: the slab with Unown's eye in the grass between the paths slides aside, and steps go down. Click it, or its button, to see its wall: two empty niches over a sealed stone.":
+    'Komplet 26 liter Unown otwiera wewnętrzną komnatę w Ruins of Alph: płyta z okiem Unowna w trawie między ścieżkami odsuwa się, a w dół prowadzą schody. Kliknij ją albo jej przycisk, by zobaczyć ścianę: dwie puste nisze nad zapieczętowanym kamieniem.',
+  "! and ? belong in them, two more Unown, and the Unown Report grows to 28, seven a row. Professor Elm's radio signal brings the !, and a week later the ?; now and then one turns up wild at the Ruins too.":
+    'To miejsca na ! i ?, dwa kolejne Unowny, a Raport Unown rośnie do 28 pól, po siedem w rzędzie. Sygnał radiowy Profesora Elma sprowadza !, a tydzień później ?; czasem któryś pojawia się też jako dziki w Ruinach.',
+  "With both in, the stone falls away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. Professor Elm calls with a letter from Professor Birch of Hoenn, and a postcard for your room.":
+    'Gdy oba są w Raporcie, kamień odpada, odsłaniając płaskorzeźbę starej legendy Hoenn, dalekiej krainy na południu: tytana lądu, tytana morza i wielkiego węża niebios ponad nimi. Profesor Elm dzwoni z listem od Profesora Bircha z Hoenn i pocztówką do Twojego pokoju.',
+  "After that, now and then a week's signal glitters, six weeks apart at most: it brings a shiny Unown. Every shiny Unown you catch is marked ✨ in the Report, in its shiny colors.":
+    'Potem od czasu do czasu, najwyżej co sześć tygodni, tygodniowy sygnał połyskuje: sprowadza shiny Unowna. Każdy złapany shiny Unown jest w Raporcie oznaczony ✨ i pokazany w swoich kolorach shiny.',
+  "Cozy mode keeps the Ruins aside: there, ! and ? come only as wild Unown, now and then, once all 26 letters are in.":
+    'Tryb Cozy dalej odkłada Ruiny na bok: tam ! i ? pojawiają się tylko jako dzikie Unowny, od czasu do czasu, gdy masz już wszystkie 26 liter.',
   // 0.98.1
   "Cozy mode sets the Ruins of Alph aside, their tab, walls, and dig with them, so it stays as simple as can be: what they gave you stays yours, and out of Cozy mode they come back as they were.":
     'Tryb Cozy odkłada na bok Ruins of Alph, razem z ich zakładką, ścianami i wykopaliskami, żeby był jak najprostszy: to, co już od nich masz, zostaje, a poza trybem Cozy wracają takie, jak były.',

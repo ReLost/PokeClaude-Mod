@@ -34,9 +34,11 @@ const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party c
 // Auto catch offered, as wornOutFled tells it
 const AUTO_CATCH = 'autocatch'
 const LORE = {
-  // The Unown Report, told by Professor Elm with the first letter caught, and full, with all 26
+  // The Unown Report, told by Professor Elm with the first letter caught, full, with all 26, and
+  // whole, with ! and ? too, his call of Professor Birch's letter from Hoenn
   unown: { cozy: true, says: () => unownIntro(false), term: () => unownIntro(true) },
-  'unown-full': { cozy: true, says: "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold." },
+  'unown-full': { cozy: true, says: "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold. Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open at the Ruins." },
+  hoenn: { says: "Professor Elm called: the ! and the ? too, all 28! The stone in the inner chamber fell away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. I sent a sketch to my old friend Professor Birch there, who knows the tale like no one else, and he wrote back at once, with a postcard for you: it's pinned up in your room now." },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen

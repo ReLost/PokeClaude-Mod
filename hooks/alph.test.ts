@@ -1,11 +1,11 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, clickSpot, nodesOf, propsOf, quickTools, run, startedWith as terminalStart, toastsOf } from '../tests/helpers.ts'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
-import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleFor, shuffled, SIGNAL_MS, slid, spelled } from './alph.js'
+import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleFor, shinySignalAirs, shinySignalDue, shuffled, SIGNAL_MS, SILENT_WEEKS_MOST, slid, spelled } from './alph.js'
 import { DEX, JOHTO_DEX } from './dex.js'
 import { panelWanted } from './play/alph.js'
 import { S } from './state.js'
-import { LETTERS } from './unown.js'
+import { GLYPHS, LETTERS } from './unown.js'
 import { weekOf } from './weekly.js'
 import { dayKey } from './dates.js'
 
@@ -398,6 +398,85 @@ test('the strange signal comes while you work once due, lasts a quarter of an ho
   expect(saved.alphSignal.on).toBeNull()
   expect(saved.alphSignal.at > 6 * 24 * HOUR_MS).toBe(true)
   expect(await run($, 'radio')).toBe('Only static on the radio now.')
+})
+
+const ALL_LETTERS = { caught: Object.fromEntries(LETTERS.map((letter, i) => [letter, i + 1])), shown: 'a', fullAt: 26 }
+test('with the 26 in, the signal brings the !, then the ?', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  const { saved, clock, toasts } = await startedWith($, on, { ...IN_JOHTO, unown: ALL_LETTERS, alphSignal: { at: 0, on: null } })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(Number.isFinite(saved.alphSignal.on)).toBe(true)
+  expect(await run($, 'radio')).toBe('📻 The signal clears into a strange call: a wild Unown ! is on its way.')
+})
+
+test('with the 26 and the ! in, the signal brings the ?', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, unown: { ...ALL_LETTERS, caught: { ...ALL_LETTERS.caught, '!': 27 } }, alphSignal: { at: 0, on: null } })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(Number.isFinite(saved.alphSignal.on)).toBe(true)
+  expect(await run($, 'radio')).toBe('📻 The signal clears into a strange call: a wild Unown ? is on its way.')
+})
+
+test('with all 28 in, a signal due airs now and then, bringing a shiny Unown, and otherwise waits a week', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  const whole = { ...ALL_LETTERS, caught: { ...ALL_LETTERS.caught, '!': 27, '?': 28 } }
+  const airs = Array.from({ length: 60 }, (_, at) => at).filter(shinySignalAirs)
+  const silent = Array.from({ length: 60 }, (_, at) => at).find((at) => !shinySignalAirs(at))
+  expect(airs.length).toBeGreaterThan(5)
+  expect(airs.length).toBeLessThan(30)
+  const { saved, clock, toasts } = await startedWith($, on, { ...IN_JOHTO, unown: whole, alphSignal: { at: silent, on: null } })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(saved.alphSignal.on).toBeNull()
+  expect(saved.alphSignal.at > 6 * 24 * HOUR_MS).toBe(true)
+  expect(saved.alphSignal.silent).toBe(1)
+  saved.alphSignal = { at: airs[0], on: null }
+  saved.alphSignalClaim = null
+  await clock.advance(61000)
+  expect(Number.isFinite(saved.alphSignal.on)).toBe(true)
+  expect(toasts.some((toast) => toast.startsWith('📻 A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes'))).toBe(true)
+  expect(await run($, 'radio')).toMatch(/^📻 The signal clears into a strange call, and something glitters in it: a shiny wild Unown [A-Z!?] is on its way\.$/)
+})
+
+test('with all 28 in, a signal silent six weeks running airs the next for sure, and one missed always does', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  const whole = { ...ALL_LETTERS, caught: { ...ALL_LETTERS.caught, '!': 27, '?': 28 } }
+  const silent = Array.from({ length: 60 }, (_, at) => at).find((at) => !shinySignalAirs(at))
+  expect([SILENT_WEEKS_MOST - 1, SILENT_WEEKS_MOST].map((weeks) => shinySignalDue({ at: silent, silent: weeks }))).toEqual([false, true])
+  expect(shinySignalDue({ at: silent, missed: true })).toBe(true)
+  const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, unown: whole, alphSignal: { at: silent, on: null, silent: SILENT_WEEKS_MOST } })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(Number.isFinite(saved.alphSignal.on)).toBe(true)
+})
+
+test('with all 28 in, a shiny Unown already on its way is never the one the signal brings', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  const caught = Object.fromEntries(GLYPHS.map((glyph, i) => [glyph, i + 1]))
+  const shiny = Object.fromEntries(GLYPHS.filter((glyph) => glyph !== 'k' && glyph !== 'q').map((glyph) => [glyph, 40]))
+  const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, unown: { caught, shown: 'a', fullAt: 26, shiny }, alphSignal: { at: 0, on: null, missed: true }, alphDue: ['k✨'] })
+  await mount($, 'pokemon', 'Pokémon')
+  // A wild mon on the scene keeps the K waiting
+  await run($, 'wild pidgey')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(Number.isFinite(saved.alphSignal.on)).toBe(true)
+  expect(await run($, 'radio')).toBe('📻 The signal clears into a strange call, and something glitters in it: a shiny wild Unown Q is on its way.')
+  expect(saved.alphDue).toEqual(['k✨', 'q✨'])
+})
+
+test('a debug signal gone by untuned leaves the real one as it was, never counted missed', { timeoutMs: 120000 }, async ($, on) => {
+  const due = 120 * HOUR_MS
+  const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, alphSignal: { at: due, on: 0, debug: true } })
+  await mount($, 'pokemon', 'Pokémon')
+  for (let minute = 0; minute < 17; minute++) await clock.advance(60000)
+  expect(saved.alphSignal).toEqual({ at: due, on: null, debug: false })
 })
 
 test('a signal missed fades after its quarter of an hour and comes back once in a day or two, then a week on', { timeoutMs: 120000 }, async ($, on) => {

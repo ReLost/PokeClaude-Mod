@@ -19,7 +19,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
-import { openLetters } from '../unown.js'
+import { GLYPHS, isFull, openLetters, SIGNS, signsOpen } from '../unown.js'
 import { letterKey } from '../unown-art.js'
 import { anyWild, firstRound, isGhostHere, journeyRegion, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, visitRegion, wildPool } from '../routes.js'
 import { legendPlace, legendsFree, luckOf, missesOf, restOf } from './legends.js'
@@ -504,8 +504,9 @@ const BUDDY_VISITS = 1 / 3
 // Where a foe comes, as the visit's to and buddy: now and then to a buddy's row, picked at
 // random from those the battle fits, always when only they have room, and otherwise to
 // the home mon's strip. Null when the battle fits nowhere.
-// An Unown has room as each letter it may come as does, its letter picked only as it comes
-const roomKeys = ({ mon, letter }) => (mon === 'unown' ? (letter ? [letter] : openLetters()).map(letterKey) : [mon])
+// An Unown has room as each letter it may come as does, ! and ? too once the 26 are in, its letter
+// picked only as it comes
+const roomKeys = ({ mon, letter }) => (mon === 'unown' ? (letter ? [letter] : [...openLetters(), ...signsOpen(S.unown)]).map(letterKey) : [mon])
 export function visitOf(pick) {
   const keys = roomKeys(pick)
   const roomy = S.buddies.filter((b) => keys.every((key) => buddyBattleFits(b, key, pick.variant)))
@@ -545,7 +546,10 @@ export async function wildCommand($, rest) {
   if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const words = rest.split(/\s+/).filter(Boolean)
   const name = words.find((word) => word !== 'shiny' && word !== 'buddy')
+  // An Unown named comes as the letter named after it, any of the 28
+  const letter = name === 'unown' ? words.find((word) => GLYPHS.includes(word)) : undefined
   if (name && !MONS.includes(name)) return { text: 'Unknown mon "' + name + '". See /pokemon list for every mon.' }
+  if (SIGNS.includes(letter) && !isFull(S.unown)) return { text: 'Unown ! and ? come once all 26 letters are in your Unown Report.' }
   if (S.wild) return { text: 'A wild ' + displayName(S.wild.mon) + ' is already here.' }
   if (isTuckedIn()) return { text: nameOf(S.mon) + ' is asleep.' }
   if (isDown()) return downReply()
@@ -553,6 +557,7 @@ export async function wildCommand($, rest) {
   const own = name && hasRunAway(name) ? runawayFoe(name) : null
   const pick = own ?? metPick(name ? encounterOf(name) : pickWild(Math.random))
   if (words.includes('shiny')) pick.variant = 'shiny'
+  if (letter) pick.letter = letter
   const dex = await $.store.get(DEX_KEY)
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
   if (!own) markNewKind(pick, dex && typeof dex === 'object' ? dex : {})

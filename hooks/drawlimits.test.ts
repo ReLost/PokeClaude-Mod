@@ -6,6 +6,7 @@ import { stillSvg } from './paint.js'
 import { CARD_KEYS } from './card.js'
 import { NEWS } from './news.js'
 import { withDayFolded } from './periods.js'
+import { GLYPHS } from './unown.js'
 
 // A drawn tree may hold 100,000 characters, as JSON. Each tab here stays under it with room to
 // spare, in the save that draws it biggest: every mon caught, shiny, in Polish, its folds open.
@@ -133,6 +134,28 @@ test('every page of the Pokédex stays under the limit with every kind researche
   console.log('Pokédex researched 80x60: ' + total + ' pages, the biggest ' + Math.max(...sizes))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
   await view.unmount()
+})
+
+test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report and the diggers' register unfolded, by night, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+  const unown = { caught: Object.fromEntries(GLYPHS.map((glyph, i) => [glyph, CAUGHT_AT + i])), shown: 'a', fullAt: CAUGHT_AT, shiny: Object.fromEntries(GLYPHS.map((glyph) => [glyph, CAUGHT_AT])) }
+  const { clock } = await startedAt($, on, everyMonCaught({ unown, innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' } }), new Date(2026, 11, 30, 23).getTime())
+  const sizes: number[] = []
+  for (const [i, size] of SIZES.entries()) {
+    const view = await mountTab($, 'elm', size)
+    await clock.advance(200)
+    if (i === 0) {
+      await view.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
+      await view.press({ key: 'ruins-report-fold', in: 'ruins-report-fold' })
+      await view.press({ key: 'ruins-diggers-fold', in: 'ruins-diggers-fold' })
+      await clock.advance(200)
+    }
+    const tree = await view.drawn()
+    expect(JSON.stringify(tree)).toContain('ruins-unown-row-3')
+    sizes.push(sizeOf(tree))
+    await view.unmount()
+  }
+  console.log('Ruins of Alph: ' + sizes.join(', '))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 
 test("What's new draws the latest updates and a button for the rest, as /pokemon news all lists them all", { timeoutMs: 60000 }, async ($, on) => {

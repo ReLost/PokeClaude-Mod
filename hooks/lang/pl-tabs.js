@@ -475,6 +475,7 @@ export const PL_TABS = {
   'The Ranch': 'Ranczo',
   'A click brings one back as it was.': 'Kliknięcie przywraca go takim, jaki był.',
   '📜 Show every update': '📜 Pokaż wszystkie aktualizacje',
+  'Older updates: /pokemon news all lists every one.': 'Starsze aktualizacje: /pokemon news all wypisuje wszystkie.',
   '🔒 Ranch · {n}/{goal} species': '🔒 Ranczo · {n}/{goal} gatunków',
   '🔒 The Ranch opens at {goal} species caught: {n}/{goal} so far. Each new species you catch brings it closer.':
     '🔒 Ranczo otworzy się przy {goal} złapanych gatunkach: na razie {n}/{goal}. Każdy nowy złapany gatunek je przybliża.',
@@ -977,6 +978,14 @@ export const PL_TABS = {
     'Ze ściany komnaty Ho-Oh w Ruins of Alph, odczytanej {date}.',
   'Every one of the 26 Unown letters, caught at the Ruins of Alph.':
     'Wszystkie 26 liter Unown, złapane w Ruins of Alph.',
+  '! and ? too: all 28 in it.':
+    'Także ! i ?: są w nim wszystkie 28.',
+  '💌 A postcard from Hoenn':
+    '💌 Pocztówka z Hoenn',
+  'From Professor Birch of Hoenn, far to the south: the sea, the sun, and an island.':
+    'Od Profesora Bircha z Hoenn, daleko na południu: morze, słońce i wyspa.',
+  'He sent it as the relief in the inner chamber of the Ruins of Alph came to light.':
+    'Przysłał ją, gdy w wewnętrznej komnacie Ruins of Alph odsłoniła się płaskorzeźba.',
   'Full since {date}':
     'Pełny od {date}',
   'Professor Elm':
@@ -1023,6 +1032,24 @@ export const PL_TABS = {
     '🔤 Litery {letters}/{all} · 🚪 Przebudzone komnaty {awake}/{chambers} · 📜 Odczytane słowa {read}/{chambers}',
   "Click a chamber's door, or its button, to see its wall.":
     'Kliknij drzwi komnaty albo jej przycisk, by zobaczyć jej ścianę.',
+  'Inner chamber':
+    'Wewnętrzna komnata',
+  'The inner chamber':
+    'Wewnętrzna komnata',
+  '🗿 The inner chamber':
+    '🗿 Wewnętrzna komnata',
+  "🗿 A stone slab with Unown's eye carved in it":
+    '🗿 Kamienna płyta z wyrytym okiem Unowna',
+  '🗿 The inner chamber: click to see its wall':
+    '🗿 Wewnętrzna komnata: kliknij, by zobaczyć jej ścianę',
+  "A stone slab set in the grass, Unown's eye carved in it. It won't budge. Perhaps with every letter of the Unown Report caught...":
+    'Kamienna płyta w trawie, z wyrytym okiem Unowna. Ani drgnie. Może gdy w Raporcie Unown będą wszystkie litery...',
+  'The niches hold: {signs}':
+    'W niszach: {signs}',
+  "Two niches over a stone sealed with Unown's eye: the ! and the ? belong in them. Professor Elm's radio signal brings them, and now and then one turns up wild.":
+    'Dwie nisze nad kamieniem zapieczętowanym okiem Unowna: to miejsca na ! i ?. Sprowadza je sygnał radiowy Profesora Elma, a czasem któryś pojawia się jako dziki.',
+  'The stone fell away from a relief of an old legend from far to the south: a titan of the land, who raised the continents under a blazing sun; a titan of the sea, who swelled the oceans with endless rain; and above them both, a great serpent of the sky, come down to end their clash. Professor Birch of Hoenn wrote to Professor Elm about it.':
+    'Kamień odpadł, odsłaniając płaskorzeźbę starej legendy z dalekiego południa: tytana lądu, który pod palącym słońcem wypiętrzał kontynenty; tytana morza, który bezustannym deszczem poszerzał oceany; a nad nimi obu wielkiego węża niebios, który zstąpił, by zakończyć ich starcie. Profesor Birch z Hoenn napisał o niej do Profesora Elma.',
   'The wall reads: {word}':
     'Na ścianie widnieje: {word}',
   'Read on {date}. A niche opened behind it, holding {items}.':

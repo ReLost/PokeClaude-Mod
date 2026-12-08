@@ -3,6 +3,7 @@ import { dexInfoLines } from './dexinfo.js'
 import { habitatCaught, HABITATS } from './habitats.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
+import { GLYPHS } from './unown.js'
 import { stillSvg } from './paint.js'
 import { dexEntryLines } from './texts.js'
 import { t } from './i18n.js'
@@ -22,7 +23,7 @@ export const PAGE_BUDGET = 77000
 const CELL_CHARS = 450
 // The Unown Report under Unown's entry, every letter's picture and cell, taken off the page's
 // while it shows
-export const REPORT_CHARS = 26 * (850 + CELL_CHARS)
+export const REPORT_CHARS = GLYPHS.length * (850 + CELL_CHARS)
 // The characters a picture takes in a drawn tree, as JSON, and a grid's cell with it
 export const drawnLength = (svg) => (svg ? JSON.stringify(svg).length : 0)
 export const cellLength = (svg) => drawnLength(svg) + CELL_CHARS

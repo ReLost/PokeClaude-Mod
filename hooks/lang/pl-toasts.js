@@ -873,6 +873,14 @@ export const PL_TOASTS = {
     'W Ruins of Alph coś drgnęło: panel {mon} się przebudził, a z nim Unowny od {from} do {to}!',
   'Every Unown letter caught: the Unown Report is full':
     'Złapano wszystkie litery Unown: Raport Unown jest pełny',
+  'A slab slid aside at the Ruins of Alph: steps go down to an inner chamber':
+    'W Ruins of Alph odsunęła się płyta: schody prowadzą w dół do wewnętrznej komnaty',
+  'Something stirred at the Ruins of Alph: a slab slid aside, and steps go down to an inner chamber with two empty niches.':
+    'Coś poruszyło się w Ruins of Alph: płyta się odsunęła, a schody prowadzą w dół do wewnętrznej komnaty z dwiema pustymi niszami.',
+  '! and ? caught: all 28 in the Unown Report':
+    'Złapano ! i ?: wszystkie 28 w Raporcie Unown',
+  '! and ? caught: all 28 in the Unown Report, and a relief uncovered in the inner chamber':
+    'Złapano ! i ?: wszystkie 28 w Raporcie Unown, a w wewnętrznej komnacie odsłoniła się płaskorzeźba',
   'The {panel} panel at the Ruins of Alph slid back together':
     'Panel {panel} w Ruins of Alph znów jest ułożony',
   'A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.':
@@ -881,6 +889,12 @@ export const PL_TOASTS = {
     'W radiu trzeszczy dziwny sygnał... Dostrój się w ciągu 15 minut przez /pokemon radio.',
   'A strange signal crackles on the radio...':
     'W radiu trzeszczy dziwny sygnał...',
+  'A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje... Dostrój się w ciągu 15 minut: 📻 pod sceną albo /pokemon radio.',
+  'A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes with /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje... Dostrój się w ciągu 15 minut przez /pokemon radio.',
+  'A strange signal crackles on the radio, and something glitters in it...':
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje...',
   '📻 Tune in':
     '📻 Dostrój',
 }

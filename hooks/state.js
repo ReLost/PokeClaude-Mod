@@ -562,7 +562,7 @@ export const S = {
   capsulePhrase: null,
   capsuleOn: true,
   // The Unown Report as play/unown.js reads it: the letters caught, the one shown, and when it was full
-  unown: { caught: {}, shown: null, fullAt: null },
+  unown: { caught: {}, shown: null, fullAt: null, shiny: {} },
   // A Report shown in its place by /pokemon unown preview while debug is on, never saved, or null
   unownPreview: null,
   // A trainer's battle shows the Party's row of buttons ('row') or its pictures ('pictures'),

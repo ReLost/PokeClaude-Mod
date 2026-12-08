@@ -1,9 +1,9 @@
 // The Ruins of Alph atop Professor Elm's tab: the scene, its hour and weather, the chambers awake
 // or sealed, a niche open behind each wall whose word is read, and the letters you caught floating
-// over the grass, and the dig site, its helper digging there; under it how far the Ruins are read,
-// a chamber picked by its door or its button, that chamber's wall with its word in Unown, and the
-// dig: how far to the next find, its helper picked, and what it found. In a terminal, the same in
-// words.
+// over the grass, the dig site, its helper digging there, and the inner chamber's entrance; under it
+// how far the Ruins are read, a chamber picked by its door or its button, that chamber's wall with
+// its word in Unown, or the inner chamber's with its niches and relief, and the dig: how far to the
+// next find, its helper picked, and what it found. In a terminal, the same in words.
 import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
 import { fullDate } from '../dates.js'
@@ -11,11 +11,11 @@ import { itemName, t } from '../i18n.js'
 import { displayName } from '../names.js'
 import { ORNAMENT_SIZE, ornamentSvg } from '../room-art.js'
 import { layerOf, ORNAMENT_NAMES, ORNAMENTS } from '../ruinsdig.js'
-import { CHAMBERS, DIG_LOOP_S, digSvg, FLOATING_MOST, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
+import { CHAMBERS, DIG_LOOP_S, digSvg, FLOATING_MOST, INNER_DOOR, INNER_SIZE, innerWallSvg, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
 import { STONE } from '../alph-art.js'
-import { floatingLetters, panelOf, ruinsOpen, wordCaught, wordOf, WORDS, wordSoFar, wordsOf } from '../ruins.js'
+import { floatingLetters, INNER_CHAMBER, innerState, panelOf, ruinsOpen, wordCaught, wordOf, WORDS, wordSoFar, wordsOf } from '../ruins.js'
 import { S } from '../state.js'
-import { LETTERS, lettersCaught, panelOpen } from '../unown.js'
+import { hasGlyph, lettersCaught, panelOpen, reportGlyphs, SIGNS } from '../unown.js'
 import { isRaining, skyOf } from '../weather.js'
 import { elmShows, readAlph, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
@@ -55,6 +55,7 @@ function ruinsScene(data) {
     chambers: Object.fromEntries(WORDS.map(({ mon, word }) => [mon, { awake: awakeOf(mon, data.report), read: Boolean(data.words[word]) }])),
     letters: floatingLetters(data.report, S.nowMs, FLOATING_MOST),
     layer: layerOf(data.dig.found),
+    inner: innerState(data.report),
   }
 }
 
@@ -77,22 +78,24 @@ export function stepRuins() {
 // The chambers as spots for a click, shares of the picture
 const SHARE_PLACES = 4
 const share = (n, of) => Number((n / of).toFixed(SHARE_PLACES))
-function doorSpots() {
+const INNER_CARDS = {
+  sealed: "🗿 A stone slab with Unown's eye carved in it",
+  open: '🗿 The inner chamber: click to see its wall',
+  done: '🗿 The inner chamber: click to see its wall',
+}
+function doorSpots(scene) {
   const [w, h] = RUINS_SIZE
-  return CHAMBERS.map(({ mon, at: [x, y], size: [wide, tall] }) => ({
-    press: DOOR_PRESS + mon,
-    left: share(x, w),
-    right: share(x + wide, w),
-    top: share(y, h),
-    bottom: share(y + tall, h),
-    card: [t('🗿 The {chamber} chamber: click to see its wall', { chamber: displayName(mon) })],
-  }))
+  const spot = (mon, [x, y], [wide, tall], card) => ({ press: DOOR_PRESS + mon, left: share(x, w), right: share(x + wide, w), top: share(y, h), bottom: share(y + tall, h), card: [card] })
+  return [
+    ...CHAMBERS.map(({ mon, at, size }) => spot(mon, at, size, t('🗿 The {chamber} chamber: click to see its wall', { chamber: displayName(mon) }))),
+    spot(INNER_CHAMBER, INNER_DOOR.at, INNER_DOOR.size, t(INNER_CARDS[scene.inner])),
+  ]
 }
 
 const statusLine = (data, scene) =>
   t('🔤 Letters {letters}/{all} · 🚪 Chambers awake {awake}/{chambers} · 📜 Words read {read}/{chambers}', {
     letters: lettersCaught(data.report),
-    all: LETTERS.length,
+    all: reportGlyphs(data.report).length,
     awake: Object.values(scene.chambers).filter((chamber) => chamber.awake).length,
     read: Object.values(scene.chambers).filter((chamber) => chamber.read).length,
     chambers: WORDS.length,
@@ -106,26 +109,35 @@ function digPicture(data) {
   return S.ruinsDigDrawn.svg
 }
 export function ruinsPicture(elements, data, columns) {
-  const room = ruinsRoom(ruinsScene(data))
+  const scene = ruinsScene(data)
+  const room = ruinsRoom(scene)
   S.ruinsSent = room
   const dig = digPicture(data)
-  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, dig }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots() } })] })
+  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, dig }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots(scene) } })] })
 }
 
 // Under the scene: how far the Ruins are read, the chambers' buttons, each in its frame, the one
-// picked in gold, and the wall picked
+// picked in gold, the inner chamber's on a row of its own, framed in its own color between
+// trophies, the reward it is, and the wall picked; the trophies stand outside its frame, as the
+// desktop may draw an emoji wider than counted, which would push the frame's side out of sight
+const FRAME_INNER = 'merged'
+const INNER_TROPHIES = ['✨ 🏆', '🏆 ✨']
+const doorButton = (mon, label, picked, frame) => ({ key: DOOR_PRESS + mon, label, ...(mon === picked ? { frame: FRAME_GOLD, variant: 'primary' } : { frame }) })
 export function ruinsSection(elements, data, columns) {
   const { Box, Text } = elements
   const scene = ruinsScene(data)
-  const picked = wordOf(S.ruinsWall) ? S.ruinsWall : null
-  const choices = WORDS.map(({ mon }) => ({ key: DOOR_PRESS + mon, label: displayName(mon), ...(mon === picked ? { frame: FRAME_GOLD, variant: 'primary' } : { frame: FRAME_GREY }) }))
+  const picked = wordOf(S.ruinsWall) || S.ruinsWall === INNER_CHAMBER ? S.ruinsWall : null
+  const choices = WORDS.map(({ mon }) => doorButton(mon, displayName(mon), picked, FRAME_GREY))
+  const [before, after] = INNER_TROPHIES
+  const inner = scene.inner === 'sealed' ? [] : [buttonsClient(elements, 'ruins-inner', [{ text: before }, doorButton(INNER_CHAMBER, t('Inner chamber'), picked, FRAME_INNER), { text: after }])]
+  const wall = picked === INNER_CHAMBER ? innerSection(elements, data, scene, columns) : picked ? wallSection(elements, data, scene, picked, columns) : null
   return Box({
     flexDirection: 'column',
     gap: 1,
     children: [
       Text({ dimColor: true, children: [statusLine(data, scene)] }),
-      Box({ flexDirection: 'column', children: [buttonsClient(elements, 'ruins-walls', choices), ...(picked ? [] : [Text({ dimColor: true, children: [t("Click a chamber's door, or its button, to see its wall.")] })])] }),
-      ...(picked ? [wallSection(elements, data, scene, picked, columns)] : []),
+      Box({ flexDirection: 'column', children: [buttonsClient(elements, 'ruins-walls', choices), ...inner, ...(picked ? [] : [Text({ dimColor: true, children: [t("Click a chamber's door, or its button, to see its wall.")] })])] }),
+      ...(wall ? [wall] : []),
       digSection(elements, data.dig),
       ...(Object.keys(data.dig.ornaments).length > 0 ? [ornamentsSection(elements, data.dig.ornaments)] : []),
     ],
@@ -214,11 +226,15 @@ function wallLines(data, scene, entry) {
   }
   return [soFar, t('Catch the letters still missing, and the wall reads itself whole. Something waits behind it.')]
 }
+// A wall's picture's width and height in CSS pixels, at most WALL_PX a pixel, within the columns
+function wallPx(size, columns) {
+  const width = Math.min(size[0] * WALL_PX, Math.max(1, columns - 4) * DESKTOP_CELL_PX)
+  return { width, height: Math.round((width * size[1]) / size[0]) }
+}
 function wallSection(elements, data, scene, mon, columns) {
   const { Box, Svg, Text } = elements
   const entry = wordOf(mon)
-  const width = Math.min(WALL_SIZE[0] * WALL_PX, Math.max(1, columns - 4) * DESKTOP_CELL_PX)
-  const height = Math.round((width * WALL_SIZE[1]) / WALL_SIZE[0])
+  const { width, height } = wallPx(WALL_SIZE, columns)
   return Box({
     flexDirection: 'column',
     borderStyle: 'round',
@@ -232,13 +248,35 @@ function wallSection(elements, data, scene, mon, columns) {
   })
 }
 
-// In a terminal: how far, and each chamber's word as read so far, sealed, or read
+// The inner chamber's wall: its two niches, each lit once its sign is caught, over the sealed
+// stone, or the relief uncovered; sealed itself till the 26 are in, a slab that won't budge
+const signsSoFar = (report) => SIGNS.map((sign) => (hasGlyph(report, sign) ? sign : '·')).join(' ')
+function innerLines(data, scene) {
+  if (scene.inner === 'sealed') return [t("A stone slab set in the grass, Unown's eye carved in it. It won't budge. Perhaps with every letter of the Unown Report caught...")]
+  if (scene.inner === 'open') return [t('The niches hold: {signs}', { signs: signsSoFar(data.report) }), t("Two niches over a stone sealed with Unown's eye: the ! and the ? belong in them. Professor Elm's radio signal brings them, and now and then one turns up wild.")]
+  return [t('The niches hold: {signs}', { signs: signsSoFar(data.report) }), t('The stone fell away from a relief of an old legend from far to the south: a titan of the land, who raised the continents under a blazing sun; a titan of the sea, who swelled the oceans with endless rain; and above them both, a great serpent of the sky, come down to end their clash. Professor Birch of Hoenn wrote to Professor Elm about it.')]
+}
+function innerSection(elements, data, scene, columns) {
+  const { Box, Svg, Text } = elements
+  const picture = scene.inner === 'sealed' ? [] : [Svg({ source: innerWallSvg(SIGNS.filter((sign) => hasGlyph(data.report, sign))), alt: t('The inner chamber'), ...wallPx(INNER_SIZE, columns) })]
+  return Box({
+    flexDirection: 'column',
+    borderStyle: 'round',
+    borderColor: scene.inner === 'done' ? FRAME_GOLD : SANDSTONE,
+    paddingX: 1,
+    children: [Text({ bold: true, children: [t('🗿 The inner chamber')] }), ...picture, ...innerLines(data, scene).map((line) => Text({ children: [line] }))],
+  })
+}
+
+// In a terminal: how far, each chamber's word as read so far, sealed, or read, and the inner
+// chamber's niches once it's open
 export function ruinsText(data) {
   const scene = ruinsScene(data)
   const chamber = ({ mon, word }) => {
     const state = data.words[word] ? word.toUpperCase() + ' ✓' : scene.chambers[mon].awake ? wordSoFar(word, data.report) : t('sealed')
     return '  ' + t('The {chamber} chamber', { chamber: displayName(mon) }) + ': ' + state
   }
+  const inner = scene.inner === 'sealed' ? [] : ['  ' + t('The inner chamber') + ': ' + signsSoFar(data.report) + (scene.inner === 'done' ? ' ✓' : '')]
   const riddle = elmShows() && riddleShown() ? [t("Professor Elm's riddle waits: /pokemon unown read shows it.")] : []
-  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...riddle, '', digText(data.dig)].join('\n')
+  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...riddle, '', digText(data.dig)].join('\n')
 }

@@ -44,7 +44,7 @@ import { itemName, t } from '../i18n.js'
 import { sawCaught } from './researching.js'
 import { shinyRoll } from '../research.js'
 import { inPast } from '../past-art.js'
-import { LETTERS, letterName } from '../unown.js'
+import { letterName, reportGlyphs } from '../unown.js'
 import { reportLetter } from './unown.js'
 import { calledGone } from './alph.js'
 import { dayKey } from '../dates.js'
@@ -257,11 +257,11 @@ async function caughtFoe($, caught) {
   const place = (own ?? visitNow())?.name
   const kept = await keepCaught($, { ...caught, caughtAt: place })
   // An Unown's letter goes in the Unown Report, a new one told in place of the Box knowing Unown
-  const letters = caught.letter ? await reportLetter($, caught.letter) : null
+  const letters = caught.letter ? await reportLetter($, caught.letter, caught.variant === 'shiny' && !caught.runaway) : null
   callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
-  else if (letters !== null && (kept === 'known' || letters > 1)) toast($, t('Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.', { name, n: letters, total: LETTERS.length }))
+  else if (letters !== null && (kept === 'known' || letters > 1)) toast($, t('Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.', { name, n: letters, total: reportGlyphs(S.unown).length }))
   else if (kept === 'known') smallToast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))
   else toast($, t('Gotcha! {name} was caught! It joined your box.', { name }))
   if (kept === 'joined') tip($, 'catch', t(bySurface('Caught mons join your box, and a click on one in the Box tab puts it on show in place of yours.', 'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.'))).catch((err) => logOnce($, err))

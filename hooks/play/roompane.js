@@ -53,6 +53,7 @@ import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
+import { isWhole } from '../unown.js'
 import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
@@ -156,6 +157,7 @@ const THINGS = {
   report: { title: '🗿 The Unown Report' },
   carving: { title: '🗿 A carving of Ho-Oh' },
   ornaments: { title: '🏺 Ornaments from the Ruins of Alph' },
+  postcard: { title: '💌 A postcard from Hoenn' },
   plushes: { title: '🧸 Plushes' },
   posters: { title: '🖼️ Posters' },
   rug: { title: '🟠 Rug' },
@@ -277,7 +279,7 @@ export async function roomData($) {
     quiet: (await $.store.get(ROOM_QUIET_KEY)) === true,
     tapped: (await $.store.get(ROOM_TAPPED_KEY)) === true,
     shows: roomShows(decor, { favorite, setup }),
-    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null, ornaments: Object.keys(ornaments) },
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null, ornaments: Object.keys(ornaments), postcard: !S.cozy && isWhole(S.unownPreview ?? S.unown) },
     ornaments,
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
@@ -468,7 +470,8 @@ export function detailLines(data, thing) {
   if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
   if (thing === 'carving') return [t('From the wall of the Ho-Oh chamber at the Ruins of Alph, read on {date}.', { date: fullDate(new Date(data.trophies.carving)) })]
   if (thing === 'ornaments') return [...ORNAMENTS.filter((key) => data.ornaments[key]).map((key) => t('{ornament}: dug up on {date}', { ornament: t(ORNAMENT_NAMES[key]), date: fullDate(new Date(data.ornaments[key])) })), t('Found at the dig of the Ruins of Alph: {n} of {all}.', { n: Object.keys(data.ornaments).length, all: ORNAMENTS.length })]
-  if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) })]
+  if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) }), ...(isWhole(S.unownPreview ?? S.unown) ? [t('! and ? too: all 28 in it.')] : [])]
+  if (thing === 'postcard') return [t('From Professor Birch of Hoenn, far to the south: the sea, the sun, and an island.'), t('He sent it as the relief in the inner chamber of the Ruins of Alph came to light.')]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]
   if (thing === 'plant') return [...decorLines(data, 'plant'), t(BUSH_WORDS[data.bush.stage])]

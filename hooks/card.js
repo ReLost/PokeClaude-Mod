@@ -28,7 +28,7 @@ import { countedSince, trophiesOf, trophyLines } from './trophies.js'
 import { itemName, t, typeName } from './i18n.js'
 import { rankOf, researchedKeys, researchFrom, researchOn, researchXp } from './research.js'
 import { modeOf } from './modes.js'
-import { LETTERS, lettersCaught, reportOf } from './unown.js'
+import { isFull, lettersCaught, reportGlyphs, reportOf } from './unown.js'
 import { dayKey, fullDate } from './dates.js'
 import { ARCHIVE_KEY, BONDS_KEY, BUGS_FIXED_KEY, CALLS_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, CARD_THEME_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, FEEDS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRAVEYARD_KEY, GYMS_KEY, HATCHED_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_TOUR_KEY, JOURNEY_START_KEY, KEEPSAKES_KEY, LAST_YEAR_KEY, LEAGUE_KEY, MODE_KEY, MONTH_KEY, PETS_KEY, REDEEMED_KEY, RED_KEY, REMATCHES_KEY, RESEARCH_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_IN_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, UNOWN_KEY, WILD_CAUGHT_KEY, YEAR_KEY } from './storekeys.js'
 
@@ -179,6 +179,8 @@ function madeStats(save) {
     caught: caught.length,
     shiny: caught.filter((key) => dex[key].shiny).length,
     unownLetters: lettersCaught(reportOf(save.unown)),
+    unownOf: reportGlyphs(reportOf(save.unown)).length,
+    unownFull: isFull(reportOf(save.unown)),
     bug: caught.some((key) => BUGS.includes(key)),
     evolved: box.some((m) => preEvolutionOf(dexKey(m.name)) !== null),
     top: box[0]?.level ?? 0,
@@ -491,7 +493,7 @@ export function cardSummary(save, at) {
     ['Pokédex seen', s.seen + ' / ' + DEX.length],
     ['Pokédex caught', s.caught + ' / ' + DEX.length],
     ['Shiny caught', s.shiny],
-    ...(s.unownLetters > 0 ? [['Unown Report', s.unownLetters + ' / ' + LETTERS.length + (s.unownLetters === LETTERS.length ? ' ✓' : '')]] : []),
+    ...(s.unownLetters > 0 ? [['Unown Report', s.unownLetters + ' / ' + s.unownOf + (s.unownFull ? ' ✓' : '')]] : []),
     ['Researched', researched + ' / ' + DEX.length],
     ['Pokémon raised', s.box.length],
     ['Total XP', count(s.xp)],

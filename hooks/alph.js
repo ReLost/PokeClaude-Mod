@@ -2,17 +2,20 @@
 // once a week his riddle, a Pokémon's name spelled in Unown, the letters caught in their colors
 // and the rest in shadow, read by typing it; once a week a strange radio signal, a quarter of an
 // hour to tune in, back once in a day or two when missed; and once a week a panel's sliding puzzle,
-// taken on or not. Each brings a wild Unown of a letter still to catch.
+// taken on or not. Each brings a wild Unown of a letter still to catch; the signal, once the 26
+// are in, ! and then ?, and once all 28 are, now and then a shiny one.
 import { DEX, JOHTO_DEX } from './dex.js'
 import { rnd } from './effects/draw.js'
 import { displayName } from './names.js'
-import { lettersCaught, openLetters, openPanels, panelLetters } from './unown.js'
+import { hasGlyph, lettersCaught, openLetters, openPanels, panelLetters, signsOpen } from './unown.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
 // The letters still to catch of the panels open
-export const lettersWanted = (report, caught) => openLetters(caught, report).filter((letter) => !report.caught[letter])
+export const lettersWanted = (report, caught) => openLetters(caught, report).filter((letter) => !hasGlyph(report, letter))
+// The radio's too: those, and once the 26 are in, ! and ? still to catch, in that order
+export const signalWanted = (report, caught) => [...lettersWanted(report, caught), ...signsOpen(report).filter((sign) => !hasGlyph(report, sign))]
 
 // The riddle's names grow with the Report: up to 5 letters while it holds under 9, 5 to 7 under
 // 18, and 7 or more after
@@ -46,10 +49,16 @@ export const readsRiddle = (riddle, typed) => typed.replace(/\s+/g, '').toUpperC
 // on, give or take half a day, and missed once, in one to two days, at another hour
 export const SIGNAL_MS = 15 * 60 * 1000
 export const nextSignal = (at, tuned, seed) => at + (tuned ? 7 * DAY_MS + (rnd(seed, 2, 41) - 0.5) * DAY_MS : DAY_MS + rnd(seed, 3, 41) * DAY_MS)
+// With all 28 in, a week's signal comes now and then, by when it's due, bringing a shiny Unown;
+// one missed comes back, and after six silent weeks one comes for sure
+const SHINY_SIGNAL_ODDS = 1 / 4
+export const SILENT_WEEKS_MOST = 6
+export const shinySignalAirs = (at) => rnd(at, 5, 41) < SHINY_SIGNAL_ODDS
+export const shinySignalDue = (signal) => signal.missed === true || (signal.silent ?? 0) >= SILENT_WEEKS_MOST || shinySignalAirs(signal.at)
 
 // The week's panel to slide back together, by its seed: one open with letters still to catch
 export function puzzlePanel(seed, report, caught) {
-  const panels = openPanels(caught, report).filter((panel) => panelLetters(panel).some((letter) => !report.caught[letter]))
+  const panels = openPanels(caught, report).filter((panel) => panelLetters(panel).some((letter) => !hasGlyph(report, letter)))
   return panels.length > 0 ? panels[Math.floor(rnd(seed, 4, 41) * panels.length)] : null
 }
 // A 3 by 3 puzzle, its tiles by place, 0 the gap, solved as 1 to 8 with the gap last. Shuffled

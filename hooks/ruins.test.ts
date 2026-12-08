@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { nodesOf, propsOf } from '../tests/helpers.ts'
+import { nodesOf, propsOf, run } from '../tests/helpers.ts'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
 import { floatingLetters, wordCaught, wordLetters, wordReadable, WORDS, wordSoFar, wordsOf } from './ruins.js'
 import { LETTERS } from './unown.js'
@@ -18,6 +18,16 @@ function tabsDrawn(on) {
     return next(e)
   })
   return drawn
+}
+// A spot of the scene clicked, as the pointer does it
+async function clickScene(tab, press: string) {
+  const doors = nodesOf(await tab.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots)
+  const key = doors.key ?? propsOf(doors).key
+  const spot = propsOf(doors).props.spots.find((s) => s.press === press)
+  await tab.resize({ columns: 40, rows: 6, in: key })
+  const at = { x: Math.floor(((spot.left + spot.right) / 2) * 40), y: Math.floor(((spot.top + spot.bottom) / 2) * 6) }
+  await tab.pointer({ type: 'down', ...at, button: 'left', in: key })
+  await tab.pointer({ type: 'up', ...at, button: 'left', in: key })
 }
 // The label of the Report's fold under the Ruins
 const foldOf = (tree: any) => propsOf(nodesOf(tree).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.[0]?.key === 'ruins-report-fold')).props.buttons[0].label
@@ -64,7 +74,7 @@ test("the Ruins' 🗿 shows from the first Unown letter, framed in gold till the
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
   const drawn = await tab.drawn()
   expect(JSON.stringify(drawn)).toContain('The Ruins of Alph')
-  expect(propsOf(nodesOf(drawn).find((n) => n.type === 'Client' && propsOf(n).props?.spots)).props.spots.map((s) => s.press)).toEqual(['ruins-door:kabuto', 'ruins-door:omastar', 'ruins-door:aerodactyl', 'ruins-door:hooh'])
+  expect(propsOf(nodesOf(drawn).find((n) => n.type === 'Client' && propsOf(n).props?.spots)).props.spots.map((s) => s.press)).toEqual(['ruins-door:kabuto', 'ruins-door:omastar', 'ruins-door:aerodactyl', 'ruins-door:hooh', 'ruins-door:inner'])
   expect(textOf(drawn)).toContain('Letters 1/26 · 🚪 Chambers awake 1/4 · 📜 Words read 0/4')
   expect(textOf(drawn)).not.toContain("Professor Elm's riddle")
   await clock.advance(100)
@@ -218,10 +228,66 @@ test('Cozy mode sets the Ruins aside: no button, no wall read, and their tab say
   expect(textOf(await tab.drawn())).toContain('The Ruins of Alph are set aside in Cozy mode')
 })
 
+// The Report with the 26 in, and more
+const reportWith = (more: string) => ({ caught: { ...reportOf(LETTERS.join('')).caught, ...reportOf(more).caught }, shown: 'a', fullAt: 26 })
+const doorButtons = async (tab) => nodesOf(await tab.drawn()).filter((n) => n.type === 'Client').flatMap((n) => propsOf(n).props?.buttons ?? []).filter((b) => b.key?.startsWith('ruins-door:'))
+const wallButtons = async (tab) => (await doorButtons(tab)).map((b) => b.key)
+const innerButton = async (tab) => (await doorButtons(tab)).find((b) => b.key === 'ruins-door:inner')
+const innerRow = async (tab) => propsOf(nodesOf(await tab.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => b.key === 'ruins-door:inner'))).props.buttons.map((b) => b.text ?? b.key)
+
+test("the inner chamber's slab stays sealed till the 26 are in, with no button of its own", { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { ...FIRST, unown: reportOf('abc') })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  expect(await wallButtons(tab)).not.toContain('ruins-door:inner')
+  await clickScene(tab, 'ruins-door:inner')
+  await clock.advance(100)
+  expect(textOf(await tab.drawn())).toContain("A stone slab set in the grass, Unown's eye carved in it. It won't budge.")
+})
+
+test('with the 26 in, the inner chamber opens, its niches lit as ! and ? are caught', { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { ...FIRST, unown: reportWith('!') })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  expect(await innerButton(tab)).toMatchObject({ label: 'Inner chamber', frame: 'merged' })
+  expect(await innerRow(tab)).toEqual(['✨ 🏆', 'ruins-door:inner', '🏆 ✨'])
+  await tab.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
+  await clock.advance(100)
+  const open = textOf(await tab.drawn())
+  expect(open).toContain('🗿 The inner chamber')
+  expect(open).toContain('The niches hold: ! ·')
+  expect(open).toContain('Letters 27/28')
+})
+
+test('with ! and ? in, the stone falls from the relief, and the terminal tells the niches', { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { ...FIRST, unown: reportWith('!?') })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  await tab.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
+  await clock.advance(100)
+  expect(textOf(await tab.drawn())).toContain('The stone fell away from a relief')
+  expect(await innerButton(tab)).toMatchObject({ frame: 'warning', variant: 'primary' })
+  const words = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'elm', props: { title: 'Ruins of Alph', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  expect(textOf(await words.drawn())).toContain('The inner chamber: ! ? ✓')
+})
+
+test('the inner chamber the preview opened closes with it, the Ruins as they are again', { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { ...FIRST, debug: true })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  await run($, 'unown preview whole')
+  await clock.advance(100)
+  await tab.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
+  await clock.advance(100)
+  expect(textOf(await tab.drawn())).toContain('The stone fell away from a relief')
+  await run($, 'unown preview off')
+  await clock.advance(100)
+  const after = textOf(await tab.drawn())
+  expect(after).toContain("Click a chamber's door, or its button, to see its wall.")
+  expect(after).not.toContain("It won't budge")
+})
+
 test('off the desktop the Ruins come in words', { timeoutMs: 60000 }, async ($, on) => {
   await startedWith($, on, { ...FIRST, unown: { caught: reportOf('escap').caught, shown: 'a', fullAt: null }, alphWords: { escape: 5 } })
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'elm', props: { title: 'Ruins of Alph', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const text = textOf(await tab.drawn())
   expect(text).toContain('The Kabuto chamber: ESCAPE ✓')
   expect(text).toContain('The Omastar chamber: sealed')
+  expect(text).not.toContain('The inner chamber')
 })

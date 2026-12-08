@@ -32,9 +32,9 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
-import { beforeAt, beforeLabel, headlineOf, NEWS, newsText, seriesUnder } from '../news.js'
+import { beforeAt, beforeLabel, headlineOf, NEWS, newsFitting, newsText, seriesUnder } from '../news.js'
 import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
-import { isFull, LETTERS, letterName, lettersCaught, PANELS } from '../unown.js'
+import { caughtShiny, GLYPHS, hasGlyph, isFull, LETTERS, letterName, lettersCaught, PANELS, reportGlyphs } from '../unown.js'
 import { panelCluesOf } from './unown.js'
 import { letterKey } from '../unown-art.js'
 import { PUZZLE_SIDE, RIDDLE_TRIES, spelled } from '../alph.js'
@@ -251,30 +251,34 @@ function legendSection(elements, rows, dex) {
 }
 
 // The Unown Report under Unown's entry, and in the Ruins' tab: every letter, those caught in their
-// colors, a click on one showing it on your Unown, framed in gold, those still to catch in shadow,
-// and the panels' clues
-const REPORT_ACROSS = 9
+// colors, a shiny one in its own marked ✨, a click on one showing it on your Unown, framed in gold,
+// those still to catch in shadow, and the panels' clues; the 26 nine a row, with ! and ? seven
+const REPORT_ACROSS = { [LETTERS.length]: 9, [GLYPHS.length]: 7 }
 const REPORT_PX = 3
 const REPORT_SHADE = 0x4a4a5c
-// A letter's picture, in its colors, or in shadow while it isn't lit
-function letterPicture(letter, lit) {
+// A letter's picture, in its colors, shiny or not, or in shadow while it isn't lit
+function letterPicture(letter, lit, variant = 'default') {
   const key = letterKey(letter)
-  return { svg: stillSvg(key, 'default', lit ? null : REPORT_SHADE), size: [SPRITES[key].width * REPORT_PX, SPRITES[key].height * REPORT_PX] }
+  return { svg: stillSvg(key, variant, lit ? null : REPORT_SHADE), size: [SPRITES[key].width * REPORT_PX, SPRITES[key].height * REPORT_PX] }
 }
-// Its head: the letters caught of all, ✓ once whole
-const reportHead = (report) => '🗿 ' + t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : '')
+// Its head: the letters caught of all, ✓ once the 26 are in
+function reportHead(report) {
+  return '🗿 ' + t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: reportGlyphs(report).length }) + (isFull(report) ? ' ✓' : '')
+}
 // Its clicks posted under prefix, and head, given, in place of the bold one
 function unownReport(elements, clues, prefix, head) {
   const { Text } = elements
   const report = S.unownPreview ?? S.unown
   const preview = S.unownPreview !== null
   const cell = (letter) => {
-    const caught = Boolean(report.caught[letter])
-    return { key: letter, ...letterPicture(letter, caught), alt: letterName(letter), lines: [letter.toUpperCase()], off: preview || !caught, ...(letter === report.shown ? { frame: FRAME_GOLD } : {}) }
+    const caught = hasGlyph(report, letter)
+    const shiny = caughtShiny(report, letter)
+    return { key: letter, ...letterPicture(letter, caught, shiny ? 'shiny' : 'default'), alt: letterName(letter), lines: [letter.toUpperCase() + (shiny ? ' ✨' : '')], off: preview || !caught, ...(letter === report.shown ? { frame: FRAME_GOLD } : {}) }
   }
+  const glyphs = reportGlyphs(report)
   return [framed(elements, [
     head ?? Text({ bold: true, children: [reportHead(report)] }),
-    pictureGrid(elements, LETTERS.map(cell), REPORT_ACROSS, prefix),
+    pictureGrid(elements, glyphs.map(cell), REPORT_ACROSS[glyphs.length], prefix),
     ...PANELS.map((panel) => Text({ dimColor: true, children: [panelWords(panel, clues)] })),
     Text({ dimColor: true, children: [preview ? 'A preview, nothing saved: /pokemon unown preview off ends it.' : t('Click a letter you caught, and your Unown shows it.')] }),
   ], isFull(report) ? FRAME_GOLD : 'inactive')]
@@ -820,12 +824,15 @@ export function registerTabs(on) {
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), headline(n), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
     const at = beforeAt(NEWS, S.newsBefore)
     const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
-    const shown = S.newsAll ? NEWS : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
+    // Every update as many as a drawn tree holds, the older ones left to /pokemon news all
+    const shown = S.newsAll ? newsFitting(NEWS, (n) => JSON.stringify(entry(n)).length) : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
     // The gold line under what came since it, so only while all of that shows
     const line = at > 0 && at <= shown.length ? sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD) : null
     const entries = shown.map(entry)
     if (line) entries.splice(at, 0, line)
-    const older = NEWS.length > shown.length ? [buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])] : []
+    const older = NEWS.length === shown.length ? []
+      : S.newsAll ? [Text({ dimColor: true, children: [t('Older updates: /pokemon news all lists every one.')] })]
+      : [buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])]
     return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [...entries, ...older] }))
   })
 

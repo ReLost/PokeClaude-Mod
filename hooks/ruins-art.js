@@ -2,15 +2,20 @@
 // front: the sky and far hills, a grass field crossed by dirt paths, the Research Center with Elm
 // at its door, the four chambers carved with the panels' mons (Kabuto, Omastar, Aerodactyl, and
 // Ho-Oh, the biggest), dark till their panel wakes and lit after, a niche open once its wall's word
-// is read; the dig site, its pit as deep as the layer dug; and the letters you caught floating over
-// the grass.
+// is read; the dig site, its pit as deep as the layer dug; the inner chamber's entrance in the grass,
+// sealed till the 26 letters are in, then open, glowing gold below once ! and ? are too; and the
+// letters you caught floating over the grass.
 // It's drawn as a back layer that changes slowly, a front layer of what moves, a light over both
 // at night, and the chambers' glow over that, each kept once made; a helper digging at the dig site
 // is a picture of its own between the back and the front, moving by itself.
 
 import { stamp } from './art.js'
+import { luma } from './effects/draw.js'
+import { SPRITES } from './frames.js'
+import { HOENN_SPRITES } from './frames-hoenn.js'
 import { bigNpcArt } from './npc-art.js'
 import { kept, lift, lightSvg, shrunk } from './rooms.js'
+import { addSprite } from './sprites.js'
 import { stampsPaths, stampsSvg } from './svg.js'
 import { letterKey } from './unown-art.js'
 
@@ -24,7 +29,7 @@ const INKS = {
   '-': 0xe0d0a8, '=': 0xc8b48a, '#': 0x8a7650, k: 0x6a5a3a,
   d: 0x2a2420, Y: 0xfff0a0, O: 0xf0c050, o: 0xe0b040,
   R: 0xb05040, r: 0x8a3a30, W: 0xf0e6cc, w: 0xd8c8a4, B: 0x7a4e2a, b: 0x5a3a20, A: 0xa8d8f0, '1': 0xffffff,
-  u: 0x9a7448, U: 0x6a4a2a, c: 0x9aa2b0, C: 0x707888, n: 0x4878c0, q: 0xd8b878, V: 0x9ab0d0,
+  u: 0x9a7448, U: 0x6a4a2a, c: 0x9aa2b0, C: 0x707888, n: 0x4878c0, q: 0xd8b878, V: 0x9ab0d0, v: 0x40306a,
 }
 const SKIES = { day: [0xa8d8f0, 0xd8eef8, 0x6a9a5a], dawn: [0xf0b080, 0xf8d8b0, 0x6a8a5a], dusk: [0xd07070, 0xf0a080, 0x5a7a4a], night: [0x182040, 0x283060, 0x2a4030] }
 const inksFor = (sky) => ({ ...INKS, S: SKIES[sky][0], s: SKIES[sky][1], H: SKIES[sky][2] })
@@ -255,7 +260,7 @@ export function digSvg(mon, begin = 0) {
 
 // The letters you caught, floating over the grass at these places, each bobbing up and down in
 // turn
-const FLOATS = [[84, 64], [98, 71], [86, 82], [100, 94], [110, 56], [144, 54], [46, 15], [100, 15]]
+const FLOATS = [[84, 64], [98, 71], [72, 15], [136, 15], [110, 56], [144, 54], [46, 15], [100, 15]]
 export const FLOATING_MOST = FLOATS.length
 const BOB = [0, -1, -2, -1]
 // The front's frames, as the letters bob, each kept
@@ -265,9 +270,44 @@ const LETTER_MOST = 15
 // Stones fallen from the ruins, lying in the grass
 const RUBBLE = [['.-=.', '-==#', '=##.'], ['-=', '=#'], ['.--=.', '-===#', '.=##.']]
 const RUBBLE_AT = [[48, 38, 0], [88, 40, 1], [154, 42, 2], [104, 92, 0], [70, 52, 1], [44, 92, 2]]
+// The inner chamber's entrance in the grass between the paths: a stone frame, sealed by a slab with
+// Unown's eye carved in it; open, steps going down into the dark, darker each one, the slab laid
+// aside; done, a gold glow at the foot of the steps
+const ENTRANCE_AT = [84, 78]
+const ENTRANCE = [22, 13]
+export const INNER_DOOR = { at: ENTRANCE_AT, size: ENTRANCE }
+const STEPS = ['=', 'k', 'U']
+function entranceInk(state) {
+  const [w, h] = ENTRANCE
+  return (x, y) => {
+    if (x <= 1 || x >= w - 2 || y <= 1 || y >= h - 2) return y === 0 || (y === 1 && x > 0 && x < w - 1) ? '-' : x === w - 1 || y === h - 1 ? '#' : '='
+    const [ix, iy] = [x - 2, y - 2]
+    if (state === 'sealed') {
+      const ring = Math.hypot((ix - 8.5) / 1.6, iy - 4)
+      if (ring < 1.2) return 'd'
+      if (Math.abs(ring - 3) < 0.6) return 'k'
+      return ix % 9 === 8 ? '#' : '='
+    }
+    const step = Math.floor(iy / 2)
+    if (state === 'done' && iy >= 7 && Math.abs(ix - 8.5) < 4) return iy === 8 ? 'Y' : 'O'
+    if (step >= STEPS.length) return state === 'done' ? 'v' : 'd'
+    if (iy % 2 === 1) return step === 0 ? '#' : 'd'
+    return STEPS[step]
+  }
+}
+const SLAB_ASIDE = rowsOf(5, 9, (x, y) => (x === 4 || y === 8 ? '#' : y === 0 ? '-' : '='))
+function entranceStamps(state) {
+  const [x, y] = ENTRANCE_AT
+  const [w, h] = ENTRANCE
+  return [stamp(x, y, rowsOf(w, h, entranceInk(state)), INKS), ...(state === 'sealed' ? [] : [stamp(x + w + 1, y + 3, SLAB_ASIDE, INKS)]), stamp(x + 2, y + h, rowsOf(w, 1, () => 'z'), INKS)]
+}
+// Open, a glow up the steps at night, over the night's light
+const entranceGlow = () => [stamp(ENTRANCE_AT[0] + 6, ENTRANCE_AT[1] + 9, rowsOf(10, 2, (x, y) => (y === 0 ? 'O' : 'Y')), INKS)]
+
 function backStamps(scene) {
   const inks = inksFor(scene.sky)
   return [
+    ...entranceStamps(scene.inner),
     ...RUBBLE_AT.map(([x, y, kind]) => stamp(x, y, RUBBLE[kind], INKS)),
     ...CHAMBERS.flatMap((chamber) => chamberStamps(chamber, scene.chambers[chamber.mon] ?? {})),
     stamp(DIG_AT[0] + 58, DIG_AT[1] + 30, PILE, INKS),
@@ -304,9 +344,9 @@ const backs = new Map()
 const fronts = new Map()
 const glows = new Map()
 export function ruinsRoom(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer])
+  const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer, scene.inner])
   const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % FRAMES, scene.letters])
-  const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED])
+  const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED, scene.inner !== 'sealed'])
   return {
     back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)),
     front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)),
@@ -318,11 +358,16 @@ export function ruinsRoom(scene) {
   }
 }
 // What shines over the night's light: the awake chambers' doors at dusk and night, and the
-// Research Center's windows and the dig's lantern at night
+// Research Center's windows, the dig's lantern, and the inner chamber's steps open at night
 function glowStamps(scene) {
   const dark = scene.sky === 'night' || scene.sky === 'dusk'
   const night = scene.sky === 'night'
-  return [...(dark ? CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).flatMap(doorGlow) : []), ...(night ? litWindowStamps() : []), ...(night && scene.layer >= TILED ? lanternGlow() : [])]
+  return [
+    ...(dark ? CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).flatMap(doorGlow) : []),
+    ...(night ? litWindowStamps() : []),
+    ...(night && scene.layer >= TILED ? lanternGlow() : []),
+    ...(night && scene.inner !== 'sealed' ? entranceGlow() : []),
+  ]
 }
 
 // A chamber's wall, as clicking its door shows it: blocks of stone with its word carved in Unown,
@@ -342,6 +387,86 @@ function wallStamps(word, caught) {
     const lit = caught.includes(g.ch)
     return stamp(at, 10, lit ? g.rows : g.rows.map((row) => row.replace(/[^.]/g, 'k')), lit ? g.colors : INKS)
   })
-  const wall = rowsOf(...WALL_SIZE, (wx, wy) => (wy === 0 || wy === WALL_SIZE[1] - 1 ? '#' : wy % 8 === 7 || (wx + (Math.floor(wy / 8) % 2) * 9) % 18 === 0 ? '#' : wy % 8 === 0 ? '-' : '='))
-  return [...stamps, stamp(0, 0, wall, INKS)]
+  return [...stamps, stamp(0, 0, blocks(...WALL_SIZE), INKS)]
 }
+// A wall's blocks of stone, width by height
+const blocks = (w, h) => rowsOf(w, h, (wx, wy) => (wy === 0 || wy === h - 1 ? '#' : wy % 8 === 7 || (wx + (Math.floor(wy / 8) % 2) * 9) % 18 === 0 ? '#' : wy % 8 === 0 ? '-' : '='))
+// A picture with its empty rows and columns cut away
+function trimmed({ rows, colors }) {
+  const used = rows.flatMap((row, y) => (/[^.]/.test(row) ? [y] : []))
+  const cols = [...rows[0]].flatMap((_, x) => (rows.some((row) => row[x] !== '.') ? [x] : []))
+  return { rows: rows.slice(used[0], used.at(-1) + 1).map((row) => row.slice(cols[0], cols.at(-1) + 1)), colors }
+}
+
+// The inner chamber's wall, as clicking its entrance shows it: two niches over a stone sealed with
+// Unown's eye cut big in it, the ! and the ? each lit in its niche once caught, and with both in,
+// the stone gone and the relief behind it: a southern land between two seas, Groudon on it with
+// its volcano behind, Kyogre rising from the sea, Rayquaza above them, each carved in its own color
+export const INNER_SIZE = [160, 68]
+const NICHE = [17, 19]
+const NICHES = [['!', [61, 3]], ['?', [82, 3]]]
+const RELIEF = [8, 24, 144, 42]
+const RELIEF_INKS = { ...INKS, F: 0xd8a838, e: 0xd8c8a4, E: 0xc4b088, l: 0x9a7a4a, L: 0x7a5a32, m: 0x5a4a3a, f: 0xd06030, n: 0x3a6ab0, N: 0x6a9ad8, i: 0xb8d8f0 }
+// Each mon's light and dark, its colors' light ones taking the first
+const TINTS = { groudon: [0xc05838, 0x803020], kyogre: [0x90b8f0, 0x1a2a70], rayquaza: [0x70c070, 0x1e5a2a] }
+const LIGHT_LUMA = 110
+function carvedMon(mon, most) {
+  const key = 'relief_' + mon
+  if (!SPRITES[key]) addSprite(key, HOENN_SPRITES[mon], false)
+  const { rows, colors } = trimmed(shrunk(key, 'default', most))
+  const [light, dark] = TINTS[mon]
+  return { rows, colors: Object.fromEntries(Object.entries(colors).map(([ink, c]) => [ink, luma(c) > LIGHT_LUMA ? light : dark])) }
+}
+// The relief's ground: its gold frame, the stone sky, the land on the left with the volcano, and
+// the sea on the right
+const SHORE = 26
+function reliefInk(w, h) {
+  return (x, y) => {
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return 'F'
+    const coast = 70 + Math.round(3 * Math.sin(y / 2))
+    const peak = Math.abs(x - 40)
+    if (y >= 10 + peak && y < SHORE && peak < 16) return y <= 12 + peak && peak < 3 ? 'f' : (x + y) % 5 === 0 ? 'm' : 'L'
+    if (y >= SHORE && x < coast) return (x * 3 + y) % 7 === 0 ? 'L' : 'l'
+    if (y >= SHORE - 2 && x >= coast) return (x + 3 * Math.floor(y / 2)) % 8 < 2 ? 'N' : (x + y) % 11 === 0 ? 'i' : 'n'
+    return (x * 7 + y * 3) % 37 === 0 ? 'E' : 'e'
+  }
+}
+function reliefStamps([x, y, w, h]) {
+  const ray = carvedMon('rayquaza', 40)
+  const gro = carvedMon('groudon', 32)
+  const kyo = carvedMon('kyogre', 32)
+  const kyoAt = [x + 98, y + h - kyo.rows.length - 4]
+  const waves = rowsOf(kyo.rows[0].length + 4, 4, (wx, wy) => ((wx + 3 * wy) % 8 < 2 ? 'N' : 'n'))
+  return [
+    stamp(kyoAt[0] - 2, y + h - 7, waves, RELIEF_INKS),
+    stamp(x + Math.floor((w - ray.rows[0].length) / 2), y + 1, ray.rows, ray.colors),
+    stamp(x + 34, y + h - gro.rows.length - 2, gro.rows, gro.colors),
+    stamp(...kyoAt, kyo.rows, kyo.colors),
+    stamp(x, y, rowsOf(w, h, reliefInk(w, h)), RELIEF_INKS),
+  ]
+}
+function sealedStamps([x, y, w, h]) {
+  const [cx, cy] = [w / 2, h / 2]
+  return [stamp(x, y, rowsOf(w, h, (sx, sy) => {
+    if (sx === 0 || sy === 0 || sx === w - 1 || sy === h - 1) return '#'
+    const ring = Math.hypot((sx - cx) / 1.5, sy - cy)
+    if (ring < 3) return 'd'
+    if (Math.abs(ring - 9) < 0.8 || Math.abs(ring - 13) < 0.5) return 'k'
+    if (Math.abs(sx - cx) < 0.6 && ring > 13.5) return '#'
+    return (sx * 7 + sy * 3) % 41 === 0 ? 'k' : '='
+  }), INKS)]
+}
+function nicheStamps(sign, [x, y], lit) {
+  const [w, h] = NICHE
+  const glyph = trimmed(shrunk(letterKey(sign), 'default', LETTER_MOST))
+  const [gx, gy] = [x + Math.floor((w - glyph.rows[0].length) / 2), y + h - 2 - glyph.rows.length]
+  const back = rowsOf(w, h, (nx, ny) => (ny < 2 && (nx < 2 - ny || nx >= w - 2 + ny) ? '.' : nx === 0 || ny === 0 || (ny === 1 && nx === 1) ? '#' : nx === w - 1 || ny === h - 1 ? '-' : lit ? 'U' : 'd'))
+  return [stamp(gx, gy, lit ? glyph.rows : glyph.rows.map((row) => row.replace(/[^.]/g, 'k')), lit ? glyph.colors : INKS), stamp(x, y, back, INKS)]
+}
+const inners = new Map()
+export const innerWallSvg = (caught) =>
+  kept(inners, caught.join(''), () => {
+    const whole = NICHES.every(([sign]) => caught.includes(sign))
+    const stamps = [...NICHES.flatMap(([sign, at]) => nicheStamps(sign, at, caught.includes(sign))), ...(whole ? reliefStamps(RELIEF) : sealedStamps(RELIEF))]
+    return stampsSvg([...stamps, stamp(0, 0, blocks(...INNER_SIZE), INKS)], ...INNER_SIZE)
+  })

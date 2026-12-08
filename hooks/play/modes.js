@@ -9,12 +9,15 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
+import { isFull, isWhole } from '../unown.js'
+import { oakExplains } from './lore.js'
 import { endFight } from './story.js'
 import { handOverHeld } from './gifting.js'
 import { logOnce } from './errors.js'
 import { dropBattle } from './battlesave.js'
 import { trainerOf } from './gyms.js'
 import { t } from '../i18n.js'
+import { tellChamber } from './unown.js'
 import { DIFFICULTY_KEY, EGGS_WAITING_KEY, EGG_KEY, FOES_FIGHT_KEY, MODE_KEY, NEEDS_KEY, PRESENTS_KEY, QUESTING_KEY } from '../storekeys.js'
 
 // Why the mode can't change just now, or null: an evolution, an Egg hatching, or a present
@@ -51,6 +54,10 @@ export async function applyMode($) {
   S.presents = S.cozy ? [] : presentsOf(await $.store.get(PRESENTS_KEY))
   // A friend's box Mom kept comes once the Bag is open, as the level reaches it or Cozy ends
   await handOverHeld($).catch((err) => logOnce($, err))
+  // The Unown Report made full or whole in Cozy mode, or before the inner chamber was, the slab
+  // told and Elm's call of Hoenn as it ends or the save loads
+  if (!S.cozy && isFull(S.unown)) tellChamber($).catch((err) => logOnce($, err))
+  if (!S.cozy && isWhole(S.unown)) oakExplains($, 'hoenn').catch((err) => logOnce($, err))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
   if (S.cozy && S.wild?.trainer) {

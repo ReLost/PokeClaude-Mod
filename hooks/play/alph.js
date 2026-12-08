@@ -4,11 +4,12 @@
 // /pokemon radio; and from Thursday on the desktop a panel's puzzle, asked the same way. His tab,
 // the Ruins of Alph, opens as you agree to help and keeps his thanks till you close them, the
 // Ruins staying open in it from your first letter caught, out of Cozy mode. Each
-// brings a wild Unown of a letter still to catch. Cozy mode sets them aside. Saved under
+// brings a wild Unown of a letter still to catch; the signal, with the 26 in, ! and then ?, and with
+// all 28, now and then a shiny one. Cozy mode sets them aside. Saved under
 // alphRiddle { week, mon, letter, ask, taken, rang, told, tries, solved, closed }, alphPuzzle { week,
 // panel, ask, taken, rang, told, tiles, moves, solved, picked, closed }, alphSignal { at, on, missed }, and
-// alphDue, the letters earned and not come yet.
-import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleRegion, RIDDLE_TRIES, riddleFor, shuffled, SIGNAL_MS, slid, spelled } from '../alph.js'
+// alphDue, the letters earned and not come yet, a shiny one's marked ✨.
+import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleRegion, RIDDLE_TRIES, riddleFor, shinySignalDue, shuffled, SIGNAL_MS, signalWanted, slid, spelled } from '../alph.js'
 import { wrappedRows } from '../cells.js'
 import { TICK_MS } from '../constants.js'
 import { encounterOf } from '../dex.js'
@@ -20,7 +21,7 @@ import { displayName } from '../names.js'
 import { inPast } from '../past-art.js'
 import { S } from '../state.js'
 import { isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
-import { LETTERS, letterName, lettersCaught, PANELS, panelLetters } from '../unown.js'
+import { caughtShiny, GLYPHS, hasGlyph, isWhole, letterName, lettersCaught, PANELS, panelLetters, SIGNS } from '../unown.js'
 import { weekOf } from '../weekly.js'
 import { cozyAside } from '../modes.js'
 import { MON_TYPES } from '../types.js'
@@ -153,8 +154,11 @@ async function saveAlph($, key, record) {
 // A wild Unown of a letter earned, saved till it comes: at once if a scene in sight has room for it,
 // else as soon as one has while you work, as a wild one would, staying as long as a rare one does;
 // brought by one session, the first with room, one of a letter caught since coming as another
-// still to catch, and one that got away uncaught saved again, first in line
-const dueOf = (saved) => (Array.isArray(saved) ? saved.filter((letter) => LETTERS.includes(letter)) : [])
+// still to catch, and one that got away uncaught saved again, first in line; a shiny one comes
+// shiny whatever it is
+const SHINY_DUE = '✨'
+const dueLetter = (due) => due.replace(SHINY_DUE, '')
+const dueOf = (saved) => (Array.isArray(saved) ? saved.filter((due) => typeof due === 'string' && GLYPHS.includes(dueLetter(due))) : [])
 const dueRoom = () => (S.desktopOn || S.terminalOn) && !stripTaken() && !isDown() && !isTuckedIn() && !isAsleep() && !focusOn() && !inPast()
 export async function callUnown($, letter) {
   await $.store.set(ALPH_DUE_KEY, [...dueOf(await $.store.get(ALPH_DUE_KEY)), letter])
@@ -167,7 +171,7 @@ async function unownBack($, letter) {
 // run, its stay over, or the session ending, comes again
 export function calledGone($) {
   if (!S.wild?.called || S.wild.phase === 'fleeing') return Promise.resolve()
-  return unownBack($, S.wild.letter)
+  return unownBack($, S.wild.letter + (S.wild.variant === 'shiny' ? SHINY_DUE : ''))
 }
 // Cozy mode sets the line aside, a letter it owes waiting for Cozy to end
 async function unownDue($, earned = false) {
@@ -175,13 +179,14 @@ async function unownDue($, earned = false) {
   const saved = await $.store.get(ALPH_DUE_KEY)
   const [due, ...rest] = dueOf(saved)
   if (!due) return
-  const letter = S.unown.caught[due] ? (lettersWanted(S.unown).find((wanted) => !rest.includes(wanted)) ?? due) : due
-  const visit = visitOf({ mon: 'unown', letter, variant: 'default' })
+  const variant = due.endsWith(SHINY_DUE) ? 'shiny' : 'default'
+  const letter = variant === 'default' && hasGlyph(S.unown, due) ? (signalWanted(S.unown).find((wanted) => !rest.includes(wanted)) ?? due) : dueLetter(due)
+  const visit = visitOf({ mon: 'unown', letter, variant })
   if (!visit || !(await claimedAsRead($, ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, saved))) return
   await $.store.set(ALPH_DUE_KEY, rest)
   // A mon that came meanwhile keeps the scene, the letter waiting again
   if (!dueRoom()) return $.store.set(ALPH_DUE_KEY, [due, ...dueOf(await $.store.get(ALPH_DUE_KEY))])
-  S.wild = { ...newWild(metPick(encounterOf('unown')), seed()), letter, called: true, ...visit }
+  S.wild = { ...newWild({ ...metPick(encounterOf('unown')), variant }, seed()), letter, called: true, ...visit }
   S.wanderTarget = null
 }
 
@@ -301,20 +306,30 @@ export function tuneIn($) {
 async function tuneOnce($) {
   if (S.cozy) return cozyAside("Professor Elm's line", 'is')
   await readAlph($)
-  const wanted = lettersWanted(S.unown)
+  const wanted = signalWanted(S.unown)
+  const whole = isWhole(S.unown)
   // Of two sessions tuning in at once, one brings the Unown
-  const tuned = signalOn() && wanted.length > 0 && (await claimOnce($, ALPH_TUNE_CLAIM_KEY, (claim) => claim?.value === S.alphSignal.on, S.alphSignal.on))
+  const tuned = signalOn() && (wanted.length > 0 || whole) && (await claimOnce($, ALPH_TUNE_CLAIM_KEY, (claim) => claim?.value === S.alphSignal.on, S.alphSignal.on))
   if (!tuned) return { text: t('Only static on the radio now.') }
-  await saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, true, seed()), on: null })
-  const letter = wanted[Math.floor(Math.random() * wanted.length)]
-  await callUnown($, letter)
+  await saveAlph($, ALPH_SIGNAL_KEY, S.alphSignal.debug ? { ...S.alphSignal, on: null, debug: false } : { at: nextSignal(S.nowMs, true, seed()), on: null })
+  const letter = whole ? shinyWanted(dueOf(await $.store.get(ALPH_DUE_KEY)).filter((due) => due.endsWith(SHINY_DUE)).map(dueLetter)) : SIGNS.includes(wanted[0]) ? wanted[0] : wanted[Math.floor(Math.random() * wanted.length)]
+  await callUnown($, letter + (whole ? SHINY_DUE : ''))
   S.tabsDirty.add('main')
+  if (whole) return { text: '📻 ' + t('The signal clears into a strange call, and something glitters in it: a shiny wild {unown} is on its way.', { unown: letterName(letter) }) }
   return { text: '📻 ' + t('The signal clears into a strange call: a wild {unown} is on its way.', { unown: letterName(letter) }) }
+}
+// A letter not yet caught shiny nor on its way shiny, or with none such, any
+function shinyWanted(coming) {
+  const plain = GLYPHS.filter((glyph) => !caughtShiny(S.unown, glyph) && !coming.includes(glyph))
+  const among = plain.length > 0 ? plain : GLYPHS
+  return among[Math.floor(Math.random() * among.length)]
 }
 
 // Once a minute: Elm's tab closed were the Ruins shut, as a debug try ends, an Unown earned brought, and the
 // signal begun as it's due while you work, out of Focus mode and the past, or missed as its
-// quarter of an hour ends
+// quarter of an hour ends; with all 28 in, one due that doesn't air waits a week more, while one
+// missed comes back as ever, and none stays silent more than six weeks running. A debug signal
+// gone by leaves the real one as it was.
 let shownSeen = null
 export async function stepAlph($) {
   if (S.tick % CHECK_TICKS !== 0 || S.choosing) return
@@ -325,27 +340,33 @@ export async function stepAlph($) {
   if (shownSeen !== null && shown !== shownSeen) S.tabsDirty.add('main')
   shownSeen = shown
   if (S.openTabs.has(ELM_PANE_ID) && !ruinsOpen()) await $.ui.close({ id: ELM_PANE_ID })
-  if (!alphOpen() || S.alphDebug || lettersWanted(S.unown).length === 0) return
+  if (!alphOpen() || S.alphDebug || (signalWanted(S.unown).length === 0 && !isWhole(S.unown))) return
   const signal = S.alphSignal
   if (!Number.isFinite(signal?.at)) return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, false, seed()), on: null })
   if (Number.isFinite(signal.on) && !signalOn(signal)) {
     S.tabsDirty.add('main')
+    if (signal.debug) return saveAlph($, ALPH_SIGNAL_KEY, { ...signal, on: null, debug: false })
     return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, signal.missed === true, seed()), on: null, missed: signal.missed !== true })
   }
   if (Number.isFinite(signal.on) || S.nowMs < signal.at || !S.turnRunning || focusOn() || inPast()) return
-  if (await claimOnce($, ALPH_SIGNAL_CLAIM_KEY, (claim) => claim?.value === signal.at, signal.at)) await beginSignal($)
+  if (!(await claimOnce($, ALPH_SIGNAL_CLAIM_KEY, (claim) => claim?.value === signal.at, signal.at))) return
+  if (!isWhole(S.unown) || shinySignalDue(signal)) return beginSignal($)
+  return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, true, seed()), on: null, silent: (signal.silent ?? 0) + 1 })
 }
-async function beginSignal($) {
-  await saveAlph($, ALPH_SIGNAL_KEY, { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs })
+// The signal on, glittering with all 28 in, as it brings a shiny Unown then
+async function beginSignal($, debug = false) {
+  await saveAlph($, ALPH_SIGNAL_KEY, { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs, debug })
   S.tabsDirty.add('main')
-  toast($, '📻 ' + (S.desktopOn ? t('A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.')))
+  const glitters = isWhole(S.unown)
+  if (S.desktopOn) toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.')))
+  else toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes with /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.')))
 }
 
 // The signal's row under the scene on the desktop, and the rows it takes there: its margin, its
 // words, and its framed button
-const SIGNAL_WORDS = 'A strange signal crackles on the radio...'
+const signalWords = () => (isWhole(S.unown) ? t('A strange signal crackles on the radio, and something glitters in it...') : t('A strange signal crackles on the radio...'))
 const PADDING = 2
-export const signalRowRows = () => (signalOn() ? 1 + wrappedRows('📻 ' + t(SIGNAL_WORDS), (S.paneColumns ?? Infinity) - 2 * PADDING) + 1 + FRAME_ROWS : 0)
+export const signalRowRows = () => (signalOn() ? 1 + wrappedRows('📻 ' + signalWords(), (S.paneColumns ?? Infinity) - 2 * PADDING) + 1 + FRAME_ROWS : 0)
 export function drawSignalRow(elements) {
   if (!signalOn()) return []
   const { Box, Text } = elements
@@ -355,7 +376,7 @@ export function drawSignalRow(elements) {
     marginTop: 1,
     paddingLeft: PADDING,
     paddingRight: PADDING,
-    children: [Text({ italic: true, children: ['📻 ' + t(SIGNAL_WORDS)] }), buttonsClient(elements, 'radio', [{ key: 'radio-tune', label: t('📻 Tune in'), variant: 'primary', frame: FRAME_GREY }])],
+    children: [Text({ italic: true, children: ['📻 ' + signalWords()] }), buttonsClient(elements, 'radio', [{ key: 'radio-tune', label: t('📻 Tune in'), variant: 'primary', frame: FRAME_GREY }])],
   })]
 }
 
@@ -381,7 +402,7 @@ export async function alphDebugCommand($, what) {
   }
   if (what === 'signal') {
     S.alphDebug = true
-    await beginSignal($)
+    await beginSignal($, true)
     return { text: 'The strange signal is on for 15 minutes.' }
   }
   return { text: 'Try /pokemon alph riddle, puzzle, or signal.' }
