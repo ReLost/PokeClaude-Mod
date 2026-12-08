@@ -2,7 +2,8 @@
 // out of sight while the mon's pane is open but another tab is shown, the desktop gone with it, or
 // after AWAY_MS with no prompt of yours, no /pokemon command, no typing, and no press: the app
 // never says whether its window has the focus. You're back once neither holds, the catches kept
-// till then told in one word, a shiny marked, and added to his word of them still waiting. Being
+// till then told in one word, a shiny marked, a kind new to the Pokédex too, and added to his word
+// of them still waiting. Being
 // seen is shared across sessions, as you are one at the keys. Cozy mode, where Auto catch is on
 // from the start, leaves it be.
 
@@ -22,8 +23,9 @@ const AWAY_MS = 10 * 60 * 1000
 const SOON_TICKS = 5000 / TICK_MS
 const CHECK_TICKS = 60000 / TICK_MS
 export const AWAY_CAUGHT_NEWS = 'awaycaught:'
-// A shiny's mark after its name, as kept and in Oak's word
+// A shiny's mark after its name, as kept and in Oak's word, and a kind's first catch's after it
 const SHINY = '*'
+const NEW = '+'
 // Where a prompt is yours: typed at the keys, sent from the desktop app, which hosts the session
 // as the Agent SDK does, or over Remote Control; but not one the desktop app sends by itself, a
 // session's or a check's event, which comes as the SDK's too, its words in a tag of its own
@@ -66,12 +68,12 @@ let keptHere = false
 // A check still running, as on a desktop slow to answer, is left to finish, none queued behind it
 let checking = false
 
-// A mon Auto catch caught, kept to tell while you're away
-export function keepAwayCatch($, mon, shiny = false) {
+// A mon Auto catch caught, kept to tell while you're away, shiny or not, its kind's first catch or not
+export function keepAwayCatch($, mon, shiny = false, first = false) {
   return inTurn(async () => {
     if (S.cozy || !(await outOfSight($))) return
     keptHere = true
-    await $.store.set(AWAY_CATCHES_KEY, [...catchesOf(await $.store.get(AWAY_CATCHES_KEY)), mon + (shiny ? SHINY : '')])
+    await $.store.set(AWAY_CATCHES_KEY, [...catchesOf(await $.store.get(AWAY_CATCHES_KEY)), mon + (shiny ? SHINY : '') + (first ? NEW : '')])
   })
 }
 
@@ -104,14 +106,26 @@ export function stepAwayCatches($) {
   })
 }
 
-// Oak's word of them, each kind once with how many, a shiny marked, and the Box a button away
+// Oak's word of them, each kind once with how many, a shiny marked, a kind new to the Pokédex
+// marked 🆕 at its first, and the Box a button away
 export function awayCaughtNewsOf(news) {
   const mons = caughtIn(news)
   if (mons.length === 0) return null
   const counts = new Map()
-  for (const mon of mons) counts.set(mon, (counts.get(mon) ?? 0) + 1)
-  const nameOf = (mon) => (mon.endsWith(SHINY) ? displayName(mon.slice(0, -SHINY.length)) + ' ✨' : displayName(mon))
+  const fresh = new Set()
+  for (const kept of mons) {
+    const mon = kept.endsWith(NEW) ? kept.slice(0, -NEW.length) : kept
+    counts.set(mon, (counts.get(mon) ?? 0) + 1)
+    if (mon !== kept) fresh.add(mon.endsWith(SHINY) ? mon.slice(0, -SHINY.length) : mon)
+  }
+  const told = new Set()
+  const nameOf = (mon) => {
+    const kind = mon.endsWith(SHINY) ? mon.slice(0, -SHINY.length) : mon
+    const marks = (mon === kind ? '' : ' ✨') + (fresh.has(kind) && !told.has(kind) ? ' 🆕' : '')
+    told.add(kind)
+    return displayName(kind) + marks
+  }
   const named = andList([...counts].map(([mon, n]) => nameOf(mon) + (n > 1 ? ' ×' + n : '')))
   const says = bySurface('While you were away, Auto catch caught {mons}. They wait in your Box.', 'While you were away, Auto catch caught {mons}. /pokemon box lists them.')
-  return { cozy: false, show: { key: 'open-box', label: '📦 Open the Box' }, says: t(says, { mons: named }) }
+  return { cozy: false, show: { key: 'open-box', label: '📦 Open the Box' }, says: t(says, { mons: named }) + (fresh.size > 0 ? ' ' + t('🆕 marks a kind new to your Pokédex.') : '') }
 }

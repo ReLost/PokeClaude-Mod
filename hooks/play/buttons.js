@@ -63,10 +63,12 @@ import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { callBack, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
+import { dexKey } from '../dex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
+import { LAB_PHOTO, LAB_SPOT } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
@@ -630,6 +632,13 @@ export async function pressButton($, key) {
     replyToast($, (await tuneIn($)).text)
     return
   }
+  // A photo on Professor Oak's corkboard clicked: its mon's entry in the Pokédex, opened in front;
+  // the rest of his Lab's scene only shows its words
+  if (key.startsWith(LAB_PHOTO)) {
+    pickDexEntry($, dexKey(key.slice(LAB_PHOTO.length).split(':')[1]))
+    return openDexPane($, true)
+  }
+  if (key.startsWith(LAB_SPOT)) return
   // A chamber's door at the Ruins of Alph clicked, or its button, the inner chamber's too: its wall
   // shown under the scene, or hidden again
   if (key.startsWith('ruins-door:')) {
@@ -1037,12 +1046,8 @@ async function pressPages($, key) {
     panesChanged()
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)
-  } else if (key.startsWith('dex-pick-')) {
-    S.dexPicked = key.slice('dex-pick-'.length)
-    readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
-    // Its research shows under its entry, Professor Oak telling of it the first time
-    if (researchOn()) oakExplains($, 'research').catch((err) => logOnce($, err))
-  } else if (key === 'dex-move' && S.dexPicked) {
+  } else if (key.startsWith('dex-pick-')) pickDexEntry($, key.slice('dex-pick-'.length))
+  else if (key === 'dex-move' && S.dexPicked) {
     playDexMove(S.dexPicked)
   } else if (key.startsWith('dex-show-')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('dex-show-'.length) })).text)
@@ -1076,6 +1081,14 @@ async function pressPages($, key) {
   } else if (key === 'journal-prev' || key === 'journal-next') S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
   else return
   $.ui.invalidate('ui.render')
+}
+
+// A kind's entry opened in the Pokédex, its words read, and its research shown under it, Professor
+// Oak telling of it the first time
+function pickDexEntry($, key) {
+  S.dexPicked = key
+  readFlavor($, key).catch((err) => logOnce($, err))
+  if (researchOn()) oakExplains($, 'research').catch((err) => logOnce($, err))
 }
 
 // The welcome's buttons: on from the step its Next names, or back from the one its Back names,

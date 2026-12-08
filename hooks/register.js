@@ -546,7 +546,7 @@ export function register(on) {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

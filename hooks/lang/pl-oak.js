@@ -343,6 +343,7 @@ export const PL_OAK = {
     'Na Twoim panelu zebrało się sporo przycisków! W Ustawieniach jest sekcja Przyciski: te, których używasz najczęściej, postaw w górnym rzędzie z nazwą, resztę schowaj jako ikonki w rogu, a strzałkami ▲▼ ustaw ich kolejność. Ranczo, Laboratorium, Przyjaciół, zdjęcie i Twój pokój możesz też całkiem wyłączyć.',
   'While you were away, Auto catch caught {mons}. They wait in your Box.': 'Pod Twoją nieobecność automatyczne łapanie złapało: {mons}. Czekają w Twoim Boxie.',
   'While you were away, Auto catch caught {mons}. /pokemon box lists them.': 'Pod Twoją nieobecność automatyczne łapanie złapało: {mons}. /pokemon box je wypisze.',
+  '🆕 marks a kind new to your Pokédex.': '🆕 oznacza gatunek nowy w Twoim Pokédexie.',
   'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out. The button below turns it on, and Settings turns it off again.':
     'Dwa osłabione dzikie mony uciekły, zanim poleciał Pokéball! Automatyczne łapanie rzuca go za Ciebie, gdy tylko dziki mon jest osłabiony. Przycisk niżej je włącza, a w Ustawieniach wyłączysz je z powrotem.',
   'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out: /pokemon autocatch turns it on, and off again.':

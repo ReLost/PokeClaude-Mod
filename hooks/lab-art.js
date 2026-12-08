@@ -66,7 +66,7 @@ export const labLook = (frame) => ({ blink: frame % BLINK_EVERY === BLINK_AT, st
 // researched, in the journey's order; and his rating of your Pokédex as posters under it, bronze,
 // silver, and gold at so many kinds caught, and blue with a star once enough are researched. Your
 // trophies, the badges, the cup, the fossils, and the legends, stand in your room.
-const RESEARCH_PER_PIN = 6
+export const RESEARCH_PER_PIN = 6
 const MAP_SIZE = [17, 9]
 const POSTER = (mark) => ['ppppp', 'p111p', 'p1' + mark + '1p', 'p111p', 'ppppp']
 const POSTER_INKS = [0xc08040, 0xc0c0c8, 0xe0b040]
@@ -265,6 +265,28 @@ export function labRoom(scene) {
   const frame = scene.growth.aquarium?.length ? scene.frame : scene.frame % LOOKS_EVERY
   const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.specimen, scene.growth, scene.shiny, scene.sky, scene.rain])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: lightSvg(scene.sky) }
+}
+
+// What a pointer may rest on in the scene, each as a box, x, y, width and height, those in front
+// first, as the first box the pointer is in takes it: each photo on the corkboard by its place, the
+// telescope, the incubator, the mon on the examination table, the tanks, the desk, the table of Poké
+// Balls, the bookshelf, his map and posters, and the rest of the corkboard
+export function labSpots(scene) {
+  const photos = scene.board.slice(0, BOARD_MOST).flatMap((name, i) => (SPRITES[name] ? [{ thing: 'photo', photo: i, box: [BOARD_AT[0] + 2 + (i % 4) * 11, BOARD_AT[1] + 2 + Math.floor(i / 4) * 13, PHOTO[0].length, PHOTO.length + 1] }] : []))
+  const tank = (at) => [...at, TANK[0], TANK[1] + STAND.length]
+  return [
+    ...photos,
+    ...(scene.growth.telescope ? [{ thing: 'telescope', box: [...TELESCOPE_AT, TELESCOPE[0].length, TELESCOPE.length] }] : []),
+    ...(scene.incubator ? [{ thing: 'incubator', box: [...INCUBATOR_AT, ...INCUBATOR_SIZE] }] : []),
+    ...(scene.specimen ? [{ thing: 'exam', box: [EXAM_AT[0], EXAM_AT[1] - SPECIMEN_MOST, EXAM_TABLE[0].length, SPECIMEN_MOST + EXAM_TABLE.length] }] : []),
+    ...(scene.growth.aquarium ? [{ thing: 'aquarium', box: tank(AQUARIUM_AT) }] : []),
+    ...(scene.growth.terrarium ? [{ thing: 'terrarium', box: tank(TERRARIUM_AT) }] : []),
+    { thing: 'desk', box: [DESK_AT[0], DESK_AT[1] - 12, TABLE[0].length, TABLE.length + 12] },
+    { thing: 'balls', box: [BALL_TABLE_AT[0], BALL_TABLE_AT[1] - BALL.length, TABLE[0].length, TABLE.length + BALL.length] },
+    { thing: 'shelf', box: [...SHELF_AT, BOOKSHELF[0].length, BOOKSHELF.length] },
+    ...(scene.trophies ? [{ thing: 'wall', box: [48, 6, MAP_SIZE[0], 26] }] : []),
+    { thing: 'board', box: [...BOARD_AT, BOARD[0].length, BOARD.length] },
+  ]
 }
 
 // The stations Oak walks between, at his feet's row and his left, the growths' only once they're in

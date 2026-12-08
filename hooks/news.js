@@ -8,6 +8,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.99.0',
+    icon: '🔍',
+    title: 'A closer look at the Lab',
+    rank: 1,
+    items: [
+      "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold.",
+      "🆕 Professor Oak's word of what Auto catch caught while you were away marks the kinds new to your Pokédex.",
+    ],
+  },
+  {
     version: '0.98.4',
     icon: '🧩',
     title: "The ancient mosaic",

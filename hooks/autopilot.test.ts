@@ -179,14 +179,14 @@ async function autoCaughtAfter($, on, idleMinutes: number) {
 
 test("what Auto catch caught out of your sight, after ten minutes with no prompt of yours, Professor Oak tells once you're back", { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await autoCaughtAfter($, on, 11)
-  expect(saved.awayCatches).toEqual(['pidgey'])
+  expect(saved.awayCatches).toEqual(['pidgey+'])
   await clock.advance(6000)
   expect(oakSaid(saved).some((said) => said.startsWith('While you were away'))).toBe(false)
   // A prompt sent from the desktop app, which hosts the session as the Agent SDK does
   await $.prompt.submit({ text: 'hi', origin: { kind: 'sdk' }, wait: false }).catch(() => {})
   await clock.advance(6000)
   expect(saved.awayCatches).toBeUndefined()
-  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey.'))).toBe(true)
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey 🆕. They wait in your Box. 🆕 marks a kind new to your Pokédex.'))).toBe(true)
 })
 
 test('what Auto catch catches while you are there is no news', { timeoutMs: 60000 }, async ($, on) => {
@@ -200,24 +200,28 @@ test("a catch while another tab hides the mon's pane is out of your sight too, t
   let shown = false
   on('ui.panes', () => ({ value: [{ id: 'pokemon', title: 'Pokémon', isShown: shown, isFocused: false, isPlaced: true }] }))
   const { saved, clock } = await autoCaughtAfter($, on, 0)
-  expect(saved.awayCatches).toEqual(['pidgey'])
+  expect(saved.awayCatches).toEqual(['pidgey+'])
   await clock.advance(6000)
-  expect(saved.awayCatches).toEqual(['pidgey'])
+  expect(saved.awayCatches).toEqual(['pidgey+'])
   shown = true
   await clock.advance(6000)
   expect(saved.awayCatches).toBeUndefined()
-  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey.'))).toBe(true)
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey 🆕. They wait in your Box. 🆕 marks a kind new to your Pokédex.'))).toBe(true)
 })
 
 test("a notification's prompt is not you back, so what Auto catch caught waits", { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await autoCaughtAfter($, on, 11)
   await $.prompt.submit({ text: 'done', origin: { kind: 'task-notification' }, wait: false }).catch(() => {})
   await clock.advance(6000)
-  expect(saved.awayCatches).toEqual(['pidgey'])
+  expect(saved.awayCatches).toEqual(['pidgey+'])
 })
 
 test("Professor Oak's word of what Auto catch caught away counts each kind and marks a shiny", () => {
   expect(awayCaughtNewsOf('awaycaught:pidgey,rattata*,pidgey')?.says).toBe('While you were away, Auto catch caught Pidgey ×2 and Rattata ✨. They wait in your Box.')
+})
+
+test('his word marks a kind new to your Pokédex at its first mention, shiny or not, and says what the mark means', () => {
+  expect(awayCaughtNewsOf('awaycaught:pidgey+,rattata*+,pidgey,rattata')?.says).toBe('While you were away, Auto catch caught Pidgey 🆕 ×2, Rattata ✨ 🆕, and Rattata. They wait in your Box. 🆕 marks a kind new to your Pokédex.')
 })
 
 test("catches kept by another session are told as you're there, taken into his word of them still waiting", { timeoutMs: 60000 }, async ($, on) => {

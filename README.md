@@ -138,6 +138,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🗺️ His research map, a pin for every 6 kinds researched, and his posters for your Pokédex.
 - 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study on his examination table, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
 - 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note.
+- 🔍 The pointer resting on anything in the Lab's room tells about it: a photo on the corkboard its mon, its day, his note and its research, a click opening its Pokédex entry; his desk, the Poké Balls, the bookshelf, the map and posters, the incubator, the examination table, the tanks and the telescope what they hold.
 - 🥚 From Lv. 8, his incubator in the room warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
 - 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
 - 📕 His latest rating of your Pokédex, and how far the next one is.
@@ -322,7 +323,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### Autopilot
 
-- 🤖 Auto catch, hatch, open, feed, pet, evolve, and garden do the chores for you, each switched on its own in Settings' Auto section. Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on, and what Auto catch caught out of your sight he tells as you come back.
+- 🤖 Auto catch, hatch, open, feed, pet, evolve, and garden do the chores for you, each switched on its own in Settings' Auto section. Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on, and what Auto catch caught out of your sight he tells as you come back, 🆕 by a kind new to your Pokédex.
 - 🫐 Feeding and petting stop at half, so the rest of caring for your mon stays yours.
 
 ### In Polish

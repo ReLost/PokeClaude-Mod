@@ -12,14 +12,16 @@ import { SPRITES } from '../frames.js'
 import { bagOf } from '../items.js'
 import { counted, journalDays } from '../journal.js'
 import { catchAdvice, INCUBATOR_UPGRADES, labGrowth, labTrophies, SPECIMEN_MS, studiedOf } from '../labwork.js'
-import { BOARD_MOST, LAB_SIZE, labRoom } from '../lab-art.js'
+import { BOARD_MOST, LAB_SIZE, labRoom, labSpots, RESEARCH_PER_PIN } from '../lab-art.js'
 import { isAway } from '../status.js'
 import { partyMons } from '../team.js'
 import { isRaining, skyOf } from '../weather.js'
-import { displayName } from '../names.js'
+import { andList, displayName } from '../names.js'
 import { tipOfDay } from '../oaktips.js'
 import { stillSvg } from '../paint.js'
-import { researchFacts, researchFrom, researchGoals, researchOn } from '../research.js'
+import { researchFacts, researchFrom, researchGoals, researchHead, researchOf, researchOn } from '../research.js'
+import { dexKey } from '../dex.js'
+import { cellsOf, wrapLines } from '../cells.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { tabFold } from './folds.js'
@@ -29,7 +31,7 @@ import { freshRoom, stepRoom, visitorLine } from './labroom.js'
 import { isChampion } from './league.js'
 import { variantOf } from '../ranch.js'
 import { RATED_AT, ratingWords } from './oakreports.js'
-import { frameUndrawn, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
 import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
 import { isOpen } from '../trainerlevel.js'
@@ -114,13 +116,16 @@ export async function labData($) {
   const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? saved : {}
   const names = boxNames()
+  const studied = studiedOf(await $.store.get(SPECIMENS_KEY)).toReversed()
   return {
     now,
     assignment: await assignmentView($),
     advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get(BAG_KEY)), now }),
     trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
     growth: labGrowth(S.researchedCount, dex, day),
-    studied: studiedOf(await $.store.get(SPECIMENS_KEY)).toReversed(),
+    studied,
+    // Each photo's kind's research as it stands, for its card
+    photoResearch: studied.slice(0, BOARD_MOST).map((one) => (research ? researchHead(researchOf(dexKey(one.key), research[dexKey(one.key)])) : null)),
     specimen: await specimenView($),
     incubator: await incubatorView($),
     tip: tipOfDay(day, isOpen),
@@ -183,10 +188,42 @@ const typeShelfLines = (data) => [
   rightSoFar(data),
 ]
 // The mons he studied, the newest BOARD_MOST with their day and what he wrote, the rest counted
+const studiedDay = (one) => shortDate([Number(one.day.slice(5, 7)), Number(one.day.slice(8, 10))])
 const studiedLines = (data) => [
-  ...data.studied.slice(0, BOARD_MOST).map((one) => shortDate([Number(one.day.slice(5, 7)), Number(one.day.slice(8, 10))]) + ' · ' + t(one.note, { name: displayName(one.key) })),
+  ...data.studied.slice(0, BOARD_MOST).map((one) => studiedDay(one) + ' · ' + t(one.note, { name: displayName(one.key) })),
   ...(data.studied.length > BOARD_MOST ? [t('And {n} studied before them.', { n: data.studied.length - BOARD_MOST })] : []),
 ]
+
+// The words over each thing of the scene as the pointer rests on it, wrapped to CARD_COLUMNS: a
+// photo's mon, its day, what he wrote of it and its research, a click opening its Pokédex entry; the
+// rest what its section tells
+export const LAB_PHOTO = 'lab-photo:'
+export const LAB_SPOT = 'lab-spot:'
+const CARD_COLUMNS = 44
+const SPOT_CARDS = {
+  photo: (data, i) => {
+    const one = data.studied[i]
+    const name = displayName(one.key)
+    return ['📌 ' + name + ' · ' + studiedDay(one), '📝 ' + t(one.note, { name }), ...(data.photoResearch[i] ? [data.photoResearch[i]] : []), t('👆 A click opens its Pokédex entry.')]
+  },
+  board: (data) => [data.studied.length > 0 ? t('📌 His corkboard: the mons he studied, {n} so far.', { n: data.studied.length }) : t('📌 His corkboard waits for the mons he studies.')],
+  wall: (data) => [t('🗺️ His map of Kanto: a pin for every {n} kinds researched.', { n: RESEARCH_PER_PIN }), ...ratingLines(data).map((line) => '📕 ' + line)],
+  desk: (data) => ['🖥️ ' + t('His research desk'), ...assignmentLines(data).map((line) => '📋 ' + line), ...data.research],
+  balls: (data) => ['🎯 ' + t('What to catch next'), ...data.advice],
+  shelf: (data) => ['💡 ' + data.tip],
+  incubator: (data) => ['🥚 ' + t('His incubator'), ...incubatorLines(data)],
+  exam: (data) => ['🔍 ' + t('His examination table'), ...specimenLines(data)],
+  aquarium: (data) => [t('🐟 The aquarium, with your Water kinds: {mons}.', { mons: andList(data.growth.aquarium.map(displayName)) })],
+  terrarium: (data) => [t('🌿 The terrarium, with your Grass kinds: {mons}.', { mons: andList(data.growth.terrarium.map(displayName)) })],
+  telescope: () => [t('🔭 His telescope: on a clear night, now and then, a shooting star.')],
+}
+const wrapped = (line) => wrapLines(line.split(' '), (word) => cellsOf(word) + 1, CARD_COLUMNS + 1).map((words) => words.join(' '))
+function sceneSpots(data, scene) {
+  return labSpots(scene).map((spot) => {
+    const press = spot.thing === 'photo' ? LAB_PHOTO + spot.photo + ':' + data.studied[spot.photo].key : LAB_SPOT + spot.thing
+    return boxSpot(press, spot.box, LAB_SIZE, SPOT_CARDS[spot.thing](data, spot.photo).flatMap(wrapped))
+  })
+}
 
 // The tab in a terminal: the assignment, what to catch next, the tip, the rating, the research
 // desk, the specimen and the incubator, and how full the shelf is
@@ -253,7 +290,8 @@ function noteRows({ Box, Text }, data) {
 // visitor says under it
 export function labScreen(elements, data, columns) {
   const { Box, Text } = elements
-  const room = labRoom(labScene(data))
+  const scene = labScene(data)
+  const room = labRoom(scene)
   S.labSent = room
   const said = visitorLine(S.labRoom?.visitor)
   return Box({
@@ -261,7 +299,7 @@ export function labScreen(elements, data, columns) {
     gap: 1,
     paddingX: 1,
     children: [
-      Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
+      Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE, touch: { key: 'lab-spots', spots: sceneSpots(data, scene) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
       ...section(elements, '📋 ' + t("TODAY'S ASSIGNMENT"), assignmentLines(data), { columns }),
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),

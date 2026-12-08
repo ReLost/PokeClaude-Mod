@@ -274,7 +274,7 @@ async function caughtFoe($, caught) {
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
   if (kept !== 'back') chainCaught($, caught, plain).catch((err) => logOnce($, err))
   if (kept !== 'back') errandEvent($, 'caught', caught.mon)
-  if (kept !== 'back' && caught.autoThrown) keepAwayCatch($, caught.mon, shiny).catch((err) => logOnce($, err))
+  if (kept !== 'back' && caught.autoThrown) keepAwayCatch($, caught.mon, shiny, first).catch((err) => logOnce($, err))
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? t('{name} came back to you', { name: nameOf(caught.mon) }) : shiny ? t('Caught a shiny {name}', { name }) : t('Caught a wild {name}', { name })) + story, caught.mon)
   if (caught.daily) note($, 'catch', t('🌟 Caught the mon of the day: {name}', { name }), caught.mon)

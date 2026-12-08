@@ -335,6 +335,12 @@ export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, tou
   return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), ...moving, layer(room.front), ...(room.light ? [layer(room.light)] : []), ...(room.glow ? [layer(room.glow)] : []), ...spots] })
 }
 
+// A touch spot over a picture size wide and tall from a box of it, x, y, width and height, in shares
+// of the picture as roomLayers' touch takes them
+const SHARE_PLACES = 4
+const shareOf = (n, of) => Number((n / of).toFixed(SHARE_PLACES))
+export const boxSpot = (press, [x, y, wide, tall], [w, h], card) => ({ press, left: shareOf(x, w), right: shareOf(x + wide, w), top: shareOf(y, h), bottom: shareOf(y + tall, h), card })
+
 // What only one tab shows changed, as a gesture on the Trainer Card: that tab draws again
 // alone, the pane and the band left as they are
 export function tabChangedAlone(id) {
