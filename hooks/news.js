@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.4',
+    icon: '🔵',
+    title: "Professor Oak's old notes",
+    rank: 1,
+    items: ['🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.'],
+  },
+  {
     version: '1.1.3',
     icon: '📒',
     title: 'A binder from Mom',

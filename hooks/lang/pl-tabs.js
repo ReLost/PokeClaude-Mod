@@ -389,6 +389,8 @@ export const PL_TABS = {
   'Mom sent a card binder for your bookcase': 'Mama przysłała segregator na karty do Twojej biblioteczki',
   "📦 Mom sent a parcel: Kadabra's card! She found it after all these years.": '📦 Mama przysłała paczkę: kartę Kadabry! Znalazła ją po tylu latach.',
   "Kadabra's card came from Mom, after all these years": 'Karta Kadabry przyszła od Mamy, po tylu latach',
+  'Once meant to evolve into Gorochu, cut from the games': 'Miał ewoluować w Gorochu, wyciętego z gier',
+  'Once taken for a blue Pikachu, called Pikablu': 'Kiedyś brany za niebieskiego Pikachu, zwanego Pikablu',
   'Its 1997 TV episode was never shown again': 'Jego odcinka z 1997 roku już nigdy nie pokazano',
   'This episode will not air. Porygon is fast asleep instead.': 'Ten odcinek nie zostanie wyemitowany. Zamiast niego Porygon smacznie śpi.',
   'Watching TV at night? Keep the lights on, and sit far from the screen.': 'Oglądasz telewizję w nocy? Zapal światło i usiądź daleko od ekranu.',

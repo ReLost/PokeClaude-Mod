@@ -119,6 +119,9 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.4
+  "Professor Oak's old notes": 'Stare notatki profesora Oaka',
+  '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a profesor Oak trochę się zapędzi.',
   // 1.1.3
   'A binder from Mom': 'Segregator od Mamy',
   '📒 Get a Kadabra, and Mom will have something for your bookcase.': '📒 Zdobądź Kadabrę, a Mama przyśle coś do Twojej biblioteczki.',

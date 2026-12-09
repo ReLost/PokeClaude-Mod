@@ -11,12 +11,12 @@ import { isOpen } from '../trainerlevel.js'
 import { MON_TYPES } from '../types.js'
 import { hashBy } from '../periods.js'
 import { oakNewsOf, oakTells } from './guide.js'
-import { claimed } from './saving.js'
+import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { OAK_MIXUP_CLAIM_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, TRAINER_KEY } from '../storekeys.js'
+import { OAK_MIXUP_CLAIM_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, OAK_SLIPS_CLAIM_KEY, OAK_SLIPS_KEY, TRAINER_KEY } from '../storekeys.js'
 
 export const MIXUP = 'mixup:'
 export const MIXUP_SORRY = 'mixup-sorry:'
@@ -80,8 +80,41 @@ async function sorryWhenTold($, mixup, month) {
   doneIn = mixup.month
 }
 
+// Kinds he takes for what old rumours made of them, once caught, in Cozy mode too: a Marill for
+// Pikablu, the blue Pikachu, and a Raichu for one that evolves once more, into Gorochu. He owns up
+// at his next news, one slip at a time, by one session. Kept under oakSlips as { [id]: 'slip' or
+// 'sorry' }; a session reads it only once such a kind is caught, and not again while those caught
+// are all owned up to.
+const SLIPS = { pikablu: 'marill', gorochu: 'raichu' }
+export const rumourSlip = (id) => MIXUP + id
+export const rumourSorry = (id) => MIXUP_SORRY + id
+let settledFor = ''
+export async function rumourSlips($) {
+  const due = Object.keys(SLIPS).filter((id) => S.caughtKinds.includes(SLIPS[id]))
+  if (S.choosing || due.length === 0 || due.join() === settledFor) return
+  const saved = await $.store.get(OAK_SLIPS_KEY)
+  const slips = saved && typeof saved === 'object' ? saved : {}
+  const id = due.find((one) => slips[one] !== 'sorry')
+  if (!id) {
+    settledFor = due.join()
+    return
+  }
+  const slipped = slips[id] === 'slip'
+  if (slipped && oakNewsOf(await $.store.get(OAK_NEWS_KEY)).includes(rumourSlip(id))) return
+  if (!(await claimedAsRead($, OAK_SLIPS_CLAIM_KEY, OAK_SLIPS_KEY, saved))) return
+  await $.store.set(OAK_SLIPS_KEY, { ...slips, [id]: slipped ? 'sorry' : 'slip' })
+  await oakTells($, slipped ? rumourSorry(id) : rumourSlip(id))
+}
+const SLIP_WORDS = {
+  [rumourSlip('pikablu')]: 'A blue Pikachu! The Pikablu from the rumours, at last! Wait till I tell the other professors!',
+  [rumourSorry('pikablu')]: "Forgive me! That was a Marill, a water mouse, not a Pikachu. Marill appeared in the 1998 anime short Pikachu's Vacation, a year before Gold and Silver, and fans who saw it took it for a blue Pikachu and called it Pikablu. It seems I did too!",
+  [rumourSlip('gorochu')]: 'A Raichu! Watch it closely: my notes say it evolves once more, into a mighty Gorochu!',
+  [rumourSorry('gorochu')]: "About Gorochu: forget what I said! Those were notes from an old draft. Gorochu was planned as Raichu's evolution and turns up in a 1997 test version of Gold and Silver, but it was cut. Raichu is as far as it goes.",
+}
+
 // His words for a slip or an apology, or null for news of another kind
 export function mixupNewsOf(news) {
+  if (Object.hasOwn(SLIP_WORDS, news)) return { cozy: true, show: null, says: t(SLIP_WORDS[news]) }
   const sorry = news.startsWith(MIXUP_SORRY)
   if (!sorry && !news.startsWith(MIXUP)) return null
   const [who, ...rest] = news.slice(sorry ? MIXUP_SORRY.length : MIXUP.length).split(':').map(decodeURIComponent)
