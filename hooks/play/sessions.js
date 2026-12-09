@@ -164,6 +164,15 @@ const BONUS_SYNC_TICKS = 10000 / TICK_MS
 // The settings that change seldom are read every so many of those, on one the trainer's count
 // and the minute's checks don't share, so their reads never land on one tick together
 const SETTINGS_SYNCS = 3
+// Alone, nothing but this session writes the store, so what those read changes only as this
+// session saved it or as the day turned: they come every ALONE_SYNCS of their turns then, on a
+// tick the beat, the tabs' refresh, and the trainer's count don't share
+const ALONE_SYNCS = 3
+const ALONE_SYNC_AT = 120
+function syncsDue() {
+  const every = BONUS_SYNC_TICKS * (alone() ? ALONE_SYNCS : 1)
+  return { bonusDue: S.tick % every === (alone() ? ALONE_SYNC_AT : 0), settingsDue: S.tick % (every * SETTINGS_SYNCS) === (alone() ? ALONE_SYNC_AT : BONUS_SYNC_TICKS) }
+}
 // Whether the store holds a partner in the box, named as the mon on show
 async function partnerChosen($) {
   const mon = await $.store.get(MON_KEY)
@@ -172,8 +181,7 @@ async function partnerChosen($) {
 }
 export async function syncSessions($) {
   // Due by the tick it starts at, as the reads below can take past the next one
-  const bonusDue = S.tick % BONUS_SYNC_TICKS === 0
-  const settingsDue = S.tick % (BONUS_SYNC_TICKS * SETTINGS_SYNCS) === BONUS_SYNC_TICKS
+  const { bonusDue, settingsDue } = syncsDue()
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.

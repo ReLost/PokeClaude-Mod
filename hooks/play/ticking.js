@@ -35,7 +35,7 @@ import { resumeWaiting } from './battlesave.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, settleAway, stepDown } from './health.js'
-import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, tabChangedAlone, tabsChanged } from './panes.js'
+import { drawFronted, drawTabs, FRONTED_TICKS, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, tabChangedAlone, tabsChanged } from './panes.js'
 import { partyWork } from './partypane.js'
 import { TICK_MS } from '../constants.js'
 import { TELEPORT_TICKS } from '../teleport.js'
@@ -61,7 +61,7 @@ import { stepRuins } from './ruinspane.js'
 import { stepWalls } from './ruinswords.js'
 import { stepNotebook } from './ruinsnotes.js'
 import { eatRoomSnack, stepRoomTab, tellRoomNews } from './roompane.js'
-import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
+import { alone, beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { tellLostSave } from './trainer.js'
 import { lookForUpdate } from './updates.js'
@@ -77,6 +77,18 @@ const SETTLE_DIG_TICKS = 1000 / TICK_MS
 
 // How often a session looks whether a backup is due, a long one backing up hourly
 const BACKUP_TICKS = 60 * 1000 / TICK_MS
+// The heavier periodic jobs each start on a tick of their own, a little before the half minute or
+// the minute the rest count from, one no sync, refresh, or beat shares, so their reads and their
+// work never land on one tick together
+const TRAINER_AT = TRAINER_TICKS - 60
+const GARDEN_AT = GARDEN_TICKS - 20
+const RESEARCH_AT = RESEARCH_TICKS - 90
+const BACKUP_AT = BACKUP_TICKS - 140
+// Alone, nothing but this session writes the store: the buddies as another session left them are
+// read, and the Egg's steps saved for another to show, this many times less often
+const ALONE_BUDDY_SYNCS = 5
+const ALONE_EGG_SAVES = 6
+const MINUTE_TICKS = 60 * 1000 / TICK_MS
 
 // How often the welcome's breathing starters draw again. In Free and Cozy mode they stand
 // still over the list of every mon, a tree many times bigger, drawn again only on a click.
@@ -170,7 +182,7 @@ export function tick($) {
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepElm($))
     guarded($, () => stepJohto($))
-    guarded($, () => stepJohtoIntro($).catch((err) => logOnce($, err)))
+    if (S.tick % MINUTE_TICKS === 0) single($, 'johtoIntro', () => stepJohtoIntro($))
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
@@ -182,10 +194,10 @@ export function tick($) {
     guarded($, () => stepCall($))
     guarded($, () => stepLab())
     guarded($, () => stepRoomTab())
-    guarded($, () => stepAlph($).catch((err) => logOnce($, err)))
+    if (S.tick % MINUTE_TICKS === 0) single($, 'alph', () => stepAlph($))
     guarded($, () => stepRuins())
-    guarded($, () => stepWalls($).catch((err) => logOnce($, err)))
-    guarded($, () => stepNotebook($).catch((err) => logOnce($, err)))
+    if (S.tick % MINUTE_TICKS === 0) single($, 'walls', () => stepWalls($))
+    if (S.tick % MINUTE_TICKS === 0) single($, 'notebook', () => stepNotebook($))
     if (S.roomSnackDue) single($, 'roomSnack', () => eatRoomSnack($))
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none
@@ -201,42 +213,44 @@ export function tick($) {
     if (S.tick % SYNC_TICKS === 0) single($, 'elsewhere', () => syncElsewhere($))
     if (S.tick % TIREDNESS_TICKS === 0) single($, 'tiredness', () => checkTiredness($))
     if (S.tick % PANE_REFRESH_TICKS === 0) single($, 'tabs', () => refreshTabs($))
+    else if (S.tick % FRONTED_TICKS === 0) single($, 'tabs', () => drawFronted($))
     // What the tabs show changed, so they draw again, once a tick however often it changed
-    if (S.paneVersion !== S.drawnPaneVersion) {
+    guarded($, () => {
+      if (S.paneVersion === S.drawnPaneVersion) return
       S.drawnPaneVersion = S.paneVersion
       S.tabsDirty.clear()
       $.ui.invalidate('ui.render')
-    }
+    })
     // What only some tabs show changed, so those draw again, and the pane and the band
-    if (S.tabsDirty.size > 0) drawTabs($)
+    if (S.tabsDirty.size > 0) guarded($, () => drawTabs($))
     // An event starting or ending, or turned off, retitles the mon's tab
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
-    if (S.tick % EGG_SAVE_TICKS === 0) single($, 'egg', () => saveEggSteps($))
+    if (S.tick % (EGG_SAVE_TICKS * (alone() ? ALONE_EGG_SAVES : 1)) === 0) single($, 'egg', () => saveEggSteps($))
     if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) single($, 'moon', () => noteFullMoon($, S.nowMs))
-    if (S.tick % GARDEN_TICKS === 0 && !S.choosing) single($, 'garden', () => tendGarden($))
-    if (S.tick % RESEARCH_TICKS === 0 && !S.choosing) single($, 'research', () => settleResearch($))
+    if (S.tick % GARDEN_TICKS === GARDEN_AT && !S.choosing) single($, 'garden', () => tendGarden($))
+    if (S.tick % RESEARCH_TICKS === RESEARCH_AT && !S.choosing) single($, 'research', () => settleResearch($))
     // A battle another session was fighting when it went: picked up once its mark goes stale
     if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing)
+    if (S.tick % TRAINER_TICKS === TRAINER_AT && !S.choosing)
       single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($), () => tellRoomNews($), () => tipButtons($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))
     saveProbe($).catch((err) => logOnce($, err))
-    if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
+    if (S.tick % PERF_REDRAW_TICKS === 0) guarded($, () => drawPerfDue(S.nowMs) && tabsChanged([SETTINGS_PANE_ID]))
     // A party mon at work on another tool redraws the Party tab's line of what it's at
-    if (S.tick % SYNC_TICKS === 0 && S.openTabs.has(PARTY_PANE_ID) && partyWork() !== S.partyWork) tabChangedAlone(PARTY_PANE_ID)
-    if (S.tick % SYNC_TICKS === 0) single($, 'buddies', () => syncBuddies($))
+    if (S.tick % SYNC_TICKS === 0 && S.openTabs.has(PARTY_PANE_ID)) guarded($, () => partyWork() !== S.partyWork && tabChangedAlone(PARTY_PANE_ID))
+    if (S.tick % (SYNC_TICKS * (alone() ? ALONE_BUDDY_SYNCS : 1)) === 0) single($, 'buddies', () => syncBuddies($))
     if (S.tick % PARTY_SYNC_TICKS === 0) single($, 'party', () => syncParty($))
-    if (S.tick % BACKUP_TICKS === 0) single($, 'backup', async () => (await backUpWhenDue($)) && tellLostSave($))
-    if (S.tick % BACKUP_TICKS === 0 && S.update.install && !S.choosing) single($, 'updates', () => lookForUpdate($))
+    if (S.tick % BACKUP_TICKS === BACKUP_AT) single($, 'backup', async () => (await backUpWhenDue($)) && tellLostSave($))
+    if (S.tick % BACKUP_TICKS === BACKUP_AT && S.update.install && !S.choosing) single($, 'updates', () => lookForUpdate($))
     // The beat, the mark the other sessions see this one alive by, never waits on the neglect
     // checks after it, which run one at a time on their own
     if (S.tick % BEAT_TICKS === 0)
       single($, 'beat', () => steps($, () => beat($), () => single($, 'neglect', () => steps($, () => checkNeglect($), () => settleAway($)))))
     const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
-    if (terminalFrame) blitFrame($)
-    if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) blitBuddy($, b)
-    if (S.bandId !== null && S.bandSurface === 'desktop' && S.tick % frameTicks('desktop') === 0) redrawSvg($)
+    if (terminalFrame) guarded($, () => blitFrame($))
+    if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) guarded($, () => blitBuddy($, b))
+    if (S.bandId !== null && S.bandSurface === 'desktop' && S.tick % frameTicks('desktop') === 0) guarded($, () => redrawSvg($))
   } catch (err) {
     logOnce($, err)
   }

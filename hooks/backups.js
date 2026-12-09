@@ -1,10 +1,10 @@
 // Backups of the save: every store key, copied to a JSON file under ~/.claude, out of the
 // store's own file so losing that file loses none of them. The newest RECENT_SLOTS are kept
 // in a ring, and the first backup of each day also goes to that weekday's slot, so a save
-// gone wrong can't push every good copy out in one busy day. $.fs can't delete a file, so
-// each slot is a fixed file written over.
+// gone wrong can't push every good copy out in one busy day. Each slot is a fixed file written
+// over, as an engine before $.fs.remove can't delete one.
 
-import { isVersion } from './news.js'
+import { compareVersions, isVersion } from './news.js'
 import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
@@ -27,8 +27,7 @@ export async function backupDir($) {
 }
 
 // The backups kept under the mod's earlier ids, the later first, copied once into the folder
-// they go in now while it holds none, so none is lost; $.fs can't delete, so the old folders
-// stay as they were
+// they go in now while it holds none, so none is lost; the old folders stay as they were
 const OLD_BACKUPS = ['pokemon-mod-backups', 'pokemon-pane-backups']
 export async function moveOldBackups($) {
   const dir = await backupDir($)
@@ -314,6 +313,28 @@ export async function backUpForVersion($) {
   // The version run before, which What's new marks once this one's news is told
   if (typeof seen === 'string') await $.store.set(VERSION_BEFORE_KEY, seen)
   await $.store.set(VERSION_SEEN_KEY, version)
+}
+
+// Of the backups kept before each version, the newest VERSIONS_KEPT by version stay and the older
+// are removed, as one that far back would undo days of progress, and the daily ones reach back a
+// week; an engine that can't remove a file keeps them all
+const VERSIONS_KEPT = 10
+export async function dropOldVersions($) {
+  const dir = await backupDir($)
+  if (!dir || !(await $.fs.exists(dir))) return
+  const versionOf = (slot) => slot.slice(VERSION_SLOT.length)
+  const slots = (await $.fs.list(dir)).filter((f) => f.kind === 'file').map((f) => f.name.match(SLOT_FILE)?.[1]).filter((slot) => slot?.startsWith(VERSION_SLOT))
+  const old = slots.sort((a, b) => compareVersions(versionOf(b), versionOf(a))).slice(VERSIONS_KEPT)
+  if (old.length === 0) return
+  // The dates kept in the folder read first, so writing them anew keeps the rest
+  await readHeads($, dir)
+  for (const slot of old) {
+    const path = dir + '/' + slot + '.json'
+    briefs.delete(path)
+    heads.delete(path)
+    await $.fs.remove(path).catch(() => null)
+  }
+  await writeHeads($, dir)
 }
 
 // Every backup, newest first, as { slot, at, data }, the data only the mon and the box unless

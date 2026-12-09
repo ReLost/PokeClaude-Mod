@@ -20,7 +20,8 @@ test('with debug on, the probe samples every 5 s the ticks run, the frames put o
   expect(sample.ticks).toBeGreaterThan(0)
   expect(Math.abs(sample.ticks - sample.ticksDue)).toBeLessThanOrEqual(2)
   expect(await run($, 'debug')).toMatch(/^Debug is off\. The probe stopped/)
-  const kept = saved.probe.length
+  // The samples go with it: kept, every write of the save would carry them on
+  expect(saved.probe).toBeUndefined()
   await clock.advance(70000)
-  expect(saved.probe).toHaveLength(kept)
+  expect(saved.probe).toBeUndefined()
 })

@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { modTree, paintedIn } from '../tests/helpers.ts'
+import { anotherSession, modTree, paintedIn } from '../tests/helpers.ts'
 import { DEX, hasShinyCharm, isCaught, LEGENDARY, SHINY_ODDS, shinyRolled } from './dex.js'
 import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEgg, newEgg, ROW_HEIGHT, ROW_WIDTH, tierEgg } from './egg.js'
 import { fromAnotherTrainer } from './records.js'
@@ -100,13 +100,14 @@ test('each tool call that works is a step, and one that fails or a subagent\'s i
   const { saved, clock } = await startedWith($, on, { egg: PIDGEY_EGG, bugs: false })
   await bash($, 'ok')
   await bash($, 'ok')
-  // Steps are counted here and saved a few seconds on, so a run of calls costs one write
+  // Steps are counted here and saved half a minute on, with no other session open to show them
+  // sooner, so a run of calls costs one write
   expect(saved.egg.steps).toBe(0)
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.egg.steps).toBe(2)
   await bash($, 'false')
   await bash($, 'ok', 'a1')
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.egg.steps).toBe(2)
   expect(await run($, 'stats')).toContain('\n  Egg         It looks like it will take a while to hatch.\n')
 })
@@ -115,6 +116,8 @@ test('the last step leaves the Egg ready, and once told it hatches, the mon in i
   const { saved, toasts, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 299 } })
   expect(await run($, 'hatch')).toBe("The Egg isn't ready yet. Sounds come from inside! It's going to hatch soon!")
   await bash($, 'ok')
+  // Saved beside the call, which doesn't wait for it
+  await clock.advance(100)
   expect(toasts.at(-1)).toBe('The Egg is ready to hatch! Press Hatch, or /pokemon hatch.')
   expect(saved.egg).toMatchObject({ steps: 300, ready: true })
   expect(saved.egg.hatching).toBeUndefined()
@@ -433,7 +436,7 @@ test('a Day Care Egg holds the first of a family, and a legendary never breeds',
 })
 
 test('an Egg holding a baby another session found walks on here too', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { bugs: false })
+  const { saved, clock } = await startedWith($, on, { bugs: false, sessions: anotherSession() })
   saved.egg = { mon: 'pichu', key: 'pichu', tier: 'common', variant: 'default', steps: 10, total: 300 }
   await clock.advance(2100)
   await bash($, 'ok')

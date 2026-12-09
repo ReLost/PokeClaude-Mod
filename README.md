@@ -458,7 +458,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what the updates since your last version added, each update with a framed headline under its version, a few words on what it brought, gray, blue for something big, or gold for 0.96.0's Johto, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest, as many as the tab has room for, /pokemon news all every one.
+- 📰 The What's new tab shows what the updates since your last version added, each update with a framed headline under its version, a few words on what it brought, gray, blue for something big, or gold for 0.96.0's Johto, and one that brought several things a headline over each of them, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest, as many as the tab has room for, /pokemon news all every one.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements

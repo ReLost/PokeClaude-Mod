@@ -16,7 +16,7 @@ import { idOf, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, groundWait
 import { GYMS } from '../gyms.js'
 import { JOHTO_GYMS } from '../gyms-johto.js'
 import { departed } from '../johto.js'
-import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
+import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, keptPals, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
 import { renamedPairs } from '../buddy.js'
 import { andList, displayName } from '../names.js'
 import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES, handPoints, sizePool, sizesOf, terrainFrom, terrainNow } from '../terrain.js'
@@ -1106,12 +1106,12 @@ async function palMomentNow($, pair) {
     S.ranchPals = pals
     return
   }
-  const now = { ...pals, [key]: (pals[key] ?? 0) + 1 }
+  const now = keptPals({ ...pals, [key]: (pals[key] ?? 0) + 1 })
   // A restore landed since: nothing written over it
   if (mark === null || mark !== (await restoreMark($))) return
   await $.store.set(RANCH_PALS_KEY, now)
   S.ranchPals = now
-  if (now[key] < PAL_MOMENTS) return
+  if (!(now[key] >= PAL_MOMENTS)) return
   const [a, b] = key.split('+')
   const words = t('{a} and {b} became friends on the Ranch.', { a: nameOf(a), b: nameOf(b) })
   smallToast($, '🤝 ' + words)

@@ -28,7 +28,8 @@ async function logEntry($, entry) {
   wroteDrawn(JOURNAL_KEY, journal)
   S.journalUnread += 1
   tabsChanged([JOURNAL_PANE_ID, YEAR_PANE_ID])
-  if (S.journalOpen) await openJournalPane($)
+  // Opened beside the entries' queue: a desktop slow to answer holds none of the entries after it
+  if (S.journalOpen) openJournalPane($).catch((err) => logOnce($, err))
 }
 
 // Entries are written one after another, so two at once don't both read the journal
@@ -66,6 +67,11 @@ export function tallyAll($, changes) {
   const all = [...taken(), ...changes]
   tallyWrites = tallyWrites.then(() => addTally($, all)).catch((err) => logOnce($, err))
   return tallyWrites
+}
+// What was gathered for a tally a moment later goes in now, as a session ending has no later; with
+// nothing gathered nothing is written, the tallies under way waited for alone
+export function tallyGathered($) {
+  return waiting.length > 0 ? tallyAll($, []) : tallyWrites
 }
 
 // Counts that can wait: a burst of them, as a day's journal entries are, would read and write

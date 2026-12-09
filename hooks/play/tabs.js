@@ -32,7 +32,7 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
-import { beforeAt, beforeLabel, headlineOf, NEWS, newsFitting, newsText, seriesUnder } from '../news.js'
+import { beforeAt, beforeLabel, groupsOf, headlineOf, NEWS, newsFitting, newsText, seriesUnder } from '../news.js'
 import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
 import { caughtShiny, GLYPHS, hasGlyph, isFull, LETTERS, letterName, lettersCaught, PANELS, reportGlyphs } from '../unown.js'
 import { panelCluesOf } from './unown.js'
@@ -826,23 +826,27 @@ export function registerTabs(on) {
     // Changed only with the language, the version before, or its button
     const held = heldPane(e)
     if (held) return held
-    // Each update has its headline framed under its version, the frame by its rank
+    // Each of an update's groups has its headline framed under its version, the frame by its
+    // rank, and its items under it
     const headline = (n) => {
       const { color, style, tinted } = RANK_FRAMES[n.rank]
       return Box({ alignSelf: 'flex-start', borderStyle: style, borderColor: color, paddingX: 1, children: [Text({ bold: true, ...(tinted ? { color } : {}), children: [headlineOf(n)] })] })
     }
-    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), headline(n), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
+    // An entry under another opens with a short dim rule, short so it isn't the full one over the button
+    const entry = (n, ruled = false) => Box({ flexDirection: 'column', children: [...(ruled ? [Text({ dimColor: true, children: ['─'.repeat(10)] })] : []), Text({ bold: true, children: [n.version] }), ...groupsOf(n).flatMap((g) => [headline(g), ...g.items.map((item) => Text({ children: ['• ' + t(item)] }))])] })
     const at = beforeAt(NEWS, S.newsBefore)
     const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
     // Every update as many as a drawn tree holds, the older ones left to /pokemon news all
     const shown = S.newsAll ? newsFitting(NEWS, (n) => JSON.stringify(entry(n)).length) : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
     // The gold line under what came since it, so only while all of that shows
     const line = at > 0 && at <= shown.length ? sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD) : null
-    const entries = shown.map(entry)
+    const entries = shown.map((n, i) => entry(n, i > 0 && !(line && i === at)))
     if (line) entries.splice(at, 0, line)
+    // A dim rule over the button, so it doesn't read as one more entry's headline frame
+    const rule = Text({ dimColor: true, wrap: 'truncate', children: ['─'.repeat(Math.max(1, e.props.bodyColumns - 2))] })
     const older = NEWS.length === shown.length ? []
       : S.newsAll ? [Text({ dimColor: true, children: [t('Older updates: /pokemon news all lists every one.')] })]
-      : [buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])]
+      : [rule, buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])]
     return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [...entries, ...older] }))
   })
 

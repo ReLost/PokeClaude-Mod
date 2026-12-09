@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { compareVersions, LATEST_NEWS, NEWS, newsText, seriesUnder } from './news.js'
+import { compareVersions, groupsOf, headlineOf, LATEST_NEWS, NEWS, newsFitting, newsText, seriesUnder } from './news.js'
 import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, JOHTO_DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
@@ -1288,14 +1288,21 @@ test("What's new shows what came since the version you had before, a gold line n
   expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + before + '"'))
   for (const n of NEWS.slice(2).filter((n) => minorOf(n.version) === minorOf(before))) expect(drawn).toContain('"' + n.version + '"')
   expect(drawn).not.toContain('"' + NEWS.slice(2).find((n) => minorOf(n.version) !== minorOf(before))!.version + '"')
+  // A dim rule stands between the last entry and the button
+  const rule = drawn.indexOf('"props":{"dimColor":true,"wrap":"truncate"},"children":["─')
+  expect(rule).toBeGreaterThan(drawn.lastIndexOf('"• '))
+  expect(drawn.indexOf('Show every update')).toBeGreaterThan(rule)
   await view.press({ key: 'news-all', in: 'news-all' })
   const all = JSON.stringify(await view.drawn())
   expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[1].version + '"'))
   expect(all.indexOf(label)).toBeLessThan(all.indexOf('"' + before + '"'))
-  // As many as a drawn tree holds, the older ones left to the terminal
+  // Every one while a drawn tree holds them all; past that the older ones are left to the terminal
   expect(all.length).toBeLessThan(95000)
-  expect(all).not.toContain('"' + NEWS.at(-1).version + '"')
-  expect(all).toContain('Older updates: /pokemon news all lists every one.')
+  expect(all).toContain('"' + NEWS.at(-1).version + '"')
+  // A short rule over each version but the first and the one under the gold line
+  expect(all.split('"props":{"dimColor":true},"children":["' + '─'.repeat(10) + '"]').length - 1).toBe(NEWS.length - 2)
+  expect(all).not.toContain('Older updates: /pokemon news all lists every one.')
+  expect(newsFitting(NEWS, () => 50000)).toEqual(NEWS.slice(0, 1))
   expect(all).not.toContain('Show every update')
   const text = await run($, 'news all')
   expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf('\n' + NEWS[1].version))
@@ -1312,8 +1319,23 @@ test("What's new marks the version last run when it brought no news of its own, 
   expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
 })
 
-test("every update in What's new has an icon, a title, and a rank from 1 to 3", () => {
-  for (const n of NEWS) expect([n.version, typeof n.icon, typeof n.title, [1, 2, 3].includes(n.rank)]).toEqual([n.version, 'string', 'string', true])
+test("every update in What's new has an icon, a title, and a rank from 1 to 3, each of its groups too, with something in it", () => {
+  for (const n of NEWS) for (const g of groupsOf(n)) expect([n.version, typeof g.icon, typeof g.title, [1, 2, 3].includes(g.rank), g.items.length > 0]).toEqual([n.version, 'string', 'string', true, true])
+})
+
+test("an update that brought several things frames each under its own headline, its items under it, in the tab and the terminal", async ($, on) => {
+  const n = NEWS.find((entry) => entry.more?.length)!
+  const [first, second] = groupsOf(n)
+  const at = (text: string, s: string) => s.indexOf(text)
+  const text = newsText([n])
+  expect(at(headlineOf(first), text)).toBeLessThan(at(first.items[0], text))
+  expect(at(first.items.at(-1), text)).toBeLessThan(at(headlineOf(second), text))
+  expect(at(headlineOf(second), text)).toBeLessThan(at(second.items[0], text))
+  await startedWith($, on, { newsSeen: n.version, pane: true })
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  expect(at(JSON.stringify(headlineOf(first)), drawn)).toBeGreaterThan(-1)
+  expect(at(first.items.at(-1), drawn)).toBeLessThan(at(JSON.stringify(headlineOf(second)), drawn))
+  expect(at(JSON.stringify(headlineOf(second)), drawn)).toBeLessThan(at(second.items[0], drawn))
 })
 
 test("What's new frames each update's headline under its version by its rank: gray, blue, a new adventure's gold and double", async ($, on) => {
@@ -1325,9 +1347,9 @@ test("What's new frames each update's headline under its version by its rank: gr
     expect(drawn.indexOf(headline)).toBeGreaterThan(drawn.indexOf('"' + version + '"'))
     expect(drawn.indexOf(headline)).toBeLessThan(drawn.indexOf(item))
   }
-  between('🗿 Unown letters', '0.96.5', "Unown's 26 letters")
-  between('⛵ A new adventure: Johto', '0.96.0', "Johto's first steps")
-  between('🔧 Steadier questions', '0.97.2', 'A question a tab asks')
+  between('🗿 Unown letters', '0.96.5', 'Unown come in 26 letters')
+  between('⛵ A new adventure: Johto', '0.96.0', 'Gen 2 arrives')
+  between('🔧 Steadier questions', '0.97.2', 'A question asked before')
   const frameOf = (headline: string) => {
     const before = drawn.slice(0, drawn.indexOf(headline))
     return before.slice(before.lastIndexOf('"borderColor":"') + 15).split('"')[0]

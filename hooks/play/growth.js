@@ -116,7 +116,10 @@ function wakeRefreshed($) {
 
 // A turn's tool calls and test runs added to the totals the work ribbons count, as last saved
 export async function countTools($, calls, tests) {
-  await $.store.set(TOOL_TOTALS_KEY, withToolTotals(await $.store.get(TOOL_TOTALS_KEY), calls, tests))
+  const saved = await $.store.get(TOOL_TOTALS_KEY)
+  const totals = withToolTotals(saved, calls, tests)
+  // A turn that counted none leaves them as saved, the save not written for it
+  if (JSON.stringify(totals) !== JSON.stringify(saved)) await $.store.set(TOOL_TOTALS_KEY, totals)
 }
 
 // What the Trainer Card has unlocked since the last turn ended, in one toast. The first

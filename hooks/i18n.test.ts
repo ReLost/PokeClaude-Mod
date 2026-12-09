@@ -4,7 +4,7 @@ import { TYPE_FORMS, typePl } from './lang/types-pl.js'
 import { itemCase } from './lang/items-pl.js'
 import { PL } from './lang/pl.js'
 import { COZY_DOES, HELP, SETTINGS } from './texts.js'
-import { NEWS } from './news.js'
+import { groupsOf, NEWS } from './news.js'
 import { MODE_INFO, MODE_ROWS } from './modes.js'
 import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
 import { LOOK_PARTS } from './trainer-art.js'
@@ -40,7 +40,7 @@ test("every word of the interface's tables has its Polish", () => {
     for (const [, does] of rows) need(does)
   }
   need('Usage: /pokemon <option>')
-  for (const entry of NEWS) for (const text of [entry.title, ...entry.items]) need(text)
+  for (const entry of NEWS) for (const group of groupsOf(entry)) for (const text of [group.title, ...group.items]) need(text)
   expect(missing).toEqual([])
 })
 
