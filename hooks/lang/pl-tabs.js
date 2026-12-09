@@ -374,6 +374,7 @@ export const PL_TABS = {
   'The Friends tab shows on the desktop. /pokemon friend and /pokemon gift do the same.': 'Zakładka Znajomi jest na desktopie. /pokemon friend i /pokemon gift robią to samo.',
   'The Trainer Card shows on the desktop. /pokemon card saves it as a page.': 'Karta Trenera jest na desktopie. /pokemon card zapisuje ją jako stronę.',
   'Ranch': 'Ranczo',
+  "Lenny's rumours: what Lenny the legend fan heard about Pokémon. Look into each one, and he stamps it TRUE, MYTH, or UNSETTLED, with Professor Oak's note on what really happened.": 'Plotki Lenny’ego: co Lenny, fan legend, słyszał o Pokémonach. Sprawdź każdą, a Lenny ostempluje ją jako PRAWDA, MIT albo NIEROZSTRZYGNIĘTE, z notką profesora Oaka o tym, jak było naprawdę.',
   '🏡 Ranch': '🏡 Ranczo',
   '🌷 a flower bed and 5 mons out at once': '🌷 rabata kwiatowa i 5 monów naraz',
   '🪑 a bench and 2 finds a day': '🪑 ławka i 2 znaleziska dziennie',

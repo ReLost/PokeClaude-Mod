@@ -67,6 +67,7 @@ import { cutBush, pickUp } from './play/bag.js'
 import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
+import { registerRumours } from './play/rumourpane.js'
 import { pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
 import { steps, tick } from './play/ticking.js'
 import { sawYou, yourPrompt } from './play/awaycatch.js'
@@ -591,6 +592,7 @@ export function register(on) {
 
   registerTabs(on)
   registerRanch(on)
+  registerRumours(on)
 
   // The desktop app joins the session after it starts, so the year in review and What's new
   // open then

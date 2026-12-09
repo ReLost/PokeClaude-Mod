@@ -67,7 +67,7 @@ import { dexKey } from '../dex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
+import { journalMark, openMapPane, openNewsPane, openRanchPane, openRumoursPane } from './panes.js'
 import { LAB_PHOTO, LAB_SPOT } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
@@ -554,6 +554,7 @@ export async function pressButton($, key) {
   // Locked, it says how far off it is, a tab with that line alone being no use
   if (key === 'open-ranch') return ranchOpen() ? openRanchPane($, true) : replyToast($, ranchLockedWords())
   if (key === 'open-news') return openNewsPane($, true)
+  if (key === 'open-rumours') return openRumoursPane($, true)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()

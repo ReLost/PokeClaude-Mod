@@ -45,3 +45,5 @@ export const ROOM_PANE_ID = 'room'
 export const JOHTO_PANE_ID = 'johtointro'
 // Professor Elm's line: his riddle and a panel's puzzle from the Ruins of Alph, while one waits
 export const ELM_PANE_ID = 'elm'
+// Lenny's notebook of rumours, opened from the Journal
+export const RUMOURS_PANE_ID = 'rumours'

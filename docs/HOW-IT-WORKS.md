@@ -47,6 +47,7 @@ The details behind the [README](../README.md): what the mon reacts to, how it dr
 | A mon is released | What it was stays on the Trainer Card under Bonds: its kind and nickname, the days it was really out with you, its level and the day it went, under `keepsakes`, 12 kept, newest first. Taking it back out of the bin takes its keepsake with it, so only a parting that stands is remembered | `/pokemon release` |
 | The first focus of a save | Professor Oak tells what focus does, once, kept in his notes (`lore:focus`), in every mode, as focus works in all of them | `/pokemon focus` |
 | You see your first legend, and as you catch each | Lenny, a boy writing a book on the legends, drops by over the scene with his notebook, never telling where or how they come, and the Journal notes it (`legendFan`). Cozy mode sets him aside | `turn.complete` |
+| Lenny met, his first two rumours; then one a week while fewer than two wait, Johto's only once Johto is open; and one you have looked into | Lenny drops by with the rumour, or stamps the one looked into TRUE, MYTH, or UNSETTLED, and the Journal notes it. His notebook keeps them (`rumours`: when each was brought and checked, and when he last brought one) | `turn.complete` |
 | Once a month, the month's 25th to 44th answered turn | The postman drops a letter somewhere along the journey, the Journal telling where; two days later your mon finds it, and the Journal keeps what it says (`lostLetter`). Cozy mode sets it aside | `turn.complete` |
 | January 21 or 22, Grandparents' Day | An elderly couple, Ruth and Walter, drop by over the scene and ask you to take their Pokémon, an absolute sweetheart, they say: a Machoke at Lv. 30 comes out and joins your box, or a Rare Candy if you have one already. Once a year (`grandparents`). Cozy mode sets it aside. With debug on, `/pokemon grandparents` plays it now | `turn.complete` |
 | A year from the first mon you met | Your journey's anniversary, once a year and by one session, the day kept under `journeyStart` (the earliest day you met a mon, written once): a buddy brings a cake, Professor Oak looks back at all of it (answered turns, kinds caught, badges, times in the Hall of Fame, legends caught, the Trainer level), the Journal notes it, and three Rare Candies go in the Bag, Cozy mode leaving them out. With debug on, `/pokemon anniversary journey` shows it | the daily anniversary check |
@@ -2140,6 +2141,14 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - Buttons filter it to Eggs, Catches, Growth, Unlocks, or Days, and the first answered turn of a day writes the day before's summary, like "Day: 120 turns, 3 caught.
 - Dragonair +2 lv", and the first of a week the week before's, like "Week: 5 days, 640 turns, 9 caught, 3 mons of the day.
 - Dragonair +3 lv", with the badges won and a 🏆 Hall of Fame entry among them
+
+### `/pokemon rumours`
+
+- Lenny's notebook: the rumours Lenny the legend fan brought, newest first, each with its stamp: ❓ To check, 🟢 TRUE, 🔴 MYTH, or 🟡 UNSETTLED.
+- One waiting says where to look; one looked into has Professor Oak's note on what really happened in the games and the anime.
+- It counts the rumours checked, never how many there are. Before Lenny drops by it says when he comes.
+- Looked into means: a Raichu caught (Gorochu), the Magikarp salesman met, a full moon night after dark (the Clefairy dance), Bill met, a Ditto and a Mew caught, and in Johto a Marill caught (Pikablu), Team Rocket beaten at the Slowpoke Well and in Mahogany Town (the red Gyarados), and Ho-Oh seen.
+- On the desktop it opens in a tab of its own too, which the 📓 Lenny's rumours button beside the Journal's count opens once he has brought one. Cozy mode sets it aside.
 
 ### `/pokemon year`
 

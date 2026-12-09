@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.0',
+    icon: '📓',
+    title: 'Rumours to check',
+    rank: 2,
+    items: [
+      '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.',
+      'Look into each one: Lenny stamps it TRUE or MYTH, and Professor Oak tells what really happened in the games and the anime.',
+    ],
+  },
+  {
     version: '1.0.1',
     icon: '🔁',
     title: 'Clearer trades',

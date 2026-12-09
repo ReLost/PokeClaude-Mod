@@ -119,6 +119,12 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.0
+  'Rumours to check': 'Plotki do sprawdzenia',
+  '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.':
+    '📓 Lenny, fan legend, przynosi teraz plotki ze świata Pokémonów. Jego notes otwiera się z Dziennika albo komendą /pokemon rumours.',
+  'Look into each one: Lenny stamps it TRUE or MYTH, and Professor Oak tells what really happened in the games and the anime.':
+    'Sprawdź każdą: Lenny ostempluje ją jako PRAWDĘ albo MIT, a profesor Oak opowie, jak było naprawdę w grach i w anime.',
   // 1.0.1
   '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Trade button.':
     '🔁 Handlarz mówi, czego szuka, i pokazuje oba mony, tego, którego oddajesz, i tego, którego dostajesz, z jednym przyciskiem 🔁 Wymień się.',

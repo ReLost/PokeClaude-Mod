@@ -1,0 +1,138 @@
+// Lenny's rumours: what he heard about the Pokémon world, each brought on a visit for you to look
+// into, and stamped once you have: true, a myth, or left unsettled, with Professor Oak's note on
+// what really happened in the games and the anime. Johto's wait for Johto. The notebook is kept
+// under rumours as { given, checked, at }: when each was brought and checked, and when he last
+// brought one.
+
+import { isCaught } from './dex.js'
+import { t } from './i18n.js'
+import { goldSilver } from './johto.js'
+import { isFullMoon } from './moon.js'
+import { S } from './state.js'
+import { isWon } from './story.js'
+import { skyOf } from './weather.js'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+// He brings one a week, while fewer than two wait to be checked
+export const RUMOUR_WEEK_MS = 7 * DAY_MS
+export const OPEN_AT_MOST = 2
+
+export const STAMPS = { open: '❓ To check', true: '🟢 TRUE', myth: '🔴 MYTH', unsettled: '🟡 UNSETTLED' }
+
+// Each in the order he brings them, its picture a mon's, in shade while it waits; checks says,
+// from what you have done, whether it's been looked into
+export const RUMOURS = [
+  {
+    key: 'gorochu', mon: 'raichu', verdict: 'myth', checks: ({ dex }) => isCaught(dex?.raichu),
+    title: "Raichu's third stage",
+    tells: 'They say Raichu evolves once more, into a huge Pokémon called Gorochu! Will you catch a Raichu and see?',
+    hint: 'Catch a Raichu, or evolve a Pikachu.',
+    stamped: "Raichu is as evolved as it gets. Gorochu's a myth... Stamped!",
+    oak: 'Not made up out of nothing! Gorochu was planned as Raichu\'s evolution and shows up in a 1997 test version of Gold and Silver. It was cut before the games came out.',
+  },
+  {
+    key: 'magikarp', mon: 'magikarp', verdict: 'true', checks: ({ errands }) => Number.isFinite(errands?.magikarp?.met),
+    title: 'The Magikarp salesman',
+    tells: 'A man by Mt. Moon sells Magikarp for 500, and they say it\'s a total rip-off! Have you met him?',
+    hint: 'He waits on Route 4, by Mt. Moon, on its day of your journey.',
+    stamped: 'He sold you one? Then it\'s TRUE! ...Though a Magikarp does grow into a Gyarados. Stamped, with a question mark.',
+    oak: 'In Red and Blue a man in the Pokémon Center on Route 4 sells a Magikarp for ₽500. Players called it a scam, but whoever raised it to level 20 got a Gyarados.',
+  },
+  {
+    key: 'clefairy', mon: 'clefairy', verdict: 'true', checks: ({ now }) => skyOf(now) === 'night' && isFullMoon(now),
+    title: 'The Clefairy dance',
+    tells: 'They say Clefairy come out to dance under a full moon! Will you keep an eye out?',
+    hint: 'Be here on a full moon night, after dark.',
+    stamped: 'Full moon tonight, and look: Clefairy, dancing! TRUE, stamped twice!',
+    oak: 'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.',
+  },
+  {
+    key: 'bill', mon: 'clefairy', verdict: 'true', checks: ({ errands }) => Number.isFinite(errands?.bill?.met),
+    title: 'The man who became a Pokémon',
+    tells: 'A scientist past Nugget Bridge turned himself into a Pokémon! That can\'t be true... can it?',
+    hint: 'Visit Bill, past Nugget Bridge.',
+    stamped: 'Bill really was a Clefairy?! TRUE! Not even my book is that strange.',
+    oak: 'In Red and Blue, Bill\'s teleporter experiment mixed him up with a Pokémon, and you run his Cell Separation System to set him right. In FireRed and LeafGreen he is plainly a Clefairy.',
+  },
+  {
+    key: 'ditto', mon: 'ditto', verdict: 'unsettled', checks: ({ dex }) => isCaught(dex?.ditto) && isCaught(dex?.mew),
+    title: 'Ditto, the failed copy',
+    tells: 'Here\'s a wild one: Ditto is a failed try at cloning Mew! Will you catch them both and compare?',
+    hint: 'Catch a Ditto and a Mew.',
+    stamped: 'Same pink, same knack for changing shape... but no proof. UNSETTLED, for now.',
+    oak: 'Fans noticed both are pink, Mew can learn Transform, and Ditto live in Cerulean Cave, where Mewtwo hides. Game Freak has never said a word about it, so it stays a theory.',
+  },
+  {
+    key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, checks: ({ dex }) => isCaught(dex?.marill),
+    title: "Pikachu's blue cousin",
+    tells: 'A blue Pikachu, called Pikablu! I\'ve seen a blurry photo. Will you find it for me?',
+    hint: 'It\'s said to live by the water in Johto. Catch one and look closely.',
+    stamped: 'That\'s... a Marill. A water mouse, not a Pikachu. MYTH! The photo was blurry, okay?',
+    oak: 'Marill appeared in the 1998 anime short Pikachu\'s Vacation, a year before Gold and Silver came out. Fans who saw it took it for a blue Pikachu and called it Pikablu.',
+  },
+  {
+    key: 'slowpoke', mon: 'slowpoke', verdict: 'true', johto: true, checks: () => isWon(S.story, 'slowpoke'),
+    title: 'Slowpoke tails for sale',
+    tells: 'Somebody in Johto sells Slowpoke tails as a treat! Who would do such a thing?',
+    hint: 'Look around the Slowpoke Well in Johto.',
+    stamped: 'Team Rocket, at the Slowpoke Well! TRUE, and awful. At least the tails grow back.',
+    oak: 'In Gold and Silver, Team Rocket cut the tails of the Slowpoke at the Slowpoke Well by Azalea Town to sell them. A man on Route 32 even offers you one for a million.',
+  },
+  {
+    key: 'gyarados', mon: 'gyarados', shiny: true, verdict: 'true', johto: true, checks: () => isWon(S.story, 'mahogany'),
+    title: 'The red Gyarados',
+    tells: 'A red Gyarados, raging in a lake up north! Red! Have you heard anything?',
+    hint: "Something drives the Lake of Rage's Magikarp wild. Stop whoever is behind it.",
+    stamped: "Team Rocket's signal made the Lake of Rage's Magikarp evolve, and one came out red! TRUE!",
+    oak: 'In Gold and Silver, the Lake of Rage holds a red Gyarados, every player\'s first sure shiny Pokémon. Shiny Pokémon came with those very games.',
+  },
+  {
+    key: 'hooh', mon: 'hooh', verdict: 'true', johto: true, checks: () => S.legendDex.seen.includes('hooh'),
+    title: 'The rainbow bird',
+    tells: 'The day one famous trainer set out, a golden bird flew over a rainbow. Nobody knows what it was! Seen anything like it?',
+    hint: 'A legend of Johto. Your journey there leads to it.',
+    stamped: "That's it, the bird of the rainbow: Ho-Oh! TRUE!",
+    oak: "Ho-Oh flies over Ash in the anime's very first episode, in 1997, long before Gold and Silver showed who it was.",
+  },
+]
+
+const KEYS = new Set(RUMOURS.map((r) => r.key))
+const timesOf = (saved) => Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {}).filter(([key, at]) => KEYS.has(key) && Number.isFinite(at)))
+export const rumoursOf = (saved) => ({ given: timesOf(saved?.given), checked: timesOf(saved?.checked), at: Number.isFinite(saved?.at) ? saved.at : 0 })
+
+export const isChecked = (rumours, key) => key in rumours.checked
+// Those brought, newest first
+export const givenRumours = (rumours) => RUMOURS.filter((r) => r.key in rumours.given).toSorted((a, b) => rumours.given[b.key] - rumours.given[a.key])
+export const openRumours = (rumours) => RUMOURS.filter((r) => r.key in rumours.given && !isChecked(rumours, r.key))
+export const checkedCount = (rumours) => Object.keys(rumours.checked).length
+export const stampOf = (rumours, rumour) => STAMPS[isChecked(rumours, rumour.key) ? rumour.verdict : 'open']
+
+// The notebook in words, for its tab and /pokemon rumours: how many are checked, never how many
+// there are, then each brought, newest first, its stamp, Lenny's words, and while it waits where
+// to look; looked into, Professor Oak's note
+export const RUMOURS_TITLE = "📓 Lenny's rumours"
+const NONE_YET = "🔒 Lenny's notebook opens once Lenny the legend fan drops by. He comes after you see your first legendary Pokémon."
+export const countLine = (rumours) => t('Rumours checked: {n}', { n: checkedCount(rumours) })
+export const saidLine = (rumour) => t('Lenny: “{words}”', { words: t(rumour.tells) })
+export const lookLine = (rumours, rumour) => (isChecked(rumours, rumour.key) ? t('📝 Professor Oak: {note}', { note: t(rumour.oak) }) : '🔍 ' + t(rumour.hint))
+export const headLine = (rumours, rumour) => t(stampOf(rumours, rumour)) + ' · ' + t(rumour.title)
+
+export function rumoursText(rumours) {
+  const given = givenRumours(rumours)
+  if (given.length === 0) return t(NONE_YET)
+  return [t(RUMOURS_TITLE), countLine(rumours), ...given.map((r) => ['', headLine(rumours, r), saidLine(r), lookLine(rumours, r)].join('\n'))].join('\n')
+}
+
+// What Lenny comes about now, or null: a rumour you have looked into, stamped; his first two;
+// or, a week on, one more while fewer than two wait. Johto's wait for Johto. facts carries the
+// Pokédex and the errands only while a rumour waits, as nothing else needs them.
+export function rumourNow(rumours, facts) {
+  const settled = openRumours(rumours).find((r) => r.checks(facts))
+  if (settled) return { rumours: { ...rumours, checked: { ...rumours.checked, [settled.key]: facts.now } }, settled }
+  const fresh = RUMOURS.filter((r) => !(r.key in rumours.given) && (!r.johto || goldSilver()))
+  const first = Object.keys(rumours.given).length === 0
+  const due = Math.abs(facts.now - rumours.at) >= RUMOUR_WEEK_MS && openRumours(rumours).length < OPEN_AT_MOST
+  const brought = fresh.slice(0, first ? OPEN_AT_MOST : due ? 1 : 0)
+  if (brought.length === 0) return null
+  return { rumours: { ...rumours, given: { ...rumours.given, ...Object.fromEntries(brought.map((r) => [r.key, facts.now])) }, at: facts.now }, brought, first }
+}

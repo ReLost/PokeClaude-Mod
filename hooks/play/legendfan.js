@@ -1,8 +1,9 @@
 // Lenny, a boy writing a book on the legendary mons, drops by: once you have seen your first
 // legend, again each time you catch one, and once more when all five are yours, his notebook
 // in hand, never telling where or how they come. What he has written down is kept under
-// legendFan as { met, told, done }. A visit comes after an answered turn, by one session; Cozy
-// mode sets him aside, as it does the legends' story.
+// legendFan as { met, told, done }. Met, he brings rumours too, for his notebook in the Journal,
+// as rumours.js keeps them. A visit comes after an answered turn, by one session; Cozy mode sets
+// him aside, as it does the legends' story.
 
 import { LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
@@ -13,7 +14,9 @@ import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
-import { LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY } from '../storekeys.js'
+import { errandsOf } from '../errands.js'
+import { openRumours, rumourNow, rumoursOf, STAMPS } from '../rumours.js'
+import { DEX_KEY, ERRANDS_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY } from '../storekeys.js'
 
 const FAN = { title: 'Legend fan', leader: 'Lenny', portraits: ['nerd'], type: null, key: 'legend-fan', team: [] }
 const FAN_MS = 14000
@@ -42,10 +45,32 @@ export async function legendFan($) {
   if (S.cozy || S.choosing || S.wild || focusOn() || S.legendDex.seen.length === 0 || visitBusy()) return
   const fan = fanOf(await $.store.get(LEGEND_FAN_KEY))
   const visit = visitNow(fan)
-  if (!visit || !(await claimed($, LEGEND_FAN_CLAIM_KEY))) return
+  if (!visit) return fan.met ? rumourVisit($) : undefined
+  if (!(await claimed($, LEGEND_FAN_CLAIM_KEY))) return
   await $.store.set(LEGEND_FAN_KEY, visit.fan)
-  visitScene(FAN, [{ portraits: FAN.portraits, prop: '📓', says: visit.says, npc: true, ms: FAN_MS }])
-  await note($, 'event', visit.noted)
+  await fanCame($, [visit.says], [visit.noted])
+}
+
+async function fanCame($, says, noted) {
+  visitScene(FAN, says.map((line) => ({ portraits: FAN.portraits, prop: '📓', says: line, npc: true, ms: FAN_MS })))
+  for (const line of noted) await note($, 'event', line)
   panesChanged()
   $.ui.invalidate('ui.render')
+}
+
+// A rumour looked into, stamped, or a new one brought, as rumourNow has it
+async function rumourVisit($) {
+  const rumours = rumoursOf(await $.store.get(RUMOURS_KEY))
+  const waiting = openRumours(rumours).length > 0
+  const facts = { now: S.nowMs, ...(waiting ? { dex: await $.store.get(DEX_KEY), errands: errandsOf(await $.store.get(ERRANDS_KEY)) } : {}) }
+  const visit = rumourNow(rumours, facts)
+  if (!visit || !(await claimed($, LEGEND_FAN_CLAIM_KEY))) return
+  await $.store.set(RUMOURS_KEY, visit.rumours)
+  if (visit.settled) {
+    const { title, stamped, verdict } = visit.settled
+    return fanCame($, [t(stamped)], [t('Rumour checked, {stamp}: {title}', { stamp: t(STAMPS[verdict]), title: t(title) })])
+  }
+  const told = visit.brought.map((r) => t(r.tells))
+  const noted = visit.brought.map((r) => t("A new rumour in Lenny's notebook: {title}", { title: t(r.title) }))
+  return fanCame($, visit.first ? [t("Psst! I collect rumours too, not only legends. I started a notebook of them for you, in your Journal. Will you find out which are true?"), ...told] : told, noted)
 }

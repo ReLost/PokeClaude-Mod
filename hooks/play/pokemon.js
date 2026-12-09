@@ -51,6 +51,7 @@ import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
+import { rumoursOf, rumoursText } from '../rumours.js'
 import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable, switchRowCommand, viewGyms } from './gyms.js'
 import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
@@ -102,7 +103,7 @@ import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { callCommand, ringHeld, ringIn } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { openLabPane, openRoomPane, registerCommand, retitleTabs } from './panes.js'
+import { openLabPane, openRoomPane, openRumoursPane, registerCommand, retitleTabs } from './panes.js'
 import { FED_BY_HAND, markStep, PETTED_BY_HAND } from './tips.js'
 import { labData, labText } from './labpane.js'
 import { roomData, roomText } from './roompane.js'
@@ -114,7 +115,7 @@ import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
 import { spellCommand } from './ruinsnotes.js'
 import { digCommand } from './ruinsdig.js'
 import { dayKey } from '../dates.js'
-import { AUTO_GARDEN_KEY, BAG_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GARDEN_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
+import { AUTO_GARDEN_KEY, BAG_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GARDEN_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, RUMOURS_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -582,6 +583,8 @@ async function answerCommand($, e) {
     return labCommand($)
   } else if (asked === 'room') {
     return roomCommand($)
+  } else if (asked === 'rumours') {
+    return rumoursCommand($)
   } else if (asked === 'look' || asked.startsWith('look ')) {
     return lookCommand($, asked.slice('look'.length).trim())
   } else if (asked === 'name' || asked.startsWith('name ')) {
@@ -799,7 +802,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
@@ -1037,6 +1040,12 @@ const NOTES_SHOWN = 10
 async function labCommand($) {
   if (S.bandSurface === 'desktop') await openLabPane($, true)
   return { text: labText(await labData($)) }
+}
+
+// /pokemon rumours: on the desktop Lenny's notebook's tab opened, and his rumours said
+async function rumoursCommand($) {
+  if (S.bandSurface === 'desktop') await openRumoursPane($, true)
+  return { text: rumoursText(rumoursOf(await $.store.get(RUMOURS_KEY))) }
 }
 
 // /pokemon room: on the desktop your room's tab opened, and its decorations and TV said

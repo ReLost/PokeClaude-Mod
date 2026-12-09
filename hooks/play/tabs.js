@@ -10,6 +10,7 @@ import { MON_TYPES, typesNow } from '../types.js'
 import { SPRITES } from '../frames.js'
 import { bagOf } from '../items.js'
 import { cozyAside } from '../modes.js'
+import { givenRumours, rumoursOf } from '../rumours.js'
 import { filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journalPage, journalText } from '../journal.js'
 import { andList, displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
@@ -103,7 +104,7 @@ import { SIGNATURE_MOVES } from '../moves.js'
 import { cellsOf } from '../cells.js'
 import { dayKey, fullDate } from '../dates.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, STATS_KEY } from '../storekeys.js'
+import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, RUMOURS_KEY, STATS_KEY } from '../storekeys.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -1279,6 +1280,9 @@ export function registerTabs(on) {
     const none = t(filtered ? 'No entries of this kind yet. All shows every one.' : 'Nothing here yet.')
     const shown = journal.length === 0 ? [Text({ dimColor: true, children: [none] })] : [...days, ...pager]
     const count = filtered ? t('Showing {n} of {total} entries.', { n: journal.length, total: all.length }) : t('{n} entries in your journal.', { n: all.length })
-    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [count] }), ...shown] }))
+    // Lenny's notebook a button away once he has brought a rumour
+    const notebook = givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0 ? [buttonsClient(elements, 'open-rumours', [{ key: 'open-rumours', label: t("📓 Lenny's rumours"), frame: FRAME_GREY }])] : []
+    const countRow = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [count] }), ...notebook] })
+    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, countRow, ...shown] }))
   })
 }

@@ -216,6 +216,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎁 They thank you with a fossil to revive or a mon of their own.
 - 🔄 Traders swap a mon of theirs for one of yours, as in Red and Blue.
 - 📬 Some come to you: Lenny writing his book on legends, a postman who loses letters, and an elderly couple on Grandparents' Day.
+- 📓 Lenny brings rumours about the Pokémon world too. Look into them, and his notebook in the Journal stamps each TRUE or MYTH, with Professor Oak's note on what really happened.
 - 🎭 Your team's mons with a trick drop by the scene too: Gengar's prank, Magikarp's Splash, Snorlax's yawn, and more.
 
 ### Your rival and Team Rocket
