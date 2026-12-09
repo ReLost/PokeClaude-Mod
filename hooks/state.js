@@ -477,6 +477,8 @@ export const S = {
   // The type the Box tab shows only, or null for all
   boxType: null,
   placeTried: null,
+  // A Trader /pokemon errand try shows in this session alone, as if their trade could be made, or null
+  tradeTried: null,
   // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
   egg: null,
   hatching: null,

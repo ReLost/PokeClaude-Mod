@@ -79,7 +79,7 @@ export const PL_ERRANDS = {
   "Take it. It'll be happier with you than it ever was with me.": 'Bierz go. Z Tobą będzie szczęśliwszy, niż kiedykolwiek był ze mną.',
   'The Squirtle Squad caused trouble all over town, but their leader has turned over a new leaf.': 'Squirtle Squad narozrabiało w całym mieście, ale ich herszt wyszedł na prostą.',
   'You beat Lt. Surge! Squirtle wants to go with a trainer like you. Take care of it!': 'Lt. Surge przegrał z Tobą! Squirtle chce iść z kimś takim jak Ty. Dbaj o niego!',
-  "I'm looking for {a}. Trade me one, and my {gives} goes with you!": 'Szukam takiego mona: {mon}. Wymień się ze mną, a mój {gives} pójdzie z Tobą!',
+  "I'm looking for {a}. Trade me one, and my {gives} goes with you!": 'Szukam mona: {mon}. Oddaj mi swojego, a mój {gives} pójdzie z Tobą!',
   'Thanks, pal! Take good care of my {gives}.': by('Dzięki, kolego! Dbaj dobrze o mojego {gives}.', 'Dzięki, koleżanko! Dbaj dobrze o mojego {gives}.'),
   "Oh, you have {aGives} of your own! I was hoping to trade mine for {a}, but it looks like you're set. Take good care of it!":
     'O, masz już własnego {gives}! Liczyłem, że wymienię swojego na {mon}, ale widzę, że niczego Ci nie brakuje. Dbaj o niego dobrze!',
@@ -128,7 +128,11 @@ export const PL_ERRANDS = {
   'All of them are yours, with one Take.': 'Wszystkie są Twoje, jednym Odbierz.',
   Take: 'Weź',
   or: 'albo',
-  'Trade {mon}': 'Wymień {mon}',
+  '🔁 Trade': '🔁 Wymień się',
+  '🔁 {wants} ➜ {gives}': '🔁 {wants} ➜ {gives}',
+  'You give': 'Oddajesz',
+  'You get': 'Dostajesz',
+  "You don't have one yet. Catch one and come back, the Trader will wait.": 'Nie masz go jeszcze. Złap go i wróć tutaj, Handlarz poczeka.',
   'Yes, trade {mon}': 'Tak, wymień {mon}',
 
   // /pokemon pick

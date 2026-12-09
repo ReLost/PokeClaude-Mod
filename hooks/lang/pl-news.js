@@ -26,6 +26,7 @@ export const PL_NEWS = {
   'All of Johto': 'Całe Johto',
   'Little helps': 'Drobne ułatwienia',
   'Lighter on your computer': 'Lżej dla komputera',
+  'Clearer trades': 'Czytelniejsze wymiany',
   'Steadier and tidier': 'Stabilniej i porządniej',
   'Babies in Johto': 'Maluchy w Johto',
   'New kinds marked': 'Nowe gatunki zaznaczone',
@@ -118,6 +119,11 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.0.1
+  '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Trade button.':
+    '🔁 Handlarz mówi, czego szuka, i pokazuje oba mony, tego, którego oddajesz, i tego, którego dostajesz, z jednym przyciskiem 🔁 Wymień się.',
+  "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.":
+    'U Handlarza, którego mona jeszcze nie masz, jest on szary i bez przycisku, a ten, którego mona już masz, mówi Ci o tym.',
   // 1.0.0
   '🪶 A session open alone checks the save less often and saves a little less, so the mod asks less of a busy computer. With several sessions open, everything is shared as fast as before.':
     '🪶 Sesja otwarta sama rzadziej zagląda do zapisu i nieco rzadziej zapisuje, więc mod mniej obciąża zajęty komputer. Przy kilku otwartych sesjach wszystko jest współdzielone tak szybko jak dotąd.',

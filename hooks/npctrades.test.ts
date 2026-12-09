@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, BAND, run, startedWith, toastsOf, working } from '../tests/helpers.ts'
+import { ANSWERED, BAND, PANE, run, startedWith, toastsOf, working } from '../tests/helpers.ts'
 import { WILD } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { ERRANDS, errandLines } from './errands.js'
@@ -59,6 +59,69 @@ test("a Trader's trade asked of has Cancel beside its Yes", () => {
   expect(row).toContain('errand-trade-no')
   S.asks = {}
   expect(JSON.stringify(drawErrandRow(elements))).not.toContain('errand-trade-no')
+})
+
+test("a Trader says what they want, shows what you give and what you get, and with the mon not in your box, no button but a line for it", () => {
+  const NOON = new Date(2026, 10, 2, 12).getTime()
+  const node = (type: string) => (props: any) => ({ type, props })
+  const elements = { Box: node('Box'), Text: node('Text'), Svg: node('Svg'), Client: node('Client') }
+  Object.assign(S, { cozy: false, nowMs: NOON, trip: null, placeTried: null, npcSaid: null, errandsHidden: {}, asks: {} })
+  S.route = { index: ROUTES.findIndex((p) => p.name === ERRANDS.tradeJynx.at), day: dayKey(NOON) }
+  S.errands = { tradeJynx: { met: 1, done: 0 } }
+  S.stats = { pikachu: mon(20), poliwhirl: mon(25) }
+  const row = JSON.stringify(drawErrandRow(elements))
+  expect(row).toContain("I'm looking for a Poliwhirl. Trade me one, and my Jynx goes with you!")
+  expect(row.indexOf('You give')).toBeLessThan(row.indexOf('You get'))
+  expect(row.indexOf('"Poliwhirl"')).toBeLessThan(row.indexOf('"Jynx"'))
+  expect(row).toContain('"label":"🔁 Trade"')
+  expect(row).toContain('errand-pick-poliwhirl')
+  expect(errandRows()).toBe(14)
+  expect(JSON.stringify(bandErrand(elements)!.parts)).toContain('"label":"🔁 Poliwhirl ➜ Jynx"')
+  // With no Poliwhirl, it stands grey with a line in the place of the button, and the band has none
+  S.stats = { pikachu: mon(20) }
+  const lacking = JSON.stringify(drawErrandRow(elements))
+  expect(lacking).toContain("You don't have one yet. Catch one and come back, the Trader will wait.")
+  expect(lacking).not.toContain('errand-pick-')
+  expect(lacking).toContain('#9a9ab0')
+  expect(errandRows()).toBe(14)
+  const band = bandErrand(elements)!
+  expect(JSON.stringify(band.parts)).not.toContain('errand-pick-')
+  expect(band.waits).toBe(false)
+  S.errands = {}
+  S.stats = {}
+  S.route = null
+})
+
+test('a Trader tried in debug shows their trade as if you could make it, in this session alone, and trades nothing', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    debug: true, mon: 'pikachu', errands: { tradeJynx: { met: 1, done: 0, given: 2 } },
+    stats: { pikachu: mon(20), jynx: mon(25) },
+  }
+  const { clock } = await working($, on, saved)
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const before = JSON.stringify(saved.errands) + JSON.stringify(saved.stats)
+  expect(await run($, 'errand try tradejynx')).toContain('as if you had Poliwhirl to trade')
+  await clock.advance(100)
+  const row = JSON.stringify(await pane.drawn())
+  expect(row).toContain("I'm looking for a Poliwhirl.")
+  expect(row).toContain('"label":"🔁 Trade"')
+  expect(row).not.toContain('#9a9ab0')
+  expect(await run($, 'pick poliwhirl')).toBe('A try: its Yes trades nothing.')
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).toContain('errand-pick-poliwhirl confirm')
+  expect(await run($, 'pick poliwhirl confirm')).toBe('A try: nothing was traded. /pokemon errand try off ends it.')
+  expect(await run($, 'errand try off')).toBe('The Trader tried is gone.')
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Poliwhirl')
+  // Their ✕ ends the try at once, sending no one off in the save
+  await run($, 'errand try tradejynx')
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).toContain('errand-try-off')
+  await pane.press({ key: 'errand-try-off', in: 'errand-close' })
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Poliwhirl')
+  expect(saved.errandsHidden).toBeUndefined()
+  expect(JSON.stringify(saved.errands) + JSON.stringify(saved.stats)).toBe(before)
 })
 
 test('no trade of the mon on show, of one you lack, or for one you have already', { timeoutMs: 60000 }, async ($, on) => {
@@ -123,8 +186,8 @@ test('a trade is told of only once you can make it, and at its place one you can
   expect(errandRows()).toBe(7)
   S.stats = { ponyta: mon(30) }
   expect(errandLines().some((line) => line.includes('Trade a Ponyta'))).toBe(true)
-  // The trade you can make is shown, its choice under it
-  expect(errandRows()).toBe(13)
+  // The trade you can make is shown, its two mons under it, a caption over each
+  expect(errandRows()).toBe(14)
   S.errands = {}
   S.stats = {}
   S.route = null
@@ -220,6 +283,21 @@ test('Charmander, given at once, joins your box as it is met on Route 24', { tim
   expect(toasts.some((t) => t.includes('Charmander (Lv. 10) joined your box!'))).toBe(true)
 })
 
+test('a Trader met while you have their mon says you are set, not that they want yours', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.log', () => ({ value: undefined }))
+  const toasts = toastsOf(on)
+  const NOON = new Date(2026, 10, 2, 12).getTime()
+  const saved: Record<string, any> = { mon: 'pikachu', wander: false, journal: [], bag: {}, route: { index: ROUTES.findIndex((p) => p.name === 'Route 2'), day: '2026-11-02' }, stats: { pikachu: mon(20), abra: mon(15), mrmime: mon(20) } }
+  await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await $.turn.complete(ANSWERED)
+  expect(saved.errands.tradeMime).toBeDefined()
+  expect(toasts.some((t) => t.includes('Oh, you have a Mr. Mime of your own!'))).toBe(true)
+  expect(toasts.some((t) => t.includes("I'm looking for an Abra"))).toBe(false)
+})
+
 test("a task's reward waiting for its Take leaves the pane to a trade you can make today, and comes after", () => {
   const NOON = new Date(2026, 10, 2, 12).getTime()
   const node = (type: string) => (props: any) => ({ type, props })
@@ -254,6 +332,17 @@ test("a Trader whose mon you have already says so kindly, with no button to trad
   S.stats = { spearow: mon(10), farfetchd: mon(12) }
   const row = JSON.stringify(drawErrandRow(elements))
   expect(row).toContain("Oh, you have a Farfetch'd of your own! I was hoping to trade mine for a Spearow, but it looks like you're set. Take good care of it!")
+  // Just met, what they said meeting you gives way to it
+  S.npcSaid = { key: 'tradeFarfetchd', words: "I'm looking for a Spearow. Trade me one, and my Farfetch'd goes with you!", until: NOON + 60000 }
+  const met = JSON.stringify(drawErrandRow(elements))
+  expect(met).toContain("Oh, you have a Farfetch'd of your own!")
+  expect(met).not.toContain("I'm looking for a Spearow")
+  // Their thanks once traded stand, though you have theirs now
+  S.errands = { tradeFarfetchd: { met: 1, done: 0, given: NOON } }
+  S.npcSaid = { key: 'tradeFarfetchd', words: "Thanks, pal! Take good care of my Farfetch'd.", until: NOON + 60000 }
+  expect(JSON.stringify(drawErrandRow(elements))).toContain('Thanks, pal!')
+  S.errands = { tradeFarfetchd: { met: 1, done: 0 } }
+  S.npcSaid = null
   expect(row).not.toContain('errand-pick-')
   expect(row).toContain('errand-close-tradeFarfetchd')
   expect(errandRows()).toBe(7)

@@ -205,7 +205,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 32)).toEqual([
+  expect(lines.slice(0, 33)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -236,10 +236,11 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  story <beat>|off <beat>         Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James, jjmotto with their whole motto; off sets a beat aside as if never met',
     "  guide [level]|off               Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away",
     '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp, giftBulbasaur, giftCharmander, giftSquirtle, bill, secretKey, psychic, tradeMime, tradeJynx, tradeFarfetchd, tradeNidorina, tradeLickitung, tradeElectrode, tradeSeel, tradeTangela',
+    "  errand try <trade>|try off      Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is",
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[32]).toBe('Your mon')
+  expect(lines[33]).toBe('Your mon')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

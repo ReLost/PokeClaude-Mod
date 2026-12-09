@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.0.1',
+    icon: '🔁',
+    title: 'Clearer trades',
+    rank: 1,
+    items: [
+      '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Trade button.',
+      "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.",
+    ],
+  },
+  {
     version: '1.0.0',
     icon: '🪶',
     title: 'Lighter on your computer',

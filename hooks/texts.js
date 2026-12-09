@@ -549,6 +549,7 @@ const DEBUG_HELP = ['Debug', [
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James, jjmotto with their whole motto; off sets a beat aside as if never met'],
   ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
+  ['errand try <trade>|try off', "Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is"],
   ['debug', 'Turn debug off'],
 ]]
 

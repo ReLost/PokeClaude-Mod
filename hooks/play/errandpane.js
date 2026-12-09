@@ -11,6 +11,7 @@ import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
 import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
+import { SEEN_SHADE } from '../pokedex.js'
 import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
 import { asked } from './asks.js'
@@ -38,15 +39,19 @@ function errandBar({ Box, Text }, key, cells) {
 
 // A trade that waits while you have one of the kind it gives: its Trader says so, kindly, with
 // no button to trade
-const tradeWaits = (key) => Boolean(ERRANDS[key].trade) && tradeHas(key)
+const tradeWaits = (key) => Boolean(ERRANDS[key].trade) && tradeHas(key) && !tried(key)
 const waitWords = (key) => t(ERRANDS[key].owned, ERRANDS[key].vars)
 // Whether a person shows the buttons of their pick, Take, or trade
-const picksShown = (key) => isPicking(key, S.errands[key]) && !tradeWaits(key)
+const picksShown = (key) => tried(key) || (isPicking(key, S.errands[key]) && !tradeWaits(key))
+// The Trader /pokemon errand try shows, as if their trade could be made
+const tried = (key) => S.tradeTried === key
+const canTrade = (key) => tried(key) || tradeReady(key)
 
 // A person's ✕, sending them off till tomorrow, asking first while something of theirs waits
 // for you, then a yes and Cancel where their pick's choices stand
 const askingClose = (key) => asked(PANE_ID, 'close') === key && picksShown(key)
-const closeButtons = (key) => (askingClose(key) ? [] : [{ key: (picksShown(key) ? 'errand-ask-' : 'errand-close-') + key, label: '✕', plain: true }])
+// The Trader tried in debug goes at once, ending the try, never sent off in the save
+const closeButtons = (key) => (tried(key) ? [{ key: 'errand-try-off', label: '✕', plain: true }] : askingClose(key) ? [] : [{ key: (picksShown(key) ? 'errand-ask-' : 'errand-close-') + key, label: '✕', plain: true }])
 const sendOffButtons = (key) => [{ key: 'errand-close-' + key, label: t('✕ Send off'), frame: FRAME_GREY }, { key: 'errand-ask-none', label: t('Cancel'), plain: true }]
 // A person's name with their ✕ beside it, none while their ask stands
 const namedRow = (elements, words, key, client) => {
@@ -90,19 +95,21 @@ export const takeButton = (key) => {
   return { key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: n > 2 ? t('🎁 Take all {n}', { n }) : n === 2 ? t('🎁 Take both') : t('🎁 Take'), variant: 'primary' }
 }
 
-// A trade's buttons: Trade, then, once asked, Yes to make it and Cancel
-function tradeButtons(key) {
-  const { wants } = ERRANDS[key].trade
+// A trade's buttons: Trade, then, once asked, Yes to make it and Cancel; on the band, with no
+// pictures of the two, Trade names both
+function tradeButtons(key, onBand = false) {
+  const { wants, gives } = ERRANDS[key].trade
+  const label = onBand ? t('🔁 {wants} ➜ {gives}', { wants: displayName(wants), gives: displayName(gives) }) : t('🔁 Trade')
   return asked(PANE_ID, 'trade') === key
     ? [{ key: 'errand-pick-' + wants + ' confirm', label: t('Yes, trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GOLD }, { key: 'errand-trade-no', label: t('Cancel'), plain: true }]
-    : [{ key: 'errand-pick-' + wants, label: t('Trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GREY }]
+    : [{ key: 'errand-pick-' + wants, label, variant: 'primary', frame: FRAME_GREY }]
 }
 
 // The band's buttons of a pick, each by its short name, an "or" between them so they read as
-// two choices, or a trade's
+// two choices, or a trade's, none while the mon it wants isn't in your box
 const bandPicks = (key) =>
   ERRANDS[key].trade
-    ? tradeButtons(key)
+    ? canTrade(key) ? tradeButtons(key, true) : null
     : isClaim(key)
       ? [takeButton(key)]
       : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: t('or'), dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }])
@@ -116,16 +123,12 @@ const CHOICE_COLUMNS = 18
 const CHOICE_MIN_COLUMNS = 12
 const CHOICE_SIDE = 8
 function pickChoices(elements, key) {
-  const { Box, Svg, Text } = elements
-  const picks = ERRANDS[key].trade ? [ERRANDS[key].trade.gives] : isClaim(key) ? rewardsOf(key, S.errands) : ERRANDS[key].picks
-  const picture = (pick) => {
-    if (FOSSILS[pick]) return [Svg({ source: itemSvg(pick), alt: itemName(pick), width: CHOICE_HEIGHT, height: CHOICE_HEIGHT })]
-    const sprite = SPRITES[pick]
-    return sprite ? [Svg({ source: stillSvg(pick, 'default'), alt: displayName(pick), width: Math.round((sprite.width * CHOICE_HEIGHT) / sprite.height), height: CHOICE_HEIGHT })] : []
-  }
-  const columns = Math.max(CHOICE_MIN_COLUMNS, Math.min(CHOICE_COLUMNS, Math.floor(((S.paneColumns ?? Infinity) - CHOICE_SIDE) / picks.length)))
-  const choice = (pick) => Box({ width: columns, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [itemName(pickLabel(pick))] })] })
-  const take = ERRANDS[key].trade ? tradeButtons(key) : isClaim(key) ? [{ ...takeButton(key), frame: FRAME_GOLD }] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: t('Take'), variant: 'primary', frame: FRAME_GREY }))
+  const { Box, Text } = elements
+  if (ERRANDS[key].trade) return tradeChoices(elements, key)
+  const picks = isClaim(key) ? rewardsOf(key, S.errands) : ERRANDS[key].picks
+  const columns = choiceColumns(picks.length)
+  const choice = (pick) => Box({ width: columns, flexDirection: 'column', alignItems: 'center', children: [...choicePicture(elements, pick), Text({ bold: true, children: [itemName(pickLabel(pick))] })] })
+  const take = isClaim(key) ? [{ ...takeButton(key), frame: FRAME_GOLD }] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: t('Take'), variant: 'primary', frame: FRAME_GREY }))
   return Box({
     flexDirection: 'column',
     width: columns * picks.length,
@@ -137,12 +140,41 @@ function pickChoices(elements, key) {
     ],
   })
 }
+const choiceColumns = (n, side = CHOICE_SIDE) => Math.max(CHOICE_MIN_COLUMNS, Math.min(CHOICE_COLUMNS, Math.floor(((S.paneColumns ?? Infinity) - side) / n)))
+// A choice's picture, a fossil's from the Bag or a mon's still, in shade for one you don't have
+function choicePicture({ Svg }, pick, shade = null) {
+  if (FOSSILS[pick]) return [Svg({ source: itemSvg(pick), alt: itemName(pick), width: CHOICE_HEIGHT, height: CHOICE_HEIGHT })]
+  const sprite = SPRITES[pick]
+  return sprite ? [Svg({ source: stillSvg(pick, 'default', shade), alt: displayName(pick), width: Math.round((sprite.width * CHOICE_HEIGHT) / sprite.height), height: CHOICE_HEIGHT })] : []
+}
+// A trade's two mons side by side, what you give and what you get, an arrow between, and its
+// Trade under them; while the mon it wants isn't in your box, that one grey as the Pokédex
+// shows one seen, and a line for it in the place of the button
+const ARROW_COLUMNS = 3
+function tradeChoices(elements, key) {
+  const { Box, Text } = elements
+  const { wants, gives } = ERRANDS[key].trade
+  const ready = canTrade(key)
+  const columns = choiceColumns(2, CHOICE_SIDE + ARROW_COLUMNS)
+  const side = (mon, caption, shade = null) =>
+    Box({ width: columns, flexDirection: 'column', alignItems: 'center', children: [Text({ dimColor: true, children: [caption] }), ...choicePicture(elements, mon, shade), Text({ bold: true, children: [displayName(mon)] })] })
+  return Box({
+    flexDirection: 'column',
+    width: columns * 2 + ARROW_COLUMNS,
+    marginTop: 1,
+    children: [
+      Box({ flexDirection: 'row', alignItems: 'center', children: [side(wants, t('You give'), ready ? null : SEEN_SHADE), Text({ children: [' ➜ '] }), side(gives, t('You get'))] }),
+      ready ? buttonsClient(elements, 'errand-pick', tradeButtons(key)) : Text({ dimColor: true, children: [t("You don't have one yet. Catch one and come back, the Trader will wait.")] }),
+    ],
+  })
+}
 
 // The person to show: one waiting on your pick, one who just spoke, a trade you can make at
 // today's places, one whose task is done waiting for your Take, or one of today's places' with
 // a task running; none sent off till tomorrow by their ✕
 function shownErrand() {
   if (S.cozy) return null
+  if (S.tradeTried) return { key: S.tradeTried, words: null }
   const running = runningErrands(S.errands).filter((key) => !isHidden(key))
   // A trade waits on its place's day, not everywhere
   const waiting = takeableFirst(running.filter((key) => isPicking(key, S.errands[key]) && !ERRANDS[key].trade))
@@ -210,8 +242,10 @@ export function sizeOak(room, sizedFor) {
 }
 // While Oak tells his news he stands in the place of the person of an errand, who comes back
 // once he's done; one waiting on your Take, pick, or trade stays, under him
-const waitsOnYou = (shown) => shown !== null && isPicking(shown.key, S.errands[shown.key]) && (!ERRANDS[shown.key].trade || tradeReady(shown.key))
-const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (waitsOnYou(shown) ? PICK_ROWS : 0))
+const waitsOnYou = (shown) => shown !== null && (tried(shown.key) || (isPicking(shown.key, S.errands[shown.key]) && (!ERRANDS[shown.key].trade || tradeReady(shown.key))))
+// A trade's two mons, the one you lack too, each with a caption over it
+const tradeShown = (shown) => Boolean(ERRANDS[shown.key].trade) && picksShown(shown.key)
+const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (tradeShown(shown) ? PICK_ROWS + 1 : waitsOnYou(shown) ? PICK_ROWS : 0))
 // Under the scene first: the phone's contacts, a call, or Oak's news, the call in the place of his,
 // a mon's picture, Mr. Mime's or Meowth's, the columns wider it is drawn
 const topTold = () => {
@@ -253,7 +287,9 @@ function drawPersonRow(elements) {
     Text({ color: 'warning', children: [t('{who} still has something for you. Sent off, they come back tomorrow, and the Bag calls them back sooner.', { who: t(errand.who) })] }),
     buttonsClient(elements, 'errand-close', sendOffButtons(shown.key)),
   ]
-  const words = shown.words ?? (tradeWaits(shown.key) ? waitWords(shown.key) : null)
+  // A Trader whose mon you have says so over what they said meeting you, but not over their thanks
+  const waits = tradeWaits(shown.key) && !isGiven(record) && !tried(shown.key)
+  const words = waits ? waitWords(shown.key) : (shown.words ?? (errand.trade && picksShown(shown.key) ? t(errand.meet, errand.vars) : null))
   // The tip as wide as the pane leaves it, its padding kept
   const tipWidth = Math.min(TIP_COLUMNS, Math.max(20, (S.paneColumns ?? TIP_COLUMNS) - rowPadding() - 2))
   return personRow(elements, 'errand-row', { npc: errand.npc, who: t(errand.who), px: NPC_PX, tip: { key: shown.key, width: tipWidth } }, [

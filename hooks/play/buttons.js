@@ -60,7 +60,7 @@ import { toggleOpen, unfold } from './folds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
-import { callBack, pickCommand, sendOff } from './errands.js'
+import { callBack, endTradeTry, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_PLAIN, DEX_REGIONS, DEX_SHINY, DEX_SHOWS, REGION_DEX } from '../pokedex.js'
 import { dexKey } from '../dex.js'
@@ -898,9 +898,12 @@ async function pressDrawPerf($, key) {
 // The person of an errand under the scene or on the band: sent off till tomorrow by their ✕,
 // errand-close-<key>, asked first with errand-ask-<key> while something of theirs waits and
 // errand-ask-none taking that back, called back from the Bag by errand-back-<key>, or their
-// pick or Take, errand-trade-no taking a trade's ask back
+// pick or Take, errand-trade-no taking a trade's ask back, errand-try-off the Trader tried in debug
 async function pressErrand($, key) {
-  if (key.startsWith('errand-close-')) {
+  if (key === 'errand-try-off') {
+    endTradeTry()
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('errand-close-')) {
     // Their ✕ sends them off at once, or, where it asked first, its yes once it counts, a yes
     // too late saying so, the question then gone
     const person = key.slice('errand-close-'.length)

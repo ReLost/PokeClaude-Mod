@@ -785,6 +785,7 @@ async function debugCommand($) {
     setProbe(false)
     // A place or the guide tried in debug ends with it
     S.placeTried = null
+    S.tradeTried = null
     S.guideTried = null
     $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples cleared from the save.' }

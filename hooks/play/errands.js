@@ -3,7 +3,7 @@
 // the person.
 
 import { displayName } from '../names.js'
-import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine } from '../errands.js'
+import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine, tradeHas } from '../errands.js'
 import { bagOf, ITEMS } from '../items.js'
 import { storyPlaces } from '../gates.js'
 import { tellKeyItems } from './keynews.js'
@@ -158,10 +158,10 @@ async function meetErrand($) {
   return took.length > 0 ? { key, record: { met: S.nowMs, done: 0, took } } : null
 }
 
-// What the person met says, with their task
+// What the person met says, with their task; a Trader whose mon you have, that you're set
 function meetSaid($, key) {
   const errand = ERRANDS[key]
-  const meet = t(errand.meet, errand.vars)
+  const meet = t(errand.trade && tradeHas(key) ? errand.owned : errand.meet, errand.vars)
   said(key, meet)
   const task = errand.goal > 0 ? ' ' + taskLine(key, 0) + '.' : ''
   toast($, t('💬 {who}: “{words}”{task}', { who: whoAt(errand), words: meet, task }))
@@ -242,6 +242,7 @@ async function pickNow($, typed) {
   if (S.cozy) return { text: t('Errands wait while Cozy mode is on.') }
   const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   const [wants, confirm] = typed.toLowerCase().split(/\s+/)
+  if (S.tradeTried && ERRANDS[S.tradeTried].trade.wants === wants) return tradeTryPress($, confirm === 'confirm')
   const trading = runningErrands(errands).find((k) => ERRANDS[k].trade?.wants === wants && isPicking(k, errands[k]))
   if (trading) return tradeNow($, errands, trading, confirm === 'confirm')
   const waiting = runningErrands(errands).filter((k) => isPicking(k, errands[k]) && !ERRANDS[k].trade)
@@ -338,6 +339,7 @@ export async function errandCommand($, typed) {
   if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'Errands wait while Cozy mode is on.' }
   if (typed.startsWith('off')) return errandOff($, typed.slice('off'.length).trim())
+  if (typed === 'try' || typed.startsWith('try ')) return tradeTry(typed.slice('try'.length).trim())
   const key = errandNamed(typed)
   if (!key) return { text: 'Errands: ' + Object.keys(ERRANDS).join(', ') + '.' }
   const errand = ERRANDS[key]
@@ -351,6 +353,43 @@ export async function errandCommand($, typed) {
   said(key, t(errand.meet, errand.vars))
   await saveErrands($, { ...errandsOf(await $.store.get(ERRANDS_KEY)), [key]: { met: S.nowMs, done, ...(took ? { took } : {}) } })
   return { text: 'Met ' + whoAt(errand) + '. ' + (errand.goal > 0 ? taskLine(key, done) + '.' : '') }
+}
+
+// /pokemon errand try <trade>, with debug on: that Trader under the scene in this session alone,
+// as if you had the mon they want and not theirs, to see their trade; its buttons trade
+// nothing, and the save is left as it is. /pokemon errand try off, or debug off, ends it.
+function tradeTry(typed) {
+  const trades = Object.keys(ERRANDS).filter((key) => ERRANDS[key].trade)
+  if (typed === 'off') {
+    endTradeTry()
+    return { text: 'The Trader tried is gone.' }
+  }
+  const key = trades.find((k) => k.toLowerCase() === typed.toLowerCase())
+  if (!key) return { text: 'Traders: ' + trades.join(', ') + '. /pokemon errand try <name> shows one as if you could trade.' }
+  S.tradeTried = key
+  panesChanged()
+  return { text: 'Showing ' + whoAt(ERRANDS[key]) + ' as if you had ' + displayName(ERRANDS[key].trade.wants) + ' to trade, in this session alone; nothing is traded. /pokemon errand try off ends it.' }
+}
+
+// The try over, by its command or the Trader's ✕
+export function endTradeTry() {
+  S.tradeTried = null
+  drop(PANE_ID, 'trade')
+  drop(PANE_ID, 'close')
+  panesChanged()
+}
+
+// What the Trader tried says to a press of their buttons: their Yes asked first, as a trade is,
+// then that it was a try
+async function tradeTryPress($, confirmed) {
+  if (!confirmed) {
+    ask(PANE_ID, 'trade', await $.clock.now(), S.tradeTried)
+    panesChanged()
+    return { text: 'A try: its Yes trades nothing.' }
+  }
+  drop(PANE_ID, 'trade')
+  panesChanged()
+  return { text: 'A try: nothing was traded. /pokemon errand try off ends it.' }
 }
 
 // /pokemon errand off <key>, with debug on: that errand as if never met, the Lab's fossils
