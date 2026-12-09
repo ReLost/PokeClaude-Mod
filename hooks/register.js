@@ -1,6 +1,6 @@
 import { callBuddy } from './buddy.js'
 import { settleResearch } from './play/researching.js'
-import { backUp, backUpForVersion, moveOldBackups, SESSION_GAP_MS } from './backups.js'
+import { backUp, backUpForVersion, dropOldVersions, moveOldBackups, SESSION_GAP_MS } from './backups.js'
 import { inkFor } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
 import { SHELL_TOOLS, TICK_MS } from './constants.js'
@@ -42,7 +42,7 @@ import { seeShownSettings } from './play/settings.js'
 import { leavePane, openPane, openReviewBehind, panesChanged, registerCommand, sayBandWaits, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
 import { drop } from './play/asks.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
-import { journalSettled, seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
+import { journalSettled, seedJournal, tally, tallyAll, tallyGathered, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteFile, noteTool } from './play/spawning.js'
@@ -68,7 +68,7 @@ import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
 import { pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
-import { tick } from './play/ticking.js'
+import { steps, tick } from './play/ticking.js'
 import { sawYou, yourPrompt } from './play/awaycatch.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
@@ -323,6 +323,8 @@ export function register(on) {
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
     await backUpForVersion($).catch((err) => logOnce($, err))
+    // The oldest of those kept before each version go, beside the save loading
+    dropOldVersions($).catch((err) => logOnce($, err))
     // Known before the save loads, as Oak's news of a new version is kept only while it is newer
     await knowUpdates($).catch((err) => logOnce($, err))
     await loadSave($)
@@ -437,7 +439,8 @@ export function register(on) {
     S.nowMs = await $.clock.now()
     if (S.lastTurnAt !== null && S.nowMs - S.lastTurnAt >= GREET_AFTER_MS) callBuddy('greet')
     S.lastTurnAt = S.nowMs
-    await callTrainerWalk($).catch((err) => logOnce($, err))
+    // The trainer's walk is called beside the turn, never holding it up
+    callTrainerWalk($).catch((err) => logOnce($, err))
     // A turn that goes on with no prompt typed keeps the last one
     if (e.text) S.lastPrompt = e.text
     return next(e)
@@ -494,8 +497,14 @@ export function register(on) {
     // A session whose save never loaded has no turn to settle, and mustn't wait on one. A turn
     // still settling is waited on for half of what the end's short bound leaves, so the saves
     // below still fit in it
-    const left = next.budget.remainingMs
-    if (S.saveLoaded) await (Number.isFinite(left) ? Promise.race([settling, $.clock.sleep(left / 2).catch(() => {})]) : settling)
+    const forHalf = (waited) => {
+      const left = next.budget.remainingMs
+      return Number.isFinite(left) ? Promise.race([waited, $.clock.sleep(left / 2).catch(() => {})]) : waited
+    }
+    if (S.saveLoaded) await forHalf(settling)
+    // A stone's or a trade's evolution cut short by the end gives its items back to the Bag first,
+    // as no session plays it again and nothing later makes up for them
+    if (S.saveLoaded && !goesOn && S.evolving?.items) await dropEvolution($)
     // What this session counted and hadn't saved yet goes in: the Egg's steps, the garden's
     // water, and a pet whose hearts were still floating
     if (S.saveLoaded) {
@@ -503,19 +512,14 @@ export function register(on) {
       await tendGarden($).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
       await settleResearch($, true).catch((err) => logOnce($, err))
-      // The journal's lines still being written, and the counts gathered for a tally a moment
-      // later that never comes
-      await journalSettled()
-      await tallyAll($, [])
+      // The journal's lines still being written, waited on for half of what the end has left, and
+      // the counts gathered for a tally a moment later that never comes, if any were
+      await forHalf(journalSettled())
+      await tallyGathered($)
     }
     if (goesOn) return next(e)
-    if (S.saveLoaded) {
-      // An Unown Professor Elm's line called, still on the scene, comes again in another session
-      await calledGone($).catch((err) => logOnce($, err))
-      // A stone's or a trade's evolution cut short by the end gives its items back to the Bag, as
-      // no session plays it again
-      if (S.evolving?.items) await dropEvolution($)
-    }
+    // An Unown Professor Elm's line called, still on the scene, comes again in another session
+    if (S.saveLoaded) await calledGone($).catch((err) => logOnce($, err))
     await unmarkSession($).catch((err) => logOnce($, err))
     return next(e)
   })
@@ -676,32 +680,35 @@ export function register(on) {
           carryRuns(outcome)
         }
         const counts = !refused && !stopped && !denied && loaded
+        // What the call's end reads or saves, a bird the rain brings, Professor Oak's word, a bug,
+        // the Egg's step, a bite, goes on beside its result, begun here in its order, never
+        // holding the result up
         if (failed && counts) {
           flinch()
           const dry = !isRaining()
           const calm = !isDownpour()
           failedCall()
-          if (dry && isRaining()) tally($, 'rains')
-          if (dry && isRaining() && !isSnowing(S.nowMs)) await rainBegan($).catch((err) => logOnce($, err))
-          if (dry && isRaining()) await oakExplains($, 'rain').catch((err) => logOnce($, err))
-          if (calm && isDownpour()) await oakExplains($, 'downpour').catch((err) => logOnce($, err))
+          const began = dry && isRaining()
+          const pours = calm && isDownpour()
+          if (began) tally($, 'rains')
+          if (began || pours) steps($, () => began && !isSnowing(S.nowMs) && rainBegan($), () => began && oakExplains($, 'rain'), () => pours && oakExplains($, 'downpour'))
           questEvent($, 'failed')
           S.cleanSince = S.tick
           S.turnFailed = true
         }
         if (counts && !failed) noteFile(e)
-        if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
-        if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
+        if (counts && !S.choosing) bugAfter($, name, failed).catch((err) => logOnce($, err))
+        if (counts && !failed && !S.choosing) eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
         // Tests passing in the rain clear it with a rainbow
         const wet = isRaining()
         if (counts) cheerWork($, name, e.command, result, failed)
         if (counts && TEST_RUN.test(String(e.command ?? ''))) S.turnTests += 1
-        if (wet && !isRaining()) await oakExplains($, 'rainbow').catch((err) => logOnce($, err))
+        if (wet && !isRaining()) oakExplains($, 'rainbow').catch((err) => logOnce($, err))
         if (counts) comfortOrCheer(failed)
         // The calls all over, a line out long enough may hook something
         if (S.runningTools.size === 0) {
-          if (counts && !S.choosing) await reelIn($).catch((err) => logOnce($, err))
+          if (counts && !S.choosing) reelIn($).catch((err) => logOnce($, err))
           else S.fishFrom = null
         }
         S.verdicts.delete(id)
@@ -715,7 +722,7 @@ export function register(on) {
   // your own files, a plugin, or an MCP server counts as a skill; Claude Code's built-in
   // commands, and /pokemon itself, don't. The disc shows for a moment.
   on('command.run', async ($, e, next) => {
-    if (e.command !== 'pokemon') await markSkillCommand($, e.command).catch((err) => logOnce($, err))
+    if (e.command !== 'pokemon') markSkillCommand($, e.command).catch((err) => logOnce($, err))
     return next(e)
   })
 

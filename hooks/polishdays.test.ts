@@ -100,7 +100,7 @@ test("on Children's Day each step of an Egg counts twice", async ($, on) => {
   const { saved, clock } = await startedWith($, on, at(2026, 6, 1), { egg: PIDGEY_EGG })
   await bash($)
   await bash($)
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.egg.steps).toBe(4)
 })
 

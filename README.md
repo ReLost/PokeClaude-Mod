@@ -129,64 +129,39 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### Professor Oak's Lab
 
-- 🧪 From Trainer Lv. 4, the 🧪, by default at the pane's foot beside the 📞, opens a Lab tab, and so does a button in the Pokédex: his lab as a room, Oak walking from his desk to the Poké Balls, the corkboard, and his other stations while the tab is open.
-- 🌙 Its window shows the hour and the weather; from midnight till 6:00, Oak naps at his desk.
-- 🚪 Now and then Daisy, Mom, or a mon of your team drops by with a word.
-- 🐟 The room grows with your research: an aquarium with your Water mons at 20 kinds researched, a terrarium with your Grass mons at 40, and at 75 a telescope for the moon and shooting stars.
-- 📋 An assignment a day: the research task of your Box nearest its next tier, done as you play, and a berry, a Potion, or now and then a Rare Candy from him for it.
-- 🎯 What to catch next, a short line each: the kinds at today's place still to catch, your mons a few levels from evolving, and the stones they wait for.
-- 🗺️ His research map, a pin for every 6 kinds researched, and his posters for your Pokédex.
-- 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study on his examination table, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
-- 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note; on the desktop, a kind's Pokédex entry tells when he last studied it, and what he wrote.
-- 🔍 The pointer resting on anything in the Lab's room tells about it: Oak and what he's doing, a visitor and what they say, a photo on the corkboard its mon, its day, his note and its research, a click opening its Pokédex entry; his desk, the Poké Balls, the bookshelf, the map and posters, the incubator, the examination table, the tanks and the telescope what they hold.
-- 🥚 From Lv. 8, his incubator in the room warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
-- 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
-- 📕 His latest rating of your Pokédex, and how far the next one is.
-- 🔬 The research desk: how many kinds are researched, and your rank's perks: the kinds nearest their ★ and the shiny of the day.
-- ❓ The shelf of his *Who's that Pokémon?* mons, ✓ for each you guessed, and his type quiz's answers beside it.
-- 📜 All his notes, newest first; 📜 Notes beside his buttons opens the Lab. `/pokemon lab` tells the tip, the rating, and the desk.
+- 🧪 From Trainer Lv. 4, the 🧪 opens Oak's Lab: his lab as a room, Oak busy at his stations, napping at his desk at night, and now and then a visitor.
+- 🐟 The room grows with your research: an aquarium, a terrarium, and a telescope for the night sky.
+- 📋 An assignment a day, done as you play, with a small reward from him.
+- 🎯 What to catch next, his research map, his tip of the day, and how your Pokédex rates.
+- 🔍 From Lv. 6 he borrows a spare mon now and then for a day of study, sending it back with a gift; the mons he studied go up on his corkboard.
+- 🥚 From Lv. 8 his incubator warms a second Egg for you, better as your research grows.
+- 👆 Rest the pointer on anything in the Lab for a closer look.
+- 📜 His notes, his quiz shelf, and the research desk; `/pokemon lab` tells the main things in words.
 - ☕ Cozy mode sets the Lab aside.
 
 ### Your room
 
-- 🏠 From the start, outside Cozy mode, the 🏠 at the pane's foot opens your room in Pallet Town, drawn as the Lab is: the window with the hour and the weather, a TV, the PC, your bed.
-- 🧢 Your trainer stands by the TV, by the PC while Claude works, and sleeps in bed from midnight till six; your mon on show is about the room by day and sleeps on the bed by night.
-- 👩 Now and then Mom comes up the stairs with a word.
-- 🏆 Your trophies: the badges in a case, the League's cup, the fossils caught, and a gem for each legend.
-- 🧸 Decorations come by themselves as you play: a plush for each family caught whole, posters for the League and Kanto's places, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup. The tab counts those you have and shows the three nearest.
-- 🎨 Sky blue walls and light planks of its own, unlike the Lab, among 5 colors and 5 floors to pick from; striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami come as you work a day where you see them on the journey.
-- 🛠️ Set up your room as you like it, among what you earned: the walls and the floor, the bedding, the rug, the console, the posters, the four plushes on the shelf, the bush, and the cup, each but the walls, the floor, and the bedding left to the room by itself till you pick.
-- 👆 Click what's in the room: the wardrobe changes your look, you open your Trainer Card, Mom takes a call, and the rest show their own section under the room: the badges, the Hall of Fame, the fossils, the legends, each decoration and what's next, your mon, the window's weather, the bed.
-- 👩 As something new comes to your room, Mom tells you under the scene, in her own row as Oak's news comes, with a 🏠 to see it.
-- 📺 Something new is on TV every day, its show on the screen; a click turns to another channel.
-- 🐾 Your mon walks about the room a minute at a time, to the rug, the TV, the bookcase, a bush in flower; a click on it pets it. Your party mons not out for a subagent rest on the bed.
-- 🍪 Once a day Mom brings up cookies, and your mon eats a little.
-- 📚 A Pokédex bookcase, a book for every 4 kinds caught in its type's color, and the berry bush grows as your garden does.
-- 🛏️ Bedding in a type's colors once half its kinds are caught, to pick in Set up your room.
-- 🚲 Your journey about the room: the Bicycle, your rod, the S.S. Ticket, the Safari Pass, the Secret Key, the Silph Scope, the Legend Radar, a Master Ball, the Oval Charm; your Egg in a nest under the desk; a Mystery box from a friend that Mom keeps for you, wrapped by the bed; a friend's partner visiting you comes up too.
-- 🌧️ Rain and snow fall in the window, and the low sun's rays cross the floor at dawn and dusk. A click on the window draws the curtains; on the door, a do not disturb sign keeps Mom and visitors away. 📷 saves a photo of the room.
-- 🎄 The calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, fireworks at New Year, and more; snow, blossoms, and leaves in the window by the season.
-- 🖥️ On your PC, Professor Oak's study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him. `/pokemon room` tells it all in words.
+- 🏠 The 🏠 opens your room in Pallet Town: the window with the hour and the weather, a TV, the PC, your bed, your trainer, and your mon about the room.
+- 👩 Mom comes up now and then with a word, cookies, or news of something new in your room.
+- 🏆 Your trophies: badges, the League's cup, fossils, and a gem for each legend.
+- 🧸 Decorations come by themselves as you play: plushes, posters, rugs, consoles, bedding, wallpaper, and more.
+- 🛠️ Set up your room picks the walls, the floor, and each decoration from what you earned.
+- 👆 Click what's in the room: the wardrobe, the TV's channels, your mon to pet it, the window's curtains, a do not disturb sign on the door.
+- 🎄 The calendar and the seasons come in, and your journey's key items lie about the room.
+- 🖥️ Your PC holds Oak's study of your week; `/pokemon room` tells it in words.
+- ☕ Cozy mode sets your room aside.
 
 ### The phone
 
-- 📞 From Trainer Lv. 3, call Professor Oak or Mom with the 📞, by default at the pane's foot, or with `/pokemon call oak` or `mom`. The 📞 stands framed in gold till you first press it.
-- 💡 Oak picks the most useful tip: a kind to catch here today, the kind nearest its ★, your next Trainer level, or the next gym. *Another topic* gives the next.
-- 👩 Mom talks about your day: the hours worked, your streak, a late night. She praises today's wins and asks after your mon.
-- 📦 On the first call of the day she sends a parcel: a berry, a Potion, now and then better.
-- 🕒 Oak and Mom are each free once every 6 hours. Their button says when to try again, like *in the evening*.
-- 🤹 Called too soon, Oak says when to call back, and Mom is busy, or Mr. Mime picks up for her.
-- 📳 Now and then Oak is out in the field and calls back. Mom rings on your birthday and deep in a night of work.
-- 📇 People you meet give you their numbers: those of the errands once theirs is done and rewarded, each gym leader after their badge, Blue once you beat him, and Nurse Joy the next time a mon of yours goes to a Pokémon Center.
-- 🎲 Up to 4 of them can be reached each day, picked by the day. Each takes one call, then is gone till tomorrow.
+- 📞 From Trainer Lv. 3, the 📞 or `/pokemon call oak` or `mom` calls Professor Oak or Mom, each once every 6 hours.
+- 💡 Oak picks the most useful tip for now; *Another topic* gives the next.
+- 👩 Mom talks about your day and your mon, and her first call of the day sends a parcel.
+- 🍓 Once a day you can send Mom a berry.
+- 📇 People you meet give you their numbers: errand-givers, gym leaders, Blue, Nurse Joy. Up to 4 can be reached a day, one call each.
+- 📳 Now and then Oak calls back, and Mom rings on your birthday and deep in a night of work.
+- 🚀 Expect a few surprises on the line.
+- 🎀 Phone ribbons for 10, 50, and 100 calls.
 - ☕ Cozy mode keeps only Mom and Oak on the phone.
-- 🚀 Now and then a wrong number reaches Team Rocket, and Blue picks up at the lab and shouts for Grandpa, and Oak can't recall Blue's name at first. Daisy fetches Oak on other calls and has a word for your mon.
-- 😴 Deep in the night Oak is asleep: there is a time and place for everything, but not now.
-- 🐾 Your mon now and then calls out a hello on Mom's line. She speaks of the season and of your rival beaten.
-- 💭 Mom remembers your late nights, names the mon you caught today, and asks about the rain and your Ranch. On the calendar's holidays she and Oak have a word for them.
-- 🍓 Once a day you can send Mom the berry you have most of. She thanks you on her next call.
-- 🎂 On your birthday everyone you call wishes you a happy one. Leaders now and then speak of your strongest mon.
-- 🎀 The Trainer Card has three phone ribbons, for 10, 50, and 100 calls.
 
 ### Gyms
 
@@ -209,32 +184,29 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### On to Johto
 
-- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto: a banner atop the Gyms tab, the ship rocking on the waves, opens the Johto tab, where you decide to set off or wait. A gold bar atop the pane points there till you go or close it, and Professor Oak tells you of it once.
-- 📖 The Johto tab tells what Johto brings in small frames: its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there, and what's left to do in Kanto. It opens by itself once you set off, and 📖 About Johto beside the Gyms tab's regions, or `/pokemon johto intro`, brings it back. In Cozy mode it opens as gen 2 comes, without the journey's frames.
-- 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
-- 🔤 Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught.
-- 🗿 Unown come as 26 letters, a long hunt: the four panels at the Ruins open them, each woken by the Pokémon carved on it, a riddle the Report and Professor Elm give clues to as you come closer, the Unown Report under Unown's entry in the Pokédex keeps each one caught, and a click puts it on your Unown. All 26 bring a Master Ball, 50 Trainer XP, and the Report framed on your room's wall; every Master Ball now holds Johto's legends too, not only Mewtwo and Mew.
-- 📞 Professor Elm's line speeds the hunt, once you're in Johto with a letter caught, while the panels awake hold another to catch: your phone rings on the main screen, Elm asking your help from the Ruins of Alph, a little differently each time, and saying how long it takes, and I'll help opens his tab at the Ruins of Alph: his weekly riddle, two minutes at most, a Pokémon's name in Unown to read there or with `/pokemon unown read <name>`, Elm thanking you in the tab; a call let ring rings again the next day; a strange radio signal once a week, a quarter of an hour to tune in under the scene or with `/pokemon radio`; and on the desktop, from Thursday, a panel's sliding puzzle, five minutes at most. The riddle and the puzzle are yours to take on, one at a time, or turn down with Not this week; a wrong reading has Elm say so in his tab, and three leave the Ruins silent till next week's riddle, and 🗿 Ruins shows (!) while something waits in his tab. Each brings a wild Unown of a letter still to catch. Cozy mode sets it aside.
-- 🏛️ The Ruins of Alph, Professor Elm's tab, open for good from your first Unown letter, out of Cozy mode: a scene with the hour and weather, the Research Center, the dig site, and your letters floating over the grass; four chambers carved with Kabuto, Omastar, Aerodactyl, and Ho-Oh, dark till their panel wakes; click a door to see its wall's word in Unown, your letters lit, and unfold the Unown Report under them, clicks and all, as in the Pokédex. A word read whole (ESCAPE, WATER, LIGHT, HO-OH) opens a niche once, however many sessions are open: an Old Amber, a Water Stone, a Sun Stone, and three Rare Candy with a carving of Ho-Oh for your room. The spiral panel wakes with Omastar.
-- 🕳️ All 26 letters open the inner chamber at the Ruins of Alph, the slab with Unown's eye in the grass sliding aside: its wall holds two empty niches over a sealed stone, for ! and ?, two more Unown, and the Unown Report grows to 28, seven a row. Professor Elm's radio signal brings the !, and a week later the ?, and now and then one turns up wild at the Ruins. With both in, the stone falls away from a relief of an old legend of Hoenn, a titan of the land, a titan of the sea and a great serpent of the sky above them, Professor Elm calls with a letter from Professor Birch of Hoenn, and a postcard from Hoenn hangs in your room. After that, now and then, after six silent weeks at most, a week's signal glitters and brings a shiny Unown; every shiny Unown caught is marked ✨ in the Report. In Cozy mode, which keeps the Ruins aside, ! and ? come only wild, once all 26 are in.
-- ⛏️ The dig site at the Ruins of Alph is dug by your work: about every three days of work something turns up, mostly an evolution stone or Rare Candy put in the Bag quietly, now and then a Helix or Dome Fossil or one of eight ancient ornaments for a glass case on your room's wall, rarely Old Amber, and very rarely a stone carved with a letter you're missing, calling its Unown. The pit goes down through four layers as finds come up, sand, clay, bedrock, and an ancient floor, all but the clay turning up some finds more often, its walls showing the layers dug through, a ladder from the bedrock on, and a lantern on the ancient floor, lit at night. 🧩 On the ancient floor each find uncovers a piece of a mosaic of 12, in an order of its own for every pit, shown on the pit's floor and, folded under the dig, big, gold once whole. Ground or Rock mons from your Box, out of your party, help, each kind with gifts of its own: the one digging shows in the scene, now and then vanishing underground, and stays off the Ranch meanwhile. A helper tires after a while and rests, the next rested one stepping in by itself, unless the dig's buttons in the Ruins tab, `/pokemon dig <mon>` or `manual`, pick one by hand, or `none` digs alone; `/pokemon dig auto` has them take turns again. The diggers' register, folded in its own frame under the Unown Report as the Report is, or `/pokemon dig list`, shows each kind's power, stamina, rest, and knack for some finds, turned up twice as often, and its rank, Novice to Digger and Archaeologist as its hours dug grow, each a little faster, sorted as you pick by any of them or by hours dug.
-- 📓 The researchers at the Ruins of Alph keep a notebook under the dig: each Monday an entry about the week, what the dig turned up, the Unown caught (shiny ones ✨), the words the letters spelled, and one of their theories about the Ruins, a year of entries kept, the older a page at a time. Now and then, about every two hours, the Unown letters floating over the Ruins line up into a word in the sky for ten minutes, in the mod's language, of letters you caught: the day's own on an event's day, COMMIT after a commit that works and TEST after tests that pass, sleepy ones after midnight, one in about 50 in shiny colors; and once ever, something more. Once a word is seen, the notebook's 📖 Unown dictionary lists every word seen, a to z, and how many, never how many there are. 🌙 On a night of the full moon a big moon rises over the Ruins and the letters go round it across the sky.
-- 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
-- 🥚 After 4 Johto badges Professor Elm calls with an Egg of one of his other two, and after 8 with the last, so all three can be yours.
-- 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa and the rest, Professor Elm calling to say so, and the Pokédex entry of a Kanto kind with a baby names it; your first baby hatched gets a Journal line and a call from Elm.
-- ⚔️ Silver, that red-haired boy, waits at five stops along Johto's way, his team growing from the one he took.
-- 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
-- 🎀 A day at every place of Johto brings its Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere.
-- 📕 The Pokédex shows Kanto, Johto, or both, and Gold and Silver's type chart starts as you set off.
-- 🏅 Eight more gyms, Falkner to Clair, with their badges kept apart from Kanto's, and the way to them as in Gold and Silver: Team Rocket at the Slowpoke Well and in Mahogany Town, the Burned Tower, the Kimono Girls' dance, a medicine for Ampharos, and HM Strength.
-- 📻 Team Rocket takes Goldenrod's Radio Tower, its four executives in a row, and the director gives you the Silver Wing; the eighth badge brings the Rainbow Wing.
-- 🌊 Lugia waits at Whirl Islands for the Silver Wing, and 🌈 Ho-Oh at the Bell Tower for the Rainbow Wing, the Legend Radar telling of both.
-- 🌩️ Raikou, Entei, and Suicune wake at the Burned Tower and roam Johto, somewhere new each day: the first meeting with each flees, and the Legend Radar follows them after.
-- 🏆 The Johto League, Will to Champion Lance, and once you're Johto's Champion, Mt. Silver on the route, where someone silent waits at the top.
-- 🍃 Once you're Johto's Champion, Kurt calls about the GS Ball, and at the shrine in Ilex Forest Celebi comes out of it: it takes you back to your first week, the scene in sepia, and joins you at Lv. 65 as you go back to today. Once a month after, it takes you to a day the time capsule kept a month before, but never on a day you'd miss wild mons for, for a few hours, till it circles you restless and 🍃 Back to today, or `/pokemon back`, brings you home. A sepia photo on your room's shelf remembers it.
-- 🕰️ The time capsule: once a month, on a day of work picked by chance, each session is asked for its topic in a short phrase, and the day after one small Haiku call makes the phrases one sentence for Celebi's memories, the phrases then let go. `/pokemon capsule`, or Settings, turns the asking off, the day kept without the sentence.
-- 🔀 The Gyms tab switches between Johto and Kanto, and the Trainer Card shows a row of Johto's badges, its journey bars counting Johto's badges and story too.
-- 🛋️ In Cozy mode, 60 days in, Professor Elm sends you a starter of your first partner's type, his other two following as Eggs 30 and 60 days later, each hatching as it comes; the Unown panel for X to Z wakes once every other letter is caught, as Ho-Oh never comes there; and 150 days in the GS Ball opens by itself, with no Kurt or shrine.
+- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto, and its tab tells what Johto brings before you set off.
+- 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile to pick from; the other two come as Eggs after 4 and 8 Johto badges.
+- 🗺️ Each day of work takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day or only by night.
+- 🏅 Eight more gyms, Falkner to Clair, and the way to them as in Gold and Silver, Team Rocket included.
+- ⚔️ Silver, the red-haired boy who ran off with a starter, waits at five stops along the way.
+- 🌊 Lugia, Ho-Oh, and three roaming legends wait somewhere in Johto, and the Legend Radar helps find them.
+- 🏆 The Johto League, and past it, Mt. Silver.
+- 🍃 As Johto's Champion, a call about the GS Ball leads to Celebi, who takes you back in time.
+- 🕰️ Once a month, each session is asked for its topic in a short phrase for Celebi's memories; `/pokemon capsule` turns it off.
+- 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa, and the rest.
+- 🔀 The map, the Gyms tab, and the Pokédex switch between Johto and Kanto, the other region a day trip away.
+- 🎀 A day at every place of Johto brings its Tour Ribbon.
+- 🛋️ In Cozy mode Johto comes with time instead: Elm's starters from 60 days in, the GS Ball at 150.
+
+### The Ruins of Alph
+
+- 🔤 Unown comes as 26 letters, a long hunt. The Unown Report in the Pokédex keeps each one, and all 26 bring a Master Ball.
+- 📞 Professor Elm calls from the Ruins for your help: a weekly riddle, a strange radio signal, a sliding puzzle, each bringing a letter still to catch.
+- 🏛️ The Ruins tab opens with your first letter: the Research Center, four chambers with words in Unown to read, and your letters floating over the grass.
+- 🕳️ All 26 letters open something more, and ! and ? are still to find.
+- ⛏️ Your work digs the dig site: stones, Rare Candy, fossils, ornaments for your room, and an ancient mosaic deep down. Ground and Rock mons from your Box help.
+- 📓 The researchers write up each week in a notebook, and now and then the letters spell a word in the sky.
+- 🛋️ Cozy mode sets the Ruins tab, Elm's calls, and the dig aside; the letters still come.
 
 ### People along the way
 
@@ -458,7 +430,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what the updates since your last version added, each update with a framed headline under its version, a few words on what it brought, gray, blue for something big, or gold for 0.96.0's Johto, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest, as many as the tab has room for, /pokemon news all every one.
+- 📰 The What's new tab shows what the updates since your last version added, each update with a framed headline under its version, a few words on what it brought, gray, blue for something big, or gold for 0.96.0's Johto, and one that brought several things a headline over each of them, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest, as many as the tab has room for, /pokemon news all every one.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements

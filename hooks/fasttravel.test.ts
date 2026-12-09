@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { BAND, run, startedWith, toastsOf } from '../tests/helpers.ts'
+import { anotherSession, BAND, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { keyOpening, ROUTES, whenWords } from './routes.js'
 import { S } from './state.js'
 import { dayKey } from './dates.js'
@@ -71,7 +71,7 @@ test('of the key items only the Silph Scope and the Safari Pass call you back, a
 test("a beat missed at the place last worked at is carried over, not a reason to fly back, and tomorrow's place is a day away", { timeoutMs: 60000 }, async ($, on) => {
   // Route 22 worked at yesterday, your rival never met there; today the journey moves on
   const yesterday = { index: at('Route 22'), day: dayKey(NOON - 24 * 3600 * 1000) }
-  const saved: Record<string, any> = { mon: 'pikachu', route: yesterday, tour: [at('Route 1'), at('Route 22')], errands: {}, stats: { pikachu: { xp: 8000, caught: true } } }
+  const saved: Record<string, any> = { mon: 'pikachu', route: yesterday, tour: [at('Route 1'), at('Route 22')], errands: {}, stats: { pikachu: { xp: 8000, caught: true } }, sessions: anotherSession(NOON) }
   const { clock } = await startedWith($, on, saved, NOON)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   await clock.advance(SYNC_MS)

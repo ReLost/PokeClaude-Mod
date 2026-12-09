@@ -19,6 +19,16 @@ export const palsOf = (saved) =>
   saved && typeof saved === 'object' && !Array.isArray(saved)
     ? Object.fromEntries(Object.entries(saved).filter(([key, n]) => key.split('+').length === 2 && Number.isFinite(n) && n > 0).map(([key, n]) => [key, Math.floor(n)]))
     : {}
+// The pairs still on their way to friends kept to PALS_KEPT, past it those with the fewest moments
+// let go, the oldest of them first; friends are kept for good
+export const PALS_KEPT = 1000
+export function keptPals(pals) {
+  const going = Object.entries(pals).filter(([, n]) => n < PAL_MOMENTS)
+  if (going.length <= PALS_KEPT) return pals
+  const ranked = going.map(([key, n], i) => ({ key, n, i })).sort((a, b) => a.n - b.n || a.i - b.i)
+  const dropped = new Set(ranked.slice(0, going.length - PALS_KEPT).map((pal) => pal.key))
+  return Object.fromEntries(Object.entries(pals).filter(([key]) => !dropped.has(key)))
+}
 // A mon's friends on the Ranch, as saved, those still in the box alone; each pals' friends by
 // mon worked out once, as the Ranch asks often
 const friendMaps = new WeakMap()

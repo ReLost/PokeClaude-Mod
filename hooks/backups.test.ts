@@ -50,6 +50,11 @@ async function startedWith($, on, { files = {} as Record<string, string>, now = 
     files[at(e)] = e.text
     return { value: undefined }
   })
+  on('fs.remove', ($, e) => {
+    if (!(at(e) in files)) throw new Error('ENOENT: ' + at(e))
+    delete files[at(e)]
+    return { value: undefined }
+  })
   on('session.start', () => ({ cwd: '/' }))
   on('session.surfaces', () => ({ value: ['terminal'] }))
   on('command.register', () => ({ value: undefined }))
@@ -419,6 +424,17 @@ test('a backup before a version cut short, as a write broken off leaves it, is w
   const before = structuredClone(store)
   const { files } = await startedWith($, on, { files: { [DIR + '/before-0.78.0.json']: torn }, store, version: '0.78.0' })
   expect(read(files, 'before-0.78.0')).toEqual({ at: NOON, data: before })
+})
+
+test('of the backups kept before each version, the newest 10 by version stay, the others removed and the rest of the folder left be', async ($, on) => {
+  const versions = ['0.9.0', '0.10.0', '0.77.0', '0.78.0', '0.78.1', '0.79.0', '0.80.0', '0.81.0', '0.82.0', '0.83.0', '0.84.0', '0.99.4']
+  const files = Object.fromEntries([...versions.map((v, i) => [DIR + '/before-' + v + '.json', backupFile(NOON - (20 - i) * HOUR, { mon: 'dratini' })]), [DIR + '/daily-1.json', backupFile(NOON - 30 * 24 * HOUR, { mon: 'dratini' })]])
+  const store = { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.99.4' }
+  const { clock } = await startedWith($, on, { files, store, version: '1.0.0' })
+  await clock.advance(100)
+  const kept = Object.keys(files).filter((path) => path.includes('/before-')).map((path) => path.slice(path.lastIndexOf('/before-') + 8, -5))
+  expect(kept.sort()).toEqual(['0.78.1', '0.79.0', '0.80.0', '0.81.0', '0.82.0', '0.83.0', '0.84.0', '0.99.4', '1.0.0', '0.78.0'].sort())
+  expect(files[DIR + '/daily-1.json']).toBeDefined()
 })
 
 test('the same version again keeps no second backup of its own', async ($, on) => {

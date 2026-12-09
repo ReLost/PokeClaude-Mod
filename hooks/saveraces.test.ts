@@ -127,9 +127,12 @@ test("a day's fold its session left unfinished, closed partway, is taken over af
   expect([(data.get('year') as any).days, (data.get('year') as any).turns, (data.get('day') as any).unfolded, (data.get('day') as any).turns]).toEqual([51, 5120, undefined, 6])
 })
 
+// Another session open beside this one, whose settings this one reads every 30 seconds
+const BESIDE = ['here', 'elsewhere']
+
 test("a setting a command here is writing isn't read back over it by a sync meanwhile, and a stroll turned off elsewhere lets its spot go", async () => {
   const { $, data } = slowStore({ wander: false, mode: 'free' })
-  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), wander: true, wanderTarget: 12, commandsRunning: 1, restoredSeen: null, choosing: false })
+  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), wander: true, wanderTarget: 12, commandsRunning: 1, restoredSeen: null, choosing: false, sessionsOpen: BESIDE })
   await syncSessions($)
   expect(S.wander).toBe(true)
   S.commandsRunning = 0
@@ -137,7 +140,7 @@ test("a setting a command here is writing isn't read back over it by a sync mean
   expect(S.wander).toBe(false)
   expect(S.wanderTarget).toBeNull()
   data.set('wander', true)
-  S.wander = true
+  Object.assign(S, { wander: true, sessionsOpen: [] })
 })
 
 test("a settings read a command began during is let go, a birthday pick under way is kept, and auto evolve turned on elsewhere takes up an evolution due", async () => {
@@ -149,7 +152,7 @@ test("a settings read a command began during is let go, a birthday pick under wa
     if (key === 'size') S.settingWrites += 1
     return value
   }
-  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), size: 'small', commandsRunning: 0, pressesRunning: 0, restoredSeen: null, choosing: false })
+  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), size: 'small', commandsRunning: 0, pressesRunning: 0, restoredSeen: null, choosing: false, sessionsOpen: BESIDE })
   await syncSessions($)
   expect(S.size).toBe('small')
   ;($.store as any).get = get
@@ -171,4 +174,5 @@ test("a settings read a command began during is let go, a birthday pick under wa
   data.set('autoEvolve', false)
   await syncSessions($)
   expect(S.autoEvolve).toBe(false)
+  S.sessionsOpen = []
 })

@@ -780,12 +780,14 @@ export async function debugTap($, on) {
 async function debugCommand($) {
   if ((await $.store.get(DEBUG_KEY)) === true) {
     await $.store.delete(DEBUG_KEY)
+    // The samples go with it, as they would ride in every write of the save from here on
+    await $.store.delete(PROBE_KEY)
     setProbe(false)
     // A place or the guide tried in debug ends with it
     S.placeTried = null
     S.guideTried = null
     $.ui.invalidate('ui.render')
-    return { text: 'Debug is off. The probe stopped, its samples kept in the store under probe.' }
+    return { text: 'Debug is off. The probe stopped, its samples cleared from the save.' }
   }
   await $.store.set(DEBUG_KEY, true)
   // Each debug run probes afresh

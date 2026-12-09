@@ -309,9 +309,13 @@ export const panesChanged = () => {
 
 // What only some tabs show changed, as a journal entry or a mon's records: those tabs draw
 // again, through their draw counts in $.state, and the pane and the band with them, not every
-// tab as an invalidate would. Each tab keeps its tree under its own count too.
+// tab as an invalidate would. Each tab keeps its tree under its own count too. A tab behind the
+// one shown, as the last refresh saw it, is left as it is, to draw once brought to the front.
 export function tabsChanged(ids) {
-  for (const id of ids) tabChangedAlone(id)
+  for (const id of ids) {
+    if (behindSeen.has(id)) changedBehind.add(id)
+    else tabChangedAlone(id)
+  }
   S.tabsDirty.add('main')
 }
 // A room tab's frame asked for and not drawn yet, as the desktop leaves a tab out of sight undrawn,
@@ -398,7 +402,12 @@ const TAB_KEYS = {
   [RANCH_BAND_ID]: [],
 }
 // The keys the tabs open show, none for a tab that shows none, as the pane on show or What's new
-const openTabKeys = () => [...new Set([...S.openTabs].flatMap((id) => TAB_KEYS[id] ?? []))]
+const openTabKeys = (behind) => [...new Set([...S.openTabs].filter((id) => !behind.has(id)).flatMap((id) => TAB_KEYS[id] ?? []))]
+// The tabs behind the one shown, as the desktop draws none of them, have their keys left unread;
+// one brought to the front is read at the next refresh, against what was seen before it went behind
+let behindSeen = new Set()
+// The tabs behind with something changed for them meanwhile
+const changedBehind = new Set()
 const MINUTE_TICKS = 60000 / TICK_MS
 // The hour of the day the tabs were last drawn in, as the clock reads it here
 const hourOf = (ms) => new Date(ms).toDateString() + ' ' + new Date(ms).getHours()
@@ -422,12 +431,30 @@ export async function setDrawn($, key, value) {
   wroteDrawn(key, value)
 }
 let sharedSeen = null
+// Between refreshes, while a tab behind has something changed for it, which tabs are behind is
+// asked every FRONTED_TICKS, so one brought to the front draws it soon; nothing asked otherwise
+export const FRONTED_TICKS = 3000 / TICK_MS
+export async function drawFronted($) {
+  if (changedBehind.size === 0) return
+  const panes = await $.ui.panes().catch(() => null)
+  if (!panes) return
+  const behind = new Set(panes.filter((pane) => pane.isShown === false).map((pane) => pane.id))
+  for (const id of changedBehind) {
+    if (behind.has(id)) continue
+    changedBehind.delete(id)
+    tabChangedAlone(id)
+  }
+}
 export async function refreshTabs($) {
   // The tabs open now, as the engine keeps them, should the desktop have gone and come back
-  const open = (await $.ui.panes().catch(() => null))?.map((pane) => pane.id)
+  const panes = await $.ui.panes().catch(() => null)
+  const open = panes?.map((pane) => pane.id)
   if (open && JSON.stringify(open.toSorted()) !== JSON.stringify([...S.openTabs].sort())) S.openTabs = new Set(open)
+  const behind = new Set((panes ?? []).filter((pane) => pane.isShown === false).map((pane) => pane.id))
+  const fronted = new Set([...behindSeen].filter((id) => S.openTabs.has(id) && !behind.has(id)))
+  behindSeen = behind
   const [placesBefore, orderBefore] = [S.buttonPlaces, S.buttonOrder]
-  const keys = [...new Set([...openTabKeys(), BAG_KEY, BUDDY_BONDS_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY])]
+  const keys = [...new Set([...openTabKeys(behind), BAG_KEY, BUDDY_BONDS_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY])]
   const values = await Promise.all(keys.map((key) => $.store.get(key)))
   const valueOf = new Map(keys.map((key, i) => [key, JSON.stringify(values[i])]))
   // A setting, the tabs open, or the hour's turn draws every tab again; else the tabs whose
@@ -444,10 +471,13 @@ export async function refreshTabs($) {
   const shared = settingsText() + [...S.openTabs].sort().join() + JSON.stringify(S.buttonPlaces) + S.buttonOrder
   const changed = []
   for (const id of S.openTabs) {
-    if (!TAB_KEYS[id]) continue
+    if (!TAB_KEYS[id] || behind.has(id)) continue
     const seen = TAB_KEYS[id].map((key) => valueOf.get(key))
     const before = tabsSeen.get(id)
-    if (before && seen.some((value, i) => value !== before[i] && value !== wroteHere.get(TAB_KEYS[id][i]))) changed.push(id)
+    // One brought to the front with nothing seen of it before draws again, as it may hold a tree drawn before it went behind
+    if (before ? seen.some((value, i) => value !== before[i] && value !== wroteHere.get(TAB_KEYS[id][i])) : fronted.has(id)) changed.push(id)
+    else if (changedBehind.has(id)) changed.push(id)
+    changedBehind.delete(id)
     tabsSeen.set(id, seen)
   }
   wroteHere.clear()
@@ -457,7 +487,8 @@ export async function refreshTabs($) {
   if (S.openTabs.has(PARTY_PANE_ID) && !changed.includes(PARTY_PANE_ID) && hpSeen !== null && hp !== hpSeen) changed.push(PARTY_PANE_ID)
   hpSeen = hp
   const minute = Math.floor(S.tick / MINUTE_TICKS)
-  if (minute !== minuteSeen) await refreshByMinute($, changed)
+  // A tab brought to the front looks at once at what its minute's check reads too
+  if (minute !== minuteSeen || fronted.size > 0) await refreshByMinute($, changed, behind)
   minuteSeen = minute
   // The bonds as any session grew them, for the games picked and the Party tab
   const bonds = values[keys.indexOf(BUDDY_BONDS_KEY)]
@@ -475,17 +506,18 @@ export async function refreshTabs($) {
 }
 // Once a minute, the tabs open that show what work writes all the time, drawn again as it changed,
 // and Settings as the save's health it tells, how long ago the newest backup was among it, changed
-async function refreshByMinute($, changed) {
+async function refreshByMinute($, changed, behind) {
   for (const [id, keys] of Object.entries(MINUTE_KEYS)) {
     if (!S.openTabs.has(id)) {
       minuteKeysSeen.delete(id)
       continue
     }
+    if (behind.has(id)) continue
     const seen = JSON.stringify(await Promise.all(keys.map((key) => $.store.get(key))))
     if (minuteKeysSeen.has(id) && seen !== minuteKeysSeen.get(id) && !changed.includes(id)) changed.push(id)
     minuteKeysSeen.set(id, seen)
   }
-  if (!S.openTabs.has(SETTINGS_PANE_ID)) return
+  if (!S.openTabs.has(SETTINGS_PANE_ID) || behind.has(SETTINGS_PANE_ID)) return
   const health = await saveHealth($)
   if (JSON.stringify(health) !== JSON.stringify(S.saveHealth?.health)) changed.push(SETTINGS_PANE_ID)
   S.saveHealth = { at: await $.clock.now(), health }
