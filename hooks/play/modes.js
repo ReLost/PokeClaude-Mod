@@ -11,7 +11,8 @@ import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
 import { isFull, isWhole } from '../unown.js'
 import { departed } from '../johto.js'
-import { oakExplains } from './lore.js'
+import { isCaught } from '../dex.js'
+import { oakExplains, PORYGON_LORE } from './lore.js'
 import { endFight } from './story.js'
 import { handOverHeld } from './gifting.js'
 import { logOnce } from './errors.js'
@@ -19,7 +20,7 @@ import { dropBattle } from './battlesave.js'
 import { trainerOf } from './gyms.js'
 import { t } from '../i18n.js'
 import { tellChamber } from './unown.js'
-import { DIFFICULTY_KEY, EGGS_WAITING_KEY, EGG_KEY, FOES_FIGHT_KEY, MODE_KEY, NEEDS_KEY, PRESENTS_KEY, QUESTING_KEY } from '../storekeys.js'
+import { DEX_KEY, DIFFICULTY_KEY, EGGS_WAITING_KEY, EGG_KEY, FOES_FIGHT_KEY, MODE_KEY, NEEDS_KEY, PRESENTS_KEY, QUESTING_KEY } from '../storekeys.js'
 
 // Why the mode can't change just now, or null: an evolution, an Egg hatching, or a present
 // opening, which a mode's switch of the mon on show, or Cozy, would leave half done
@@ -62,6 +63,8 @@ export async function applyMode($) {
   // Elm's word of babies in Eggs for a trainer who set off for Johto before he gave it, as the save
   // loads or Cozy mode ends
   if (!S.cozy && departed()) oakExplains($, 'johto-babies').catch((err) => logOnce($, err))
+  // Porygon's word for a save that caught one before it was told
+  if (isCaught((await $.store.get(DEX_KEY))?.porygon)) oakExplains($, PORYGON_LORE).catch((err) => logOnce($, err))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
   if (S.cozy && S.wild?.trainer) {

@@ -77,6 +77,14 @@ export const RUMOURS = [
     oak: 'Fans noticed both are pink, Mew can learn Transform, and Ditto live in Cerulean Cave, where Mewtwo hides. Game Freak has never said a word about it, so it stays a theory.',
   },
   {
+    key: 'porygon', mon: 'porygon', verdict: 'true', checks: ({ dex }) => isCaught(dex?.porygon),
+    title: 'The episode no one saw again',
+    tells: "They say there's a Pokémon episode no TV will ever show again, and Porygon was in it! Do you know anything?",
+    hint: 'Catch a Porygon. One comes when Claude first uses a new tool or skill.',
+    stamped: "Porygon told me everything! Well, it beeped. TRUE: that episode was never shown again.",
+    oak: 'True. In December 1997 an anime episode starring Porygon had a scene of fast flashing lights, and hundreds of viewers in Japan felt unwell. It was never shown again, the series paused for four months, and Porygon has hardly been in the anime since. TV shows have avoided such flashes ever since.',
+  },
+  {
     key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, checks: ({ dex }) => isCaught(dex?.marill),
     title: "Pikachu's blue cousin",
     tells: 'A blue Pikachu, called Pikablu! I\'ve seen a blurry photo. Will you find it for me?',

@@ -7,7 +7,7 @@
 // the doorway, and her snack on the desk. The decorations are the ones you earned, as roomdecor.js
 // tells; play/roompane.js puts the scene together; this draws it.
 
-import { stamp } from './art.js'
+import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
 import { sleepingFrame } from './sprites.js'
@@ -64,10 +64,24 @@ const spineStamps = (books) =>
   })
 // The bedding: red as it comes, or a type's colors, its pattern a shade darker
 const beddingInks = (bedding) => (TYPE_COLORS[bedding] ? { ...INKS, Q: TYPE_COLORS[bedding], q: shade(TYPE_COLORS[bedding]) } : INKS)
-// The day's show on the TV's screen: its mon, small, in the middle of a lit screen
+// The day's show on the TV's screen: its mon, small, in the middle of a lit screen; or, once a
+// Porygon is caught, the card of the episode that will not air: Porygon asleep on a still dark blue
+// screen, its Zs over it, nothing on it moving or flashing
 const SCREEN_AT = [44, 27]
 const SCREEN = [16, 11]
+export const PORYGON_CARD = 'porygon-card'
+const CARD_INKS = { n: 0x24346e, z: 0xb8c4e8 }
+function cardStamps() {
+  const mon = shrunk('porygon', 'default', 8)
+  return [
+    stamp(SCREEN_AT[0] + 2, SCREEN_AT[1] + SCREEN[1] - mon.rows.length + lift(mon.rows), mon.rows, mon.colors),
+    stamp(SCREEN_AT[0] + SCREEN[0] - 5, SCREEN_AT[1] + 1, BIG_Z, CARD_INKS),
+    stamp(SCREEN_AT[0] + SCREEN[0] - 7, SCREEN_AT[1] + 6, SMALL_Z, CARD_INKS),
+    stamp(...SCREEN_AT, block(SCREEN[0], SCREEN[1], 'n'), CARD_INKS),
+  ]
+}
 const tvStamps = (tv) => {
+  if (tv === PORYGON_CARD) return cardStamps()
   if (!tv || !SPRITES[tv]) return []
   const mon = shrunk(tv, 'default', 10)
   return [stamp(SCREEN_AT[0] + Math.floor((SCREEN[0] - mon.rows[0].length) / 2), SCREEN_AT[1] + SCREEN[1] - mon.rows.length + lift(mon.rows), mon.rows, mon.colors)]
@@ -329,11 +343,11 @@ function backStamps(scene) {
     ...(decor.plant && scene.bush ? bushStamps(scene.bush) : []),
     ...spineStamps(scene.books ?? []),
     stamp(...DEX_CASE_AT, DEX_CASE, INKS),
-    ...(sky !== 'night' ? tvStamps(scene.tv) : []),
+    ...(scene.asleep ? [] : tvStamps(scene.tv)),
     stamp(58, 72, rugRows(decor.rug), INKS),
     ...(decor.console ? [stamp(48, 51, CONSOLES[decor.console], INKS)] : []),
     stamp(90, 46, DESK, INKS),
-    stamp(42, 26, TV(sky !== 'night'), INKS),
+    stamp(42, 26, TV(!scene.asleep), INKS),
     stamp(40, 40, CABINET, INKS),
     ...decor.plushes.slice(0, PLUSH_AT.length).flatMap((name, i) => (SPRITES[name] ? [plushStamp(name, PLUSH_AT[i])] : [])),
     ...(decor.cup ? [stamp(118, SHELF_AT[1] - CUP.length, CUP, INKS)] : []),
@@ -468,7 +482,7 @@ const LOOKS_EVERY = 24
 const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
+  const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
   const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
 }

@@ -205,6 +205,8 @@ export const PARTY_PICKS_KEY = 'partyPicks'
 export const PETS_KEY = 'pets'
 export const PHONE_TOLD_KEY = 'phoneTold'
 export const PORYGON_DAY_KEY = 'porygonDay'
+// The day the room's TV showed Porygon's card, and the night its caption, once a Porygon is caught
+export const PORYGON_TV_KEY = 'porygonTv'
 export const PRESENTS_KEY = 'presents'
 export const PROBE_KEY = 'probe'
 export const QUESTING_KEY = 'questing'

@@ -350,8 +350,9 @@ test("the picture: the Pokédex's books, the garden's bush, the day's show, the 
   expect(new Set([0, 1, 2, 3, 4].map((stage) => back({ bush: { stage, berry: null } }))).size).toBe(5)
   expect(back({ bush: { stage: 4, berry: 0x4a63d8 } })).not.toBe(back({ bush: { stage: 4, berry: null } }))
   expect(back({ tv: 'snorlax' })).not.toBe(back({ tv: 'magikarp' }))
-  // At night the TV is off, whatever the show
-  expect(roomPicture({ ...SCENE, decor, sky: 'night', tv: 'snorlax' }).back).toBe(roomPicture({ ...SCENE, decor, sky: 'night', tv: 'magikarp' }).back)
+  // In the evening the TV is on; while you sleep it is off, whatever the show
+  expect(roomPicture({ ...SCENE, decor, sky: 'night', tv: 'snorlax' }).back).not.toBe(roomPicture({ ...SCENE, decor, sky: 'night', tv: 'magikarp' }).back)
+  expect(roomPicture({ ...SCENE, decor, sky: 'night', asleep: true, tv: 'snorlax' }).back).toBe(roomPicture({ ...SCENE, decor, sky: 'night', asleep: true, tv: 'magikarp' }).back)
   expect(front({ decor: { ...decor, bedding: 'Fire' } })).not.toBe(front({ decor: { ...decor, bedding: 'red' } }))
   for (const event of [...Object.keys(EVENT_PROPS), 'New Year', "Programmers' Day"]) expect(back({ event })).not.toBe(plain)
   // April Fools' hangs the posters upside down

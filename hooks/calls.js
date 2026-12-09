@@ -74,7 +74,7 @@ export function callsOf(saved) {
   // Of the day's contacts only those this version knows, as a newer one may name others
   const words = (v) => (Array.isArray(v) ? v.filter((w) => typeof w === 'string' && isContact(w)) : [])
   const today = s.today && typeof s.today === 'object' && typeof s.today.day === 'string' ? { day: s.today.day, pool: words(s.today.pool), called: words(s.today.called) } : null
-  return { oak: at(s.oak), mom: at(s.mom), parcel: word(s.parcel), back: at(s.back), night: word(s.night), birthday: at(s.birthday), today, momLate: word(s.momLate), sent, count: count(s.count), dialed: count(s.dialed), joy: s.joy === true }
+  return { oak: at(s.oak), mom: at(s.mom), parcel: word(s.parcel), back: at(s.back), night: word(s.night), birthday: at(s.birthday), today, momLate: word(s.momLate), sent, count: count(s.count), dialed: count(s.dialed), joy: s.joy === true, joyPorygon: s.joyPorygon === true }
 }
 
 // How long until a contact is free again, 0 once they are

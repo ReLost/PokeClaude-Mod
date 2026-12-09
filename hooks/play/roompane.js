@@ -35,7 +35,7 @@ import { claimedAsRead } from './saving.js'
 import { oakTells } from './guide.js'
 import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
-import { roomPicture, roomSpots } from '../room-art.js'
+import { PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
 import { wordsOf } from '../ruins.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
@@ -54,7 +54,7 @@ import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
 import { isWhole } from '../unown.js'
-import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -92,6 +92,26 @@ const TV_SHOWS = [
 ]
 // The show on now: the day's, or another the TV's clicks turned to in this session
 const showNow = (day) => TV_SHOWS[(hashBy(day, SEED) + S.roomChannel) % TV_SHOWS.length]
+// Once a Porygon is caught, the TV's card of the episode that will not air, the first day it is
+// on after, till a click turns to another channel; and the first evening after, its caption, as
+// Japan's cartoons have said before each show ever since. The TV is on but while you sleep.
+const TV_OFF = 'The TV is off: the whole house is asleep till morning.'
+const PORYGON_CARD_WORDS = 'This episode will not air. Porygon is fast asleep instead.'
+const PORYGON_CAPTION = 'Watching TV at night? Keep the lights on, and sit far from the screen.'
+const cardShown = (data) => Boolean(data.episode?.card) && S.roomChannel === 0
+const dayOf = (v) => (typeof v === 'string' ? v : null)
+const episodeOf = (saved) => ({ card: dayOf(saved?.card), caption: dayOf(saved?.caption) })
+// Porygon's card and caption given their days, as Mom's news looks in on the room, so they show
+// whether or not the room is open then, and never twice
+async function tuneEpisode($, dex) {
+  if (!isCaught(dex.porygon)) return
+  const saved = episodeOf(await $.store.get(PORYGON_TV_KEY))
+  const day = dayKey(S.nowMs)
+  const on = !asleepNow()
+  const card = saved.card ?? (on ? day : null)
+  const caption = saved.caption ?? (on && skyOf(S.nowMs) === 'night' ? day : null)
+  if (card !== saved.card || caption !== saved.caption) await $.store.set(PORYGON_TV_KEY, { card, caption })
+}
 
 // Each frame while the tab is open on the desktop: Mom up or down the stairs, and the room drawn
 // again, its picture's alone, once what it shows has changed; random() decides Mom's comings
@@ -181,7 +201,7 @@ const eventWords = () => {
   const event = activeEvent(S.nowMs)
   return event ? event.icon + ' ' + t(event.name) : ''
 }
-const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon), event: eventWords() })
+const thingTitle = (thing) => t(thing === 'tv' && asleepNow() ? '📺 TV' : THINGS[thing].title, { name: nameOf(S.mon), event: eventWords() })
 const pressOpen = (thing) => THINGS[thing].press && (!THINGS[thing].opens || isOpen(THINGS[thing].opens))
 // The things of the room as spots for a click, shares of the picture, a thing's second box and on
 // pressed as 'room-thing:<thing>#<n>', so the pointer's card stands over the box it is on
@@ -222,7 +242,7 @@ export function roomScene(data) {
   return {
     books: data.books,
     bush: data.bush,
-    tv: showNow(dayKey(S.nowMs))[1] ?? S.mon,
+    tv: cardShown(data) ? PORYGON_CARD : (showNow(dayKey(S.nowMs))[1] ?? S.mon),
     event: activeEvent(S.nowMs)?.name ?? null,
     season: SEASONS[new Date(S.nowMs).getMonth()],
     snack: Boolean(S.roomSnack),
@@ -267,6 +287,7 @@ export async function roomData($) {
   const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get(WORK_DAYS_KEY), tally.day, tally) : await $.store.get(WORK_DAYS_KEY)
   const days = workDaysKept(unfolded, day, tallyFor(tally, now))
   const ornaments = ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY))
+  const episode = episodeOf(await $.store.get(PORYGON_TV_KEY))
   return {
     decor,
     setup,
@@ -279,6 +300,7 @@ export async function roomData($) {
     ornaments,
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
+    episode: { card: episode.card === day, caption: episode.caption === day && skyOf(now) === 'night' },
     dex,
     books: dexBooks(dex),
     caught: DEX.filter((key) => isCaught(dex[key])).length,
@@ -306,9 +328,11 @@ function bushOf(saved) {
 // which sets the room aside, leaves it till Cozy ends. Of two sessions at once, one tells it.
 export async function tellRoomNews($) {
   if (S.cozy) return
+  const dex = await dexSaved($)
+  await tuneEpisode($, dex)
   const saved = await $.store.get(ROOM_TOLD_KEY)
   const told = Array.isArray(saved) ? saved : null
-  const earned = roomDecorOf(await dexSaved($)).filter(isEarned).map((one) => one.key)
+  const earned = roomDecorOf(dex).filter(isEarned).map((one) => one.key)
   if (told && earned.every((key) => told.includes(key))) return
   if (!(await claimedAsRead($, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, saved))) return
   await $.store.set(ROOM_TOLD_KEY, [...new Set([...(told ?? []), ...earned])])
@@ -331,7 +355,7 @@ export async function pressRoom($, key) {
     // Your mon petted at each click, its section staying; the TV on another channel at each but
     // the first, which shows what's on
     if (thing === 'mon') await pressButton($, 'pet-' + S.mon)
-    if (thing === 'tv' && S.roomDetail === 'tv') S.roomChannel += 1
+    if (thing === 'tv' && S.roomDetail === 'tv' && !asleepNow()) S.roomChannel += 1
     // The curtains drawn or opened, the sign hung or taken down, at each click, saved for every session
     if (thing === 'window') await setDrawn($, ROOM_CURTAINS_KEY, (await $.store.get(ROOM_CURTAINS_KEY)) !== true)
     if (thing === 'door') await setDrawn($, ROOM_QUIET_KEY, (await $.store.get(ROOM_QUIET_KEY)) !== true)
@@ -397,7 +421,7 @@ const barOf = (one) => '█'.repeat(Math.round((one.have / one.need) * BAR)) + '
 const nextLine = (one) => barOf(one) + ' ' + one.words + ' · ' + one.how + (one.need > 1 ? ' (' + one.have + '/' + one.need + ')' : '')
 const earnedLine = (data) => data.decor.filter(isEarned).map((one) => one.words).join(', ')
 const titleOf = (data) => t('🧸 Decorations · {n} of {total}', { n: data.decor.filter(isEarned).length, total: data.decor.length })
-const tvLine = (data) => t(data.tv, { name: displayName(S.mon) })
+const tvLine = (data) => asleepNow() ? t(TV_OFF) : [t(cardShown(data) ? PORYGON_CARD_WORDS : data.tv, { name: displayName(S.mon) }), ...(data.episode?.caption ? [t(PORYGON_CAPTION)] : [])].join(' ')
 
 // The room set up as you like it: a part a row, its name and its choices, of what you have alone,
 // Automatically first but for the walls and the floor, folded away till opened
@@ -477,7 +501,7 @@ export function detailLines(data, thing) {
     const needs = S.needsOn ? [t('Food') + ' ' + iconsFor('food'), t('Happiness') + ' ' + iconsFor('happiness')] : []
     return [nameOf(S.mon) + ' ' + levelLine() + (condition ? ' · ' + condition : ''), ...needs]
   }
-  if (thing === 'tv') return [tvLine(data), t('A click on the TV turns to another channel.')]
+  if (thing === 'tv') return asleepNow() ? [tvLine(data)] : [tvLine(data), t('A click on the TV turns to another channel.')]
   if (thing === 'dexshelf') {
     const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
     return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), next > DEX.length ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]

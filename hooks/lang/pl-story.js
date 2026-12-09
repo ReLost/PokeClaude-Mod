@@ -332,6 +332,14 @@ export const PL_STORY = {
   '↩ {name} back as a buddy': (v) => '↩ ' + v.name + ' znów jako buddy',
   '↩ {names} back as buddies': (v) => '↩ ' + v.names + ' znów jako buddy',
   'The battle is over: {commands} brings back your team as it began.': 'Walka skończona: {commands} przywraca drużynę sprzed walki.',
+  'The episode no one saw again': 'Odcinek, którego nikt już nie zobaczył',
+  "They say there's a Pokémon episode no TV will ever show again, and Porygon was in it! Do you know anything?":
+    'Podobno jest odcinek Pokémonów, którego żadna telewizja już nie pokaże, i grał w nim Porygon! Wiesz coś o tym?',
+  'Catch a Porygon. One comes when Claude first uses a new tool or skill.': 'Złap Porygona. Pojawia się, gdy Claude pierwszy raz użyje nowego narzędzia albo skilla.',
+  'Porygon told me everything! Well, it beeped. TRUE: that episode was never shown again.':
+    'Porygon wszystko mi opowiedział! No, zapiszczał. PRAWDA: tego odcinka już nigdy nie pokazano.',
+  'True. In December 1997 an anime episode starring Porygon had a scene of fast flashing lights, and hundreds of viewers in Japan felt unwell. It was never shown again, the series paused for four months, and Porygon has hardly been in the anime since. TV shows have avoided such flashes ever since.':
+    'Prawda. W grudniu 1997 roku w odcinku anime z Porygonem była scena z szybko migającymi światłami i setki widzów w Japonii źle się poczuły. Odcinka już nigdy nie pokazano, serial zrobił czteromiesięczną przerwę, a Porygon od tamtej pory prawie nie pojawia się w anime. Od tego czasu programy w telewizji unikają takich błysków.',
   'Streak {n} · best {best}': 'Seria {n} · rekord {best}',
   'Leave': 'Wyjdź',
   '🗼 Enter the Tower': '🗼 Wejdź do Wieży',

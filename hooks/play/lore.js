@@ -36,6 +36,8 @@ const AUTO_CATCH = 'autocatch'
 // The Unown Report full, and in Cozy mode, where the Ruins and your room are set aside
 const UNOWN_FULL = "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold. Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open at the Ruins."
 const UNOWN_FULL_COZY = "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball! Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open: Unown turn up anywhere."
+// The first Porygon caught, its lore's id
+export const PORYGON_LORE = 'porygon-episode'
 const LORE = {
   // The Unown Report, told by Professor Elm with the first letter caught, full, with all 26, and
   // whole, with ! and ? too, his call of Professor Birch's letter from Hoenn
@@ -45,6 +47,8 @@ const LORE = {
   // Babies in Eggs once the S.S. Aqua sails, and the first one hatched, told by Professor Elm
   'johto-babies': { says: 'Professor Elm called: Johto awaits! Eggs may hold baby Pokémon now too, the first forms of mons you know, like Pichu, Cleffa, and Igglybuff. Babies come only from Eggs, so keep one with you.' },
   'first-baby': { says: 'Professor Elm called: your first baby Pokémon hatched! Babies are a mystery we are only starting to understand. Raise it well: some evolve once they trust you, others as they grow stronger.' },
+  // The first Porygon caught, and the TV episode it is known for, told gently
+  [PORYGON_LORE]: { cozy: true, says: "A Porygon, the first Pokémon made by people, out of computer code! It's known for an old TV episode from 1997 that was never shown again: its flashing lights made many viewers feel unwell. That was never Porygon's fault, so be kind to it. And when you watch TV, keep the lights on and sit back a little!" },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen

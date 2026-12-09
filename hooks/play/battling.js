@@ -23,7 +23,7 @@ import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { keepAwayCatch } from './awaycatch.js'
 import { chainCaught, chainFled, chainHoldsWild, markNewKind, plainWild } from './chaining.js'
-import { legendLore, oakExplains, specialLore, wornOutFled } from './lore.js'
+import { legendLore, oakExplains, PORYGON_LORE, specialLore, wornOutFled } from './lore.js'
 import { legendCame } from './legends.js'
 import { SPECIAL_HOW } from '../events.js'
 import { note, tally } from './journaling.js'
@@ -217,6 +217,7 @@ export async function keepCaught($, caught) {
     return 'back'
   }
   if (isDead(species)) await giveUpRecord($, species)
+  if (caught.key === 'porygon') oakExplains($, PORYGON_LORE).catch((err) => logOnce($, err))
   if (S.stats[species]) return 'known'
   // One met above its first level keeps the level it joined at, so Trainer XP counts only the
   // levels it grows with you

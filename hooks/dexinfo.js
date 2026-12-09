@@ -73,7 +73,7 @@ export function dexInfoLines(dex, key, flavorLine) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return []
   const caught = isCaught(entry)
-  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), babyLine(key), foundAtLine(key), !caught && t('Catch it to read its Pokédex entry.')].filter(Boolean)
+  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), babyLine(key), foundAtLine(key), caught && key === 'porygon' && '📺 ' + t('Its 1997 TV episode was never shown again'), !caught && t('Catch it to read its Pokédex entry.')].filter(Boolean)
 }
 
 // The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on

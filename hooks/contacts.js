@@ -123,6 +123,8 @@ const JOY_LINES = [
   'Do not let your mons go hungry or lonely for long. Rest and care are the best medicine!',
   'Chansey says hello! We restocked the Potions this morning.',
 ]
+// Once a Porygon is caught, on her first call after
+export const JOY_PORYGON = "You caught a Porygon? It reminds me of a December evening long ago, when many little patients came in at once after watching TV. We looked after every one, and they all went home well. Rest your eyes now and then, all right?"
 const REMATCH_LINE = 'And come for a rematch at my gym any time: my team has grown stronger!'
 const BLUE_LINES = [
   'Smell ya later! ...Oh, you called me? I am busy being awesome.',

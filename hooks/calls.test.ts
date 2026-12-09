@@ -23,8 +23,8 @@ const NOON = new Date(1970, 0, 1, 12).getTime()
 const DAY = { hour: 14, weekday: 3, workMs: 0, streak: 0, mon: null, wins: { badges: 0, shiny: 0, evolved: 0, caught: 0 }, parcel: null }
 
 test('the calls as saved keep only what they should, and a contact is free CALL_GAP_MS after a call', () => {
-  expect(callsOf(null)).toEqual({ oak: null, mom: null, parcel: null, back: null, night: null, birthday: null, today: null, momLate: null, sent: null, count: 0, dialed: 0, joy: false })
-  expect(callsOf({ oak: 5, mom: 'x', parcel: '2026-11-26', back: NaN, night: 3, birthday: 2026, today: 'x' })).toEqual({ oak: 5, mom: null, parcel: '2026-11-26', back: null, night: null, birthday: 2026, today: null, momLate: null, sent: null, count: 0, dialed: 0, joy: false })
+  expect(callsOf(null)).toEqual({ oak: null, mom: null, parcel: null, back: null, night: null, birthday: null, today: null, momLate: null, sent: null, count: 0, dialed: 0, joy: false, joyPorygon: false })
+  expect(callsOf({ oak: 5, mom: 'x', parcel: '2026-11-26', back: NaN, night: 3, birthday: 2026, today: 'x' })).toEqual({ oak: 5, mom: null, parcel: '2026-11-26', back: null, night: null, birthday: 2026, today: null, momLate: null, sent: null, count: 0, dialed: 0, joy: false, joyPorygon: false })
   expect(callsOf({ today: { day: '2026-11-26', pool: ['bill', 3], called: null } }).today).toEqual({ day: '2026-11-26', pool: ['bill'], called: [] })
   // A contact this version doesn't know, as a newer one may save, is left out
   expect(callsOf({ today: { day: '2026-11-26', pool: ['bill', 'nobody', 'toString'], called: ['nobody'] } }).today).toEqual({ day: '2026-11-26', pool: ['bill'], called: [] })

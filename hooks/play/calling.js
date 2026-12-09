@@ -5,7 +5,7 @@
 // elsewhere than the desktop their words come as a toast.
 
 import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isLate, isWrongNumber, momBirthday, momBusy, momCall, momNight, NIGHT_HOURS, NIGHT_TURNS, wasLate, oakAfterBlue, oakAsleep, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, wrongNumber } from '../calls.js'
-import { CONTACTS, contactName, contactWords, dayPool, isContact, metContacts, POOL_SIZE } from '../contacts.js'
+import { CONTACTS, contactName, contactWords, dayPool, isContact, JOY_PORYGON, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
 import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
@@ -185,8 +185,9 @@ async function callContact($, who, now, random) {
   await drawToday($, now)
   const calls = await savedCalls($)
   if (!availableOf(calls, now).includes(who)) return false
-  await saveCalls($, (fresh) => ({ today: { ...fresh.today, called: [...new Set([...(fresh.today?.called ?? []), who])] }, ...talked(fresh) }))
-  return onLine(who, contactWords(who, random, isOpen('rematch'), { birthday: isBirthday(now), team: strongestMon() }))
+  const porygon = who === 'joy' && !calls.joyPorygon && isCaught((await $.store.get(DEX_KEY))?.porygon)
+  await saveCalls($, (fresh) => ({ today: { ...fresh.today, called: [...new Set([...(fresh.today?.called ?? []), who])] }, ...talked(fresh), ...(porygon ? { joyPorygon: true } : {}) }))
+  return onLine(who, porygon ? t(JOY_PORYGON) : contactWords(who, random, isOpen('rematch'), { birthday: isBirthday(now), team: strongestMon() }))
 }
 // Your strongest mon in the box, by level, its name and types, or null
 function strongestMon() {

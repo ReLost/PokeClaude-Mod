@@ -119,6 +119,11 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.2
+  'Off the air': 'Poza anteną',
+  '📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows: from Professor Oak, Lenny, Nurse Joy, and the TV in your room.':
+    '📺 Złap Porygona, a za nim przyjdzie łagodny kawałek telewizyjnej historii Pokémonów: od profesora Oaka, Lenny’ego, siostry Joy i telewizora w Twoim pokoju.',
+  '🌙 The TV in your room stays on in the evening, till bedtime.': '🌙 Telewizor w Twoim pokoju gra też wieczorem, aż do pory snu.',
   // 1.1.1
   'An old truck': 'Stara ciężarówka',
   '🚚 With the Thunder Badge won, an old truck stands by the pier at Vermilion Harbor. Lenny has heard something about it.':

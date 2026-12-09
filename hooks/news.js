@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.2',
+    icon: '📺',
+    title: 'Off the air',
+    rank: 1,
+    items: [
+      '📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows: from Professor Oak, Lenny, Nurse Joy, and the TV in your room.',
+      '🌙 The TV in your room stays on in the evening, till bedtime.',
+    ],
+  },
+  {
     version: '1.1.1',
     icon: '🚚',
     title: 'An old truck',
