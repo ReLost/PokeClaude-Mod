@@ -7,6 +7,8 @@
 import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isLate, isWrongNumber, momBirthday, momBusy, momCall, momNight, NIGHT_HOURS, NIGHT_TURNS, wasLate, oakAfterBlue, oakAsleep, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, wrongNumber } from '../calls.js'
 import { CONTACTS, contactName, contactWords, dayPool, isContact, JOY_PORYGON, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
+import { binderOf, cardNews } from '../binder.js'
+import { partyList } from '../team.js'
 import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { displayName } from '../names.js'
@@ -36,7 +38,7 @@ import { isJohtoChampion } from './league.js'
 import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, MOM_PARCEL_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
+import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
@@ -118,6 +120,7 @@ async function dial($, who, random) {
   const berry = await berryToSend($, calls, now)
   if (parcel) await giveOrOwe($, parcel, t('from Mom'))
   onLine('mom', momCall(facts, random))
+  if (facts.cardNews) await $.store.set(KADABRA_BINDER_KEY, { ...binderOf(await $.store.get(KADABRA_BINDER_KEY)), told: true })
   S.call = { ...S.call, berry }
   return true
 }
@@ -270,6 +273,8 @@ async function momFacts($, now, parcel, calls) {
     streak: runOn(S.streak, dayKey(now)),
     mon: buddyName(),
     monAbout: monAbout(),
+    cardNews: !S.cozy && cardNews(binderOf(await $.store.get(KADABRA_BINDER_KEY))),
+    kadabra: !S.cozy && [S.mon, ...partyList()].some((name) => dexKey(name) === 'kadabra'),
     wins: { badges: count('badges'), shiny: count('shiny'), evolved: count('evolved'), caught: count('caught') },
     parcel,
   }

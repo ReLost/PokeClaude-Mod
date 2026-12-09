@@ -17,7 +17,8 @@ import { t } from '../i18n.js'
 import { errandsOf } from '../errands.js'
 import { openRumours, rumourNow, rumoursOf, STAMPS, watchedRumours } from '../rumours.js'
 import { truckOf } from '../truck.js'
-import { DEX_KEY, ERRANDS_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY } from '../storekeys.js'
+import { binderOf } from '../binder.js'
+import { DEX_KEY, ERRANDS_KEY, KADABRA_BINDER_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY } from '../storekeys.js'
 
 const FAN = { title: 'Legend fan', leader: 'Lenny', portraits: ['nerd'], type: null, key: 'legend-fan', team: [] }
 const FAN_MS = 14000
@@ -66,7 +67,7 @@ async function rumourVisit($) {
   const watched = waiting || watchedRumours(rumours).length > 0
   const facts = {
     now: S.nowMs,
-    ...(waiting ? { dex: await $.store.get(DEX_KEY), errands: errandsOf(await $.store.get(ERRANDS_KEY)) } : {}),
+    ...(waiting ? { dex: await $.store.get(DEX_KEY), errands: errandsOf(await $.store.get(ERRANDS_KEY)), binder: binderOf(await $.store.get(KADABRA_BINDER_KEY)) } : {}),
     ...(watched ? { truck: truckOf(await $.store.get(TRUCK_KEY)) } : {}),
   }
   const visit = rumourNow(rumours, facts)

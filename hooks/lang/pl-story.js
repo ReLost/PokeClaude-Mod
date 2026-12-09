@@ -332,6 +332,13 @@ export const PL_STORY = {
   '↩ {name} back as a buddy': (v) => '↩ ' + v.name + ' znów jako buddy',
   '↩ {names} back as buddies': (v) => '↩ ' + v.names + ' znów jako buddy',
   'The battle is over: {commands} brings back your team as it began.': 'Walka skończona: {commands} przywraca drużynę sprzed walki.',
+  'The card no one printed': 'Karta, której nikt nie drukował',
+  "They say Kadabra's trading card vanished for twenty years, all because of a man who bends spoons! Can you find one?":
+    'Podobno karta Kadabry zniknęła na dwadzieścia lat, a wszystko przez pana, który wygina łyżki! Znajdziesz ją?',
+  'Get a Kadabra, then keep an eye on what Mom sends you.': 'Zdobądź Kadabrę, a potem wypatruj, co przysyła Ci Mama.',
+  "Kadabra's card, in your binder?! TRUE: it was gone for years, and now it's back.": 'Karta Kadabry w Twoim segregatorze?! PRAWDA: nie było jej przez lata, a teraz wróciła.',
+  'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2002 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.':
+    'Prawda. Około 2000 roku iluzjonista słynący z wyginania łyżek uznał, że Kadabra to jego kopia, i poszedł z tym do sądu. Po 2002 roku nie wydrukowano już żadnej karty Kadabry. W 2020 roku dał swoje błogosławieństwo i Kadabra wróciła do gry karcianej w 2023 roku, w zestawie Pokémon Card 151.',
   'The episode no one saw again': 'Odcinek, którego nikt już nie zobaczył',
   "They say there's a Pokémon episode no TV will ever show again, and Porygon was in it! Do you know anything?":
     'Podobno jest odcinek Pokémonów, którego żadna telewizja już nie pokaże, i grał w nim Porygon! Wiesz coś o tym?',

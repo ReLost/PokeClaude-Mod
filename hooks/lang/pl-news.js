@@ -119,6 +119,9 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.3
+  'A binder from Mom': 'Segregator od Mamy',
+  '📒 Get a Kadabra, and Mom will have something for your bookcase.': '📒 Zdobądź Kadabrę, a Mama przyśle coś do Twojej biblioteczki.',
   // 1.1.2
   'Off the air': 'Poza anteną',
   '📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows: from Professor Oak, Lenny, Nurse Joy, and the TV in your room.':

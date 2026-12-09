@@ -222,12 +222,19 @@ export function momCall(facts, random) {
     !small && facts.raining && t('Is it raining where you are too? Take an umbrella!'),
     facts.rivalBeaten && t('I heard you beat that boy from the Professor\'s house! Do be nice to him, sweetie.'),
     win,
+    facts.cardNews && t(MOM_CARD),
+    facts.kadabra && random() < SPOON_ODDS && t(MOM_SPOONS),
   ]
   const joke = random() < UNDERWEAR_ODDS
   const heard = facts.monAbout && random() < BUDDY_ODDS
   const mon = heard ? t('{mon} calls out a hello in the background. Is that {mon}? Hello to you too!', { mon: facts.monAbout }) : facts.mon && !win && t('How is {mon} doing? Give it a hug from me.', { mon: facts.mon })
   return [...lines, mon, facts.parcel && parcelLine(facts.parcel), joke && t('And remember to change your underwear every day!')].filter(Boolean).join(' ')
 }
+// Her word on Kadabra's card once it came, and now and then, with a Kadabra in your party, on her
+// spoons
+const MOM_CARD = 'Did my parcel reach you? That Kadabra card sat in a shoebox in the attic all these years!'
+const MOM_SPOONS = 'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?'
+const SPOON_ODDS = 1 / 4
 // Her word on the season, by the month: winter, spring, summer, and autumn
 const SEASONS = [
   [[11, 0, 1], 'It is so cold out! Wear a scarf, sweetie.'],

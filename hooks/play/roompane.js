@@ -28,7 +28,8 @@ import { TYPE_COLORS } from '../trainer-art.js'
 import { partyMons } from '../team.js'
 import { variantOf } from '../ranch.js'
 import { andList } from '../names.js'
-import { smallToast } from './toasts.js'
+import { smallToast, toast } from './toasts.js'
+import { note } from './journaling.js'
 import { buttonsClient, clientsDown, radioButtons } from '../clients.js'
 import { cozyAside } from '../modes.js'
 import { claimedAsRead } from './saving.js'
@@ -37,6 +38,7 @@ import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
 import { PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
 import { wordsOf } from '../ruins.js'
+import { binderDue, binderOf, binderPage } from '../binder.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
@@ -47,14 +49,14 @@ import { rodNow } from '../fishing.js'
 import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
 import { isChampion } from './league.js'
 import { pressButton } from './buttons.js'
-import { boxSpot, frameUndrawn, openPane, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, openPane, panesChanged, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
 import { callCommand } from './calling.js'
 import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
 import { isWhole } from '../unown.js'
-import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -111,6 +113,23 @@ async function tuneEpisode($, dex) {
   const card = saved.card ?? (on ? day : null)
   const caption = saved.caption ?? (on && skyOf(S.nowMs) === 'night' ? day : null)
   if (card !== saved.card || caption !== saved.caption) await $.store.set(PORYGON_TV_KEY, { card, caption })
+}
+// Mom's card binder and Kadabra's card, as binder.js has them due, sent as her news looks in
+async function tendBinder($, dex) {
+  if (!isCaught(dex.kadabra)) return
+  const saved = await $.store.get(KADABRA_BINDER_KEY)
+  const binder = binderOf(saved)
+  const due = binderDue(binder, true, S.nowMs)
+  if (!due || !(await claimedAsRead($, KADABRA_BINDER_CLAIM_KEY, KADABRA_BINDER_KEY, saved))) return
+  await $.store.set(KADABRA_BINDER_KEY, { ...binder, [due === 'binder' ? 'sent' : 'card']: S.nowMs })
+  if (due === 'binder') {
+    toast($, t("📒 Mom sent you a card binder! It stands in your bookcase, a page for Abra's line."))
+    await note($, 'event', t('Mom sent a card binder for your bookcase'))
+  } else {
+    toast($, t("📦 Mom sent a parcel: Kadabra's card! She found it after all these years."))
+    await note($, 'event', t("Kadabra's card came from Mom, after all these years"))
+  }
+  panesChanged()
 }
 
 // Each frame while the tab is open on the desktop: Mom up or down the stairs, and the room drawn
@@ -186,6 +205,7 @@ const THINGS = {
   mon: { title: '🐾 {name}: a pet' },
   tv: { title: '📺 TV: another channel' },
   dexshelf: { title: '📚 Pokédex bookcase' },
+  binder: { title: "📒 Mom's card binder" },
   rest: { title: '💤 Your party, resting' },
   event: { title: '{event}' },
   pc: { title: '🖥️ Your week' },
@@ -241,6 +261,7 @@ export function roomScene(data) {
   const mon = SPRITES[S.mon] ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', at: monSpot(data, asleep), asleep } : null
   return {
     books: data.books,
+    binder: Number.isFinite(data.binder?.sent),
     bush: data.bush,
     tv: cardShown(data) ? PORYGON_CARD : (showNow(dayKey(S.nowMs))[1] ?? S.mon),
     event: activeEvent(S.nowMs)?.name ?? null,
@@ -303,6 +324,7 @@ export async function roomData($) {
     episode: { card: episode.card === day, caption: episode.caption === day && skyOf(now) === 'night' },
     dex,
     books: dexBooks(dex),
+    binder: binderOf(await $.store.get(KADABRA_BINDER_KEY)),
     caught: DEX.filter((key) => isCaught(dex[key])).length,
     bush: bushOf(await $.store.get(GARDEN_KEY)),
     snackDay: await $.store.get(ROOM_SNACK_KEY),
@@ -330,6 +352,7 @@ export async function tellRoomNews($) {
   if (S.cozy) return
   const dex = await dexSaved($)
   await tuneEpisode($, dex)
+  await tendBinder($, dex)
   const saved = await $.store.get(ROOM_TOLD_KEY)
   const told = Array.isArray(saved) ? saved : null
   const earned = roomDecorOf(dex).filter(isEarned).map((one) => one.key)
@@ -502,6 +525,7 @@ export function detailLines(data, thing) {
     return [nameOf(S.mon) + ' ' + levelLine() + (condition ? ' · ' + condition : ''), ...needs]
   }
   if (thing === 'tv') return asleepNow() ? [tvLine(data)] : [tvLine(data), t('A click on the TV turns to another channel.')]
+  if (thing === 'binder') return [t("Abra's line, a pocket for each:"), ...binderPage(data.binder, data.dex)]
   if (thing === 'dexshelf') {
     const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
     return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), next > DEX.length ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]
@@ -548,6 +572,7 @@ export function roomText(data) {
     ...nextDecor(data.decor, NEXT_SHOWN).map(nextLine),
     ...(data.held > 0 ? ['🎁 ' + keptWords(data.held)] : []),
     '📺 ' + tvLine(data),
+    ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(', ')] : []),
     ...data.work,
   ].join('\n')
 }

@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.3',
+    icon: '📒',
+    title: 'A binder from Mom',
+    rank: 1,
+    items: ['📒 Get a Kadabra, and Mom will have something for your bookcase.'],
+  },
+  {
     version: '1.1.2',
     icon: '📺',
     title: 'Off the air',

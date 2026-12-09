@@ -85,6 +85,14 @@ export const RUMOURS = [
     oak: 'True. In December 1997 an anime episode starring Porygon had a scene of fast flashing lights, and hundreds of viewers in Japan felt unwell. It was never shown again, the series paused for four months, and Porygon has hardly been in the anime since. TV shows have avoided such flashes ever since.',
   },
   {
+    key: 'kadabra', mon: 'kadabra', verdict: 'true', checks: ({ binder }) => Number.isFinite(binder?.card),
+    title: 'The card no one printed',
+    tells: "They say Kadabra's trading card vanished for twenty years, all because of a man who bends spoons! Can you find one?",
+    hint: 'Get a Kadabra, then keep an eye on what Mom sends you.',
+    stamped: "Kadabra's card, in your binder?! TRUE: it was gone for years, and now it's back.",
+    oak: 'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2002 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.',
+  },
+  {
     key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, checks: ({ dex }) => isCaught(dex?.marill),
     title: "Pikachu's blue cousin",
     tells: 'A blue Pikachu, called Pikablu! I\'ve seen a blurry photo. Will you find it for me?',
