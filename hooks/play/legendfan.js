@@ -15,8 +15,9 @@ import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
 import { errandsOf } from '../errands.js'
-import { openRumours, rumourNow, rumoursOf, STAMPS } from '../rumours.js'
-import { DEX_KEY, ERRANDS_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY } from '../storekeys.js'
+import { openRumours, rumourNow, rumoursOf, STAMPS, watchedRumours } from '../rumours.js'
+import { truckOf } from '../truck.js'
+import { DEX_KEY, ERRANDS_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY } from '../storekeys.js'
 
 const FAN = { title: 'Legend fan', leader: 'Lenny', portraits: ['nerd'], type: null, key: 'legend-fan', team: [] }
 const FAN_MS = 14000
@@ -62,13 +63,19 @@ async function fanCame($, says, noted) {
 async function rumourVisit($) {
   const rumours = rumoursOf(await $.store.get(RUMOURS_KEY))
   const waiting = openRumours(rumours).length > 0
-  const facts = { now: S.nowMs, ...(waiting ? { dex: await $.store.get(DEX_KEY), errands: errandsOf(await $.store.get(ERRANDS_KEY)) } : {}) }
+  const watched = waiting || watchedRumours(rumours).length > 0
+  const facts = {
+    now: S.nowMs,
+    ...(waiting ? { dex: await $.store.get(DEX_KEY), errands: errandsOf(await $.store.get(ERRANDS_KEY)) } : {}),
+    ...(watched ? { truck: truckOf(await $.store.get(TRUCK_KEY)) } : {}),
+  }
   const visit = rumourNow(rumours, facts)
   if (!visit || !(await claimed($, LEGEND_FAN_CLAIM_KEY))) return
   await $.store.set(RUMOURS_KEY, visit.rumours)
   if (visit.settled) {
-    const { title, stamped, verdict } = visit.settled
-    return fanCame($, [t(stamped)], [t('Rumour checked, {stamp}: {title}', { stamp: t(STAMPS[verdict]), title: t(title) })])
+    const { stamped, verdict } = visit.settled
+    const words = visit.again ? 'Rumour stamped again, {stamp}: {title}' : 'Rumour checked, {stamp}: {title}'
+    return fanCame($, [t(stamped)], [t(words, { stamp: t(STAMPS[verdict]), title: t(visit.rumour.title) })])
   }
   const told = visit.brought.map((r) => t(r.tells))
   const noted = visit.brought.map((r) => t("A new rumour in Lenny's notebook: {title}", { title: t(r.title) }))

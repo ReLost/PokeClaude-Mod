@@ -1,6 +1,6 @@
 // Your room's decorations and how each is earned, all as you play, none bought nor chosen: a plush
 // of a mon for each of PLUSH_FAMILIES caught whole; posters for the League and a day's work at each
-// of Kanto's places; a rug for a run of days of work; a console for your Trainer
+// of Kanto's places, and a photo of the truck at Vermilion Harbor once Mew is found under it; a rug for a run of days of work; a console for your Trainer
 // level; a berry bush with the garden; a cup for a run in the Battle Tower; the walls and floors
 // seen at places of Kanto; and bedding in a type's colors for half its kinds caught, as its silver
 // Type Medal. Each is told with how far along it is, as { key, kind, words, how, have, need }.
@@ -44,6 +44,8 @@ export function roomDecor(facts) {
       const family = familyOf(first)
       return { key: 'plush-' + first, kind: 'plush', mon: first, words: t('{name} plush', { name: displayName(first) }), how: t('Catch every one of its family'), have: family.filter(caught).length, need: family.length }
     }),
+    // Kept secret till it's earned, as what's under the truck is, and first on the wall
+    ...(facts.truckPhoto ? [{ key: 'poster-truck', kind: 'poster', poster: 'truck', words: t('Photo of the truck at Vermilion Harbor'), how: t('Look under the truck at Vermilion Harbor'), have: 1, need: 1 }] : []),
     { key: 'poster-league', kind: 'poster', poster: 'league', words: t('League poster'), how: t('Become Champion'), have: facts.champion ? 1 : 0, need: 1 },
     { key: 'poster-tour', kind: 'poster', poster: 'tour', words: t('Map of Kanto'), how: t("Work a day at each of Kanto's 25 places"), have: Math.min(TOUR_PLACES, facts.toured), need: TOUR_PLACES },
     ...RUGS.map(([rug, days, words]) => ({ key: 'rug-' + rug, kind: 'rug', rug, words: t(words), how: t('Work {n} days in a row', { n: days }), have: Math.min(days, facts.bestRun), need: days })),
@@ -63,8 +65,10 @@ export const beddings = (decor) => [['red', t('Red bedding')], ...decor.filter((
 
 // What the room shows of them, as you set it up, earned ones alone, and by itself for what you
 // left to it: the plushes earned, the one of your favorite mon's family first, PLUSHES_SHOWN of them,
-// the posters, the best rug and console, the bush, the cup, and the room's own walls and floor
+// the posters, POSTERS_SHOWN of them, the best rug and console, the bush, the cup, and the room's own
+// walls and floor
 export const PLUSHES_SHOWN = 4
+export const POSTERS_SHOWN = 2
 export function roomShows(decor, { favorite, setup = {} }) {
   const earned = decor.filter(isEarned)
   const of = (kind) => earned.filter((one) => one.kind === kind)
@@ -77,7 +81,7 @@ export function roomShows(decor, { favorite, setup = {} }) {
   const look = (kind) => (roomLooks(decor, kind).some(([one]) => one === setup[kind]) ? setup[kind] : ROOM_LOOK[kind])
   return {
     plushes: (chosen(setup.plushes, plushes) ?? of('plush').toSorted((a, b) => mine(b) - mine(a)).map((one) => one.mon)).slice(0, PLUSHES_SHOWN),
-    posters: chosen(setup.posters, posters) ?? posters,
+    posters: (chosen(setup.posters, posters) ?? posters).slice(0, POSTERS_SHOWN),
     rug: rugs.includes(setup.rug) ? setup.rug : rugs.at(-1),
     console: setup.console === 'none' ? null : consoles.includes(setup.console) ? setup.console : (consoles.at(-1) ?? null),
     plant: of('plant').length > 0 && setup.plant !== false,
@@ -116,14 +120,16 @@ const MOM_TELLS = {
   plush: 'You caught the whole {name} family! I sewed you a {name} plush for your room.',
   'poster-league': "Champion of the League! I framed a League poster for your wall. I'm so proud of you!",
   'poster-tour': "You've worked a day at every place of Kanto! I hung a map of it in your room.",
+  'poster-truck': 'A photo of an old truck? With a pink glimmer under it... I framed it for your wall anyway!',
   rug: '{n} days of work in a row! I found you a {rug}, nice and soft.',
   console: "Trainer Lv. {n}! I got you a {console}, it's by the TV. Not all night, all right?",
   plant: "Your garden's open! I potted a little berry bush for your room.",
   cup: '{n} wins in a row at the Battle Tower! I put a cup for it on your shelf.',
   bedding: 'Half of all {type} kinds caught! I sewed you bedding in their colors.',
 }
-const NO_FACTS = { dex: {}, champion: false, bestRun: 0, trainerLevel: 1, toured: 0, visited: [], garden: false, towerBest: 0 }
-// Every decoration as none is earned, for their words, kept once worked out for the language
+const NO_FACTS = { dex: {}, champion: false, bestRun: 0, trainerLevel: 1, toured: 0, visited: [], garden: false, towerBest: 0, truckPhoto: true }
+// Every decoration as none is earned, for their words, kept once worked out for the language; the
+// truck's photo, listed only once earned, there too for its words in Mom's news
 let blank = null
 const blankDecor = () => {
   if (blank?.language !== S.language) blank = { language: S.language, decor: roomDecor(NO_FACTS) }

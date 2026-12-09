@@ -60,7 +60,7 @@ import { toggleOpen, unfold } from './folds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
-import { callBack, endTradeTry, pickCommand, sendOff } from './errands.js'
+import { callBack, endTradeTry, lookUnderTruck, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_PLAIN, DEX_REGIONS, DEX_SHINY, DEX_SHOWS, REGION_DEX } from '../pokedex.js'
 import { dexKey } from '../dex.js'
@@ -555,6 +555,7 @@ export async function pressButton($, key) {
   if (key === 'open-ranch') return ranchOpen() ? openRanchPane($, true) : replyToast($, ranchLockedWords())
   if (key === 'open-news') return openNewsPane($, true)
   if (key === 'open-rumours') return openRumoursPane($, true)
+  if (key === 'truck-look') return lookUnderTruck($)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()

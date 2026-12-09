@@ -152,4 +152,20 @@ export const PL_ERRANDS = {
     'Wymiana {name} na {gives} zabierze go z Twojego Boxa na zawsze. /pokemon pick {wants} confirm go wymienia.',
   'Trading {name} away for {gives} takes it out of your box for good. Its Yes button trades it.': 'Wymiana {name} na {gives} zabierze go z Twojego Boxa na zawsze. Przycisk Tak go wymienia.',
   'You traded {name} for {gives}.': by('Wymieniłeś {name} na {gives}.', 'Wymieniłaś {name} na {gives}.'),
+
+  // The truck at Vermilion Harbor
+  Truck: 'Ciężarówka',
+  '🚚 Truck': '🚚 Ciężarówka',
+  '🔍 Look under the truck': '🔍 Zajrzyj pod ciężarówkę',
+  'An old truck stands by the pier. They say something hides under it...': 'Przy molo stoi stara ciężarówka. Podobno coś się pod nią ukrywa…',
+  'The old truck is back by the pier, and something pink glimmers under it!': 'Stara ciężarówka znów stoi przy molo, a pod nią coś różowo połyskuje!',
+  '🔩 Under the truck: a rusty bolt, and nothing else.': '🔩 Pod ciężarówką: zardzewiała śruba i nic więcej.',
+  'Looked under the truck at Vermilion Harbor: only a rusty bolt': 'Pod ciężarówką w Vermilion Harbor była tylko zardzewiała śruba',
+  'Found under the truck at Vermilion Harbor': 'Znaleziony pod ciężarówką w Vermilion Harbor',
+  '✨ Something pink zipped out from under the truck: Mew! It played with {mon} a while, then flew off.': '✨ Spod ciężarówki wystrzeliło coś różowego: Mew! {mon} i Mew bawiły się chwilę razem, a potem Mew odleciał.',
+  'Mew played with {mon} under the truck at Vermilion Harbor': 'Pod ciężarówką w Vermilion Harbor {mon} i Mew bawiły się razem',
+  'where Mew played': '(tam, gdzie bawił się Mew)',
+  '✨ Something pink was under the truck: Mew!': '✨ Pod ciężarówką było coś różowego: Mew!',
+  'No truck to look under at Vermilion Harbor today.': 'Dziś w Vermilion Harbor nie ma ciężarówki, pod którą można zajrzeć.',
+  'The truck at Vermilion Harbor': 'Ciężarówka w Vermilion Harbor',
 }

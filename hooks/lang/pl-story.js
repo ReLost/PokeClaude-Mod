@@ -106,6 +106,7 @@ export const PL_STORY = {
   'Lenny: “{words}”': 'Lenny: „{words}”',
   '📝 Professor Oak: {note}': '📝 Profesor Oak: {note}',
   'Rumour checked, {stamp}: {title}': 'Plotka sprawdzona, {stamp}: {title}',
+  'Rumour stamped again, {stamp}: {title}': 'Plotka ostemplowana na nowo, {stamp}: {title}',
   "A new rumour in Lenny's notebook: {title}": 'Nowa plotka w notesie Lenny’ego: {title}',
   'Psst! I collect rumours too, not only legends. I started a notebook of them for you, in your Journal. Will you find out which are true?': 'Psst! Zbieram nie tylko legendy, ale i plotki. Założyłem dla Ciebie ich notes, jest w Twoim Dzienniku. Sprawdzisz, które są prawdziwe?',
   '❓ To check': '❓ Do sprawdzenia',
@@ -157,6 +158,13 @@ export const PL_STORY = {
   'A legend of Johto. Your journey there leads to it.': 'Legenda Johto. Prowadzi do niej Twoja podróż po Johto.',
   "That's it, the bird of the rainbow: Ho-Oh! TRUE!": 'To on, ptak z tęczy: Ho-Oh! PRAWDA!',
   "Ho-Oh flies over Ash in the anime's very first episode, in 1997, long before Gold and Silver showed who it was.": 'Ho-Oh przelatuje nad Ashem w pierwszym odcinku anime, w 1997 roku, długo zanim Gold i Silver pokazały, kim jest.',
+  'Mew under the truck': 'Mew pod ciężarówką',
+  "They say Mew hides under an old truck by the S.S. Anne's pier in Vermilion! Will you take a look?": 'Podobno pod starą ciężarówką przy molo S.S. Anne w Vermilion ukrywa się Mew! Zajrzysz tam?',
+  'Go to Vermilion Harbor, Fast Travel takes you, and look under the truck by the pier.': 'Wybierz się do Vermilion Harbor, zabierze Cię tam Szybka Podróż, i zajrzyj pod ciężarówkę przy molo.',
+  "Only a rusty bolt? A myth, then... Stamped. But I'm keeping an eye on that truck.": 'Tylko zardzewiała śruba? Czyli mit… Ostemplowane. Ale będę mieć tę ciężarówkę na oku.',
+  "In Red and Blue a truck stands by the S.S. Anne's pier, reached only with a trick. Word went round that Mew hid under it, and players tried to push it with Strength. Nothing was ever there.": 'W Red i Blue przy molo S.S. Anne stoi ciężarówka, do której da się dojść tylko sztuczką. Rozeszła się plotka, że ukrywa się pod nią Mew, i gracze próbowali przepchnąć ją ruchem Strength. Nigdy nic tam nie było.',
+  "Mew, under the truck, really?! I'm crossing out MYTH: it's TRUE!": 'Mew pod ciężarówką, naprawdę?! Skreślam MIT: to PRAWDA!',
+  "Not in Red and Blue: there Mew came only from official events. Here the old rumour came true. Let's keep it between us.": 'W Red i Blue tak nie było: tam Mew rozdawano tylko na oficjalnych wydarzeniach. Tutaj stara plotka się spełniła. Niech to zostanie między nami.',
 
   // The postman's lost letter
   'Dear Mom, the Magikarp I bought turned out to be a great investment. It splashes beautifully. Please send money. — Your son': 'Droga Mamo, Magikarp, którego kupiłem, okazał się świetną inwestycją. Pięknie chlapie. Przyślij pieniądze. — Twój syn',

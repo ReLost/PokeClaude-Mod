@@ -1,8 +1,9 @@
 // Lenny's rumours: what he heard about the Pokémon world, each brought on a visit for you to look
 // into, and stamped once you have: true, a myth, or left unsettled, with Professor Oak's note on
-// what really happened in the games and the anime. Johto's wait for Johto. The notebook is kept
-// under rumours as { given, checked, at }: when each was brought and checked, and when he last
-// brought one.
+// what really happened in the games and the anime. Johto's wait for Johto, and one with ready
+// for what it asks. One with then may turn out otherwise later, and he stamps it again. The
+// notebook is kept under rumours as { given, checked, restamped, at }: when each was brought,
+// checked, and stamped again, and when he last brought one.
 
 import { isCaught } from './dex.js'
 import { t } from './i18n.js'
@@ -37,6 +38,19 @@ export const RUMOURS = [
     hint: 'He waits on Route 4, by Mt. Moon, on its day of your journey.',
     stamped: 'He sold you one? Then it\'s TRUE! ...Though a Magikarp does grow into a Gyarados. Stamped, with a question mark.',
     oak: 'In Red and Blue a man in the Pokémon Center on Route 4 sells a Magikarp for ₽500. Players called it a scam, but whoever raised it to level 20 got a Gyarados.',
+  },
+  {
+    key: 'truck', mon: 'mew', verdict: 'myth', ready: () => Boolean(S.gyms.surge), checks: ({ truck }) => Number.isFinite(truck?.looked),
+    title: 'Mew under the truck',
+    tells: "They say Mew hides under an old truck by the S.S. Anne's pier in Vermilion! Will you take a look?",
+    hint: 'Go to Vermilion Harbor, Fast Travel takes you, and look under the truck by the pier.',
+    stamped: "Only a rusty bolt? A myth, then... Stamped. But I'm keeping an eye on that truck.",
+    oak: "In Red and Blue a truck stands by the S.S. Anne's pier, reached only with a trick. Word went round that Mew hid under it, and players tried to push it with Strength. Nothing was ever there.",
+    then: {
+      verdict: 'true', checks: ({ truck }) => Number.isFinite(truck?.found),
+      stamped: "Mew, under the truck, really?! I'm crossing out MYTH: it's TRUE!",
+      oak: "Not in Red and Blue: there Mew came only from official events. Here the old rumour came true. Let's keep it between us.",
+    },
   },
   {
     key: 'clefairy', mon: 'clefairy', verdict: 'true', checks: ({ now }) => skyOf(now) === 'night' && isFullMoon(now),
@@ -98,14 +112,22 @@ export const RUMOURS = [
 
 const KEYS = new Set(RUMOURS.map((r) => r.key))
 const timesOf = (saved) => Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {}).filter(([key, at]) => KEYS.has(key) && Number.isFinite(at)))
-export const rumoursOf = (saved) => ({ given: timesOf(saved?.given), checked: timesOf(saved?.checked), at: Number.isFinite(saved?.at) ? saved.at : 0 })
+export const rumoursOf = (saved) => ({ given: timesOf(saved?.given), checked: timesOf(saved?.checked), restamped: timesOf(saved?.restamped), at: Number.isFinite(saved?.at) ? saved.at : 0 })
 
-export const isChecked = (rumours, key) => key in rumours.checked
+const isChecked = (rumours, key) => key in rumours.checked
+// Its verdict, its stamp, and Oak's note as they stand now: the later ones once stamped again
+const standing = (rumours, rumour) => (rumour.then && rumour.key in rumours.restamped ? rumour.then : rumour)
+// Checked, but with a later verdict still to come
+const turnsLater = (rumours, rumour) => Boolean(rumour.then) && isChecked(rumours, rumour.key) && !(rumour.key in rumours.restamped)
 // Those brought, newest first
 export const givenRumours = (rumours) => RUMOURS.filter((r) => r.key in rumours.given).toSorted((a, b) => rumours.given[b.key] - rumours.given[a.key])
 export const openRumours = (rumours) => RUMOURS.filter((r) => r.key in rumours.given && !isChecked(rumours, r.key))
+// Its last word said, its picture in color then
+export const isSettled = (rumours, rumour) => isChecked(rumours, rumour.key) && !turnsLater(rumours, rumour)
+// Those Lenny may come about: waiting to be checked, or to be stamped again
+export const watchedRumours = (rumours) => RUMOURS.filter((r) => (r.key in rumours.given && !isChecked(rumours, r.key)) || turnsLater(rumours, r))
 export const checkedCount = (rumours) => Object.keys(rumours.checked).length
-export const stampOf = (rumours, rumour) => STAMPS[isChecked(rumours, rumour.key) ? rumour.verdict : 'open']
+export const stampOf = (rumours, rumour) => STAMPS[isChecked(rumours, rumour.key) ? standing(rumours, rumour).verdict : 'open']
 
 // The notebook in words, for its tab and /pokemon rumours: how many are checked, never how many
 // there are, then each brought, newest first, its stamp, Lenny's words, and while it waits where
@@ -114,7 +136,7 @@ export const RUMOURS_TITLE = "📓 Lenny's rumours"
 const NONE_YET = "🔒 Lenny's notebook opens once Lenny the legend fan drops by. He comes after you see your first legendary Pokémon."
 export const countLine = (rumours) => t('Rumours checked: {n}', { n: checkedCount(rumours) })
 export const saidLine = (rumour) => t('Lenny: “{words}”', { words: t(rumour.tells) })
-export const lookLine = (rumours, rumour) => (isChecked(rumours, rumour.key) ? t('📝 Professor Oak: {note}', { note: t(rumour.oak) }) : '🔍 ' + t(rumour.hint))
+export const lookLine = (rumours, rumour) => (isChecked(rumours, rumour.key) ? t('📝 Professor Oak: {note}', { note: t(standing(rumours, rumour).oak) }) : '🔍 ' + t(rumour.hint))
 export const headLine = (rumours, rumour) => t(stampOf(rumours, rumour)) + ' · ' + t(rumour.title)
 
 export function rumoursText(rumours) {
@@ -123,13 +145,22 @@ export function rumoursText(rumours) {
   return [t(RUMOURS_TITLE), countLine(rumours), ...given.map((r) => ['', headLine(rumours, r), saidLine(r), lookLine(rumours, r)].join('\n'))].join('\n')
 }
 
-// What Lenny comes about now, or null: a rumour you have looked into, stamped; his first two;
-// or, a week on, one more while fewer than two wait. Johto's wait for Johto. facts carries the
-// Pokédex and the errands only while a rumour waits, as nothing else needs them.
+// What Lenny comes about now, or null: a rumour you have looked into, stamped, or stamped again
+// as it turned out otherwise; his first two; or, a week on, one more while fewer than two wait.
+// One that has turned out otherwise already by its look he stamps at once as it stands. facts
+// carries the Pokédex and the errands only while one waits, and the truck while he watches one,
+// as nothing else needs them. settled has the stamp: the rumour's own, or its then's; again, a
+// stamp crossed out for it.
 export function rumourNow(rumours, facts) {
-  const settled = openRumours(rumours).find((r) => r.checks(facts))
-  if (settled) return { rumours: { ...rumours, checked: { ...rumours.checked, [settled.key]: facts.now } }, settled }
-  const fresh = RUMOURS.filter((r) => !(r.key in rumours.given) && (!r.johto || goldSilver()))
+  const checked = openRumours(rumours).find((r) => r.checks(facts))
+  if (checked?.then?.checks(facts)) {
+    const stamps = { checked: { ...rumours.checked, [checked.key]: facts.now }, restamped: { ...rumours.restamped, [checked.key]: facts.now } }
+    return { rumours: { ...rumours, ...stamps }, settled: checked.then, rumour: checked }
+  }
+  if (checked) return { rumours: { ...rumours, checked: { ...rumours.checked, [checked.key]: facts.now } }, settled: checked, rumour: checked }
+  const turned = RUMOURS.find((r) => turnsLater(rumours, r) && r.then.checks(facts))
+  if (turned) return { rumours: { ...rumours, restamped: { ...rumours.restamped, [turned.key]: facts.now } }, settled: turned.then, rumour: turned, again: true }
+  const fresh = RUMOURS.filter((r) => !(r.key in rumours.given) && (!r.johto || goldSilver()) && (!r.ready || r.ready()))
   const first = Object.keys(rumours.given).length === 0
   const due = Math.abs(facts.now - rumours.at) >= RUMOUR_WEEK_MS && openRumours(rumours).length < OPEN_AT_MOST
   const brought = fresh.slice(0, first ? OPEN_AT_MOST : due ? 1 : 0)

@@ -299,7 +299,7 @@ async function drawPane($, e, next) {
   const leaderMost = trainer === null ? 0 : stripRows + SWITCH_ROWS + FRAME_ROWS
   const room = e.props.scroll.bodyRows - footRows - over - wanted - leaderMost
   if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer, stripRows, footRows].join(' '))
-  const others = over + errandRows()
+  const others = over + (desktop ? errandRows() : 0)
   const switching = trainer === null ? 0 : partySwitchRows(e.props.bodyColumns)
   const switchRow = trainer === null ? 0 : partyRowRows(e.props.bodyColumns)
   const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, switchRow, wanted, footRows].join(' ')

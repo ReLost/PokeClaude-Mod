@@ -13,7 +13,7 @@ import { isOpen } from '../trainerlevel.js'
 import { backUp } from '../backups.js'
 import { levelOf, nameOf, ownsKind } from '../records.js'
 import { isGone } from '../status.js'
-import { bagNow, giveItem, takeItem, withArticle } from './bag.js'
+import { bagNow, giveBundle, giveItem, takeItem, withArticle } from './bag.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
@@ -21,13 +21,15 @@ import { panesChanged } from './panes.js'
 import { ask, drop } from './asks.js'
 import { toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
-import { claimOnce, freshen } from './saving.js'
+import { claimedAsRead, claimOnce, freshen } from './saving.js'
 import { tip } from './tips.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { PANE_ID } from './paneids.js'
-import { BAG_KEY, DEBUG_KEY, ERRANDS_HIDDEN_KEY, ERRANDS_KEY, LAB_TAKE_CLAIM_KEY } from '../storekeys.js'
+import { BAG_KEY, DEBUG_KEY, ERRANDS_HIDDEN_KEY, ERRANDS_KEY, LAB_TAKE_CLAIM_KEY, TRUCK_CLAIM_KEY, TRUCK_KEY } from '../storekeys.js'
+import { TRUCK_PLACE, truckHere, truckOf } from '../truck.js'
+import { turnsNow } from './turnsteps.js'
 
 // How long the person stays under the scene after a word, while nothing waits on you, and
 // after their thanks for what they gave
@@ -403,4 +405,57 @@ async function errandOff($, typed) {
   if (S.npcSaid?.key === key) S.npcSaid = null
   await saveErrands($, rest)
   return { text: ERRANDS[key].who + ' is gone, as if never met.' }
+}
+
+// The truck as saved, for a look another session took: its count of turns begun again when it
+// began past the save's own, as a backup restored leaves it
+export async function readTruck($) {
+  const saved = truckOf(await $.store.get(TRUCK_KEY))
+  const total = await turnsNow($)
+  const truck = saved.from !== null && saved.found === null && saved.from > total ? { ...saved, from: total } : saved
+  if (truck !== saved) await $.store.set(TRUCK_KEY, truck)
+  if (JSON.stringify(truck) === JSON.stringify(S.truck)) return
+  S.truck = truck
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// The truck at Vermilion Harbor's 🔍, as truck.js has what's under it, read as saved now and
+// claimed so a look another session took isn't taken twice: a rusty bolt, or Mew, in your box if
+// you have none there, or, with one, at play with your mon a while, leaving Rare Candy
+const TRUCK_CANDIES = 3
+const TRUCK_MEW = { who: 'Mew', at: TRUCK_PLACE, level: 30, thanks: 'Mew!' }
+// Answers what was under it, or null with no look taken
+export async function lookUnderTruck($) {
+  const saved = await $.store.get(TRUCK_KEY)
+  S.truck = truckOf(saved)
+  const under = truckHere()
+  if (under && !(await claimedAsRead($, TRUCK_CLAIM_KEY, TRUCK_KEY, saved))) return null
+  if (under === 'bolt') {
+    S.truck = { ...S.truck, looked: S.nowMs, from: await turnsNow($) }
+    await $.store.set(TRUCK_KEY, S.truck)
+    toast($, t('🔩 Under the truck: a rusty bolt, and nothing else.'))
+    await note($, 'event', t('Looked under the truck at Vermilion Harbor: only a rusty bolt'))
+  } else if (under === 'mew') {
+    S.truck = { ...S.truck, found: S.nowMs }
+    await $.store.set(TRUCK_KEY, S.truck)
+    await mewFound($)
+  }
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  return under
+}
+// /pokemon truck: the look under it for the terminal, where the pane's 🔍 isn't drawn
+export async function truckCommand($) {
+  const under = await lookUnderTruck($)
+  if (under === 'bolt') return { text: t('🔩 Under the truck: a rusty bolt, and nothing else.') }
+  if (under === 'mew') return { text: t('✨ Something pink was under the truck: Mew!') }
+  return { text: t('No truck to look under at Vermilion Harbor today.') }
+}
+async function mewFound($) {
+  if (!S.stats.mew || isGone('mew')) return giveMon($, TRUCK_MEW, 'mew', t('Found under the truck at Vermilion Harbor'))
+  const mon = displayName(S.mon)
+  toast($, t('✨ Something pink zipped out from under the truck: Mew! It played with {mon} a while, then flew off.', { mon }))
+  await note($, 'event', t('Mew played with {mon} under the truck at Vermilion Harbor', { mon }))
+  await giveBundle($, { 'Rare Candy': TRUCK_CANDIES }, t('where Mew played'))
 }

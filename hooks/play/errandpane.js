@@ -25,6 +25,8 @@ import { bigLeaderSvg } from '../gym-art.js'
 import { itemName, t } from '../i18n.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from '../clients.js'
 import { PANE_ID } from './paneids.js'
+import { TRUCK_PLACE, truckHere } from '../truck.js'
+import { TRUCK_SIZE, truckSvg } from '../truck-art.js'
 
 const NPC_PX = 2
 const BAR_CELLS = 10
@@ -213,10 +215,11 @@ const FRAMED_BUTTON = 4
 const notesShown = () => isOpen('lab') && !S.cozy
 // A call's row is sized as his, with the labels of its own buttons
 const oakButtonColumns = (told) => (told.labels ?? [told.show && t(told.show.label), t('Got it'), ...(notesShown() ? [t('📜 Notes')] : [])].filter(Boolean)).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
+// Words wrap at spaces, so a line of slack once they wrap at all
+const wordRows = (says, width) => Math.ceil(says.length / width) + (says.length > width ? 1 : 0)
 function oakRows(told, big) {
   const width = Math.max(10, (S.paneColumns ?? 0) - (big ? OAK_BIG_SIDE : OAK_SIDE) - (told.wider ? told.wider(big) : 0))
-  // Words wrap at spaces, so a line of slack once they wrap at all
-  const words = Math.ceil(told.says.length / width) + (told.says.length > width ? 1 : 0)
+  const words = wordRows(told.says, width)
   const buttonLines = oakButtonColumns(told) > width ? 2 : 1
   // A quiz's picture, and its names, framed, on as many lines as they wrap to
   const picture = told.picture ? pictureRows(told.picture.mon) : 0
@@ -245,7 +248,16 @@ export function sizeOak(room, sizedFor) {
 const waitsOnYou = (shown) => shown !== null && (tried(shown.key) || (isPicking(shown.key, S.errands[shown.key]) && (!ERRANDS[shown.key].trade || tradeReady(shown.key))))
 // A trade's two mons, the one you lack too, each with a caption over it
 const tradeShown = (shown) => Boolean(ERRANDS[shown.key].trade) && picksShown(shown.key)
-const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (tradeShown(shown) ? PICK_ROWS + 1 : waitsOnYou(shown) ? PICK_ROWS : 0))
+// The truck at Vermilion Harbor under them, or in their place, sized as Oak's row is: its gap, its
+// name, its words in a bubble wrapped beside its picture, wider than his, and its framed 🔍
+const TRUCK_SIDE = OAK_SIDE + Math.ceil(((TRUCK_SIZE[0] - NPC_SIZE[0]) * NPC_PX) / DESKTOP_CELL_PX)
+function truckRows() {
+  const under = truckHere()
+  if (!under) return 0
+  const width = Math.max(10, (S.paneColumns ?? 0) - TRUCK_SIDE)
+  return Math.max(1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + wordRows(t(TRUCK_WORDS[under]), width) + 1 + FRAME_ROWS)
+}
+const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (tradeShown(shown) ? PICK_ROWS + 1 : waitsOnYou(shown) ? PICK_ROWS : 0)) + truckRows()
 // Under the scene first: the phone's contacts, a call, or Oak's news, the call in the place of his,
 // a mon's picture, Mr. Mime's or Meowth's, the columns wider it is drawn
 const topTold = () => {
@@ -276,6 +288,9 @@ export function drawErrandRow(elements) {
 }
 
 function drawPersonRow(elements) {
+  return [...drawShownRow(elements), ...drawTruckRow(elements)]
+}
+function drawShownRow(elements) {
   const shown = shownErrand()
   if (!shown) return []
   const { Box, Text } = elements
@@ -297,6 +312,21 @@ function drawPersonRow(elements) {
     ...(words ? [speechBubble(elements, words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
     ...(askingClose(shown.key) ? asking : picksShown(shown.key) ? [pickChoices(elements, shown.key)] : []),
+  ])
+}
+
+// The truck at Vermilion Harbor, under the person shown if any: what it looks like today, and 🔍
+const TRUCK_WORDS = { bolt: 'An old truck stands by the pier. They say something hides under it...', mew: 'The old truck is back by the pier, and something pink glimmers under it!' }
+const truckButtons = () => [{ key: 'truck-look', label: t('🔍 Look under the truck'), frame: FRAME_GREY }]
+function drawTruckRow(elements) {
+  const under = truckHere()
+  if (!under) return []
+  const { Text } = elements
+  const [width, height] = TRUCK_SIZE
+  return personRow(elements, 'truck-row', { svg: { source: truckSvg(under === 'mew'), width: width * NPC_PX, height: height * NPC_PX }, who: t('Truck') }, [
+    Text({ bold: true, children: ['🚚 ' + whoAt({ who: 'Truck', at: TRUCK_PLACE })] }),
+    speechBubble(elements, t(TRUCK_WORDS[under])),
+    buttonsClient(elements, 'truck', truckButtons()),
   ])
 }
 
@@ -371,13 +401,16 @@ const rowPadding = () => (S.narrow ? 1 : 2)
 // more than a person's it takes
 const monWidth = (mon, px) => Math.round((SPRITES[mon].width * NPC_SIZE[1] * px) / SPRITES[mon].height)
 const monWider = (mon, px) => Math.max(0, Math.ceil((monWidth(mon, px) - NPC_SIZE[0] * px) / DESKTOP_CELL_PX))
-// A leader drawn as a gym's, at a person's size, and a mon in a person's place as tall as they would be
-function personRow(elements, key, { npc, leader, mon, who, px, tip = null }, lines) {
+// A leader drawn as a gym's, at a person's size, a mon in a person's place as tall as they would be,
+// and anything else by its own picture
+function personRow(elements, key, { npc, leader, mon, svg, who, px, tip = null }, lines) {
   const { Box, Svg } = elements
   const [width, height] = NPC_SIZE
-  const picture = mon
-    ? Svg({ source: stillSvg(mon, 'default'), alt: who, width: monWidth(mon, px), height: Math.round(height * px) })
-    : Svg({ source: leader ? bigLeaderSvg(leader) : bigNpcSvg(npc), alt: who, width: width * px, height: height * px })
+  const picture = svg
+    ? Svg({ ...svg, alt: who })
+    : mon
+      ? Svg({ source: stillSvg(mon, 'default'), alt: who, width: monWidth(mon, px), height: Math.round(height * px) })
+      : Svg({ source: leader ? bigLeaderSvg(leader) : bigNpcSvg(npc), alt: who, width: width * px, height: height * px })
   return [
     Box({
       key,
@@ -398,7 +431,7 @@ const BAND_BAR_CELLS = 6
 const BAND_PADDING = 1
 export function bandErrand(elements) {
   const shown = shownErrand()
-  if (!shown) return null
+  if (!shown) return bandTruck(elements)
   const { Box, Svg, Text } = elements
   const errand = ERRANDS[shown.key]
   const record = S.errands[shown.key]
@@ -428,4 +461,28 @@ export function bandErrand(elements) {
   const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name) + 1 + buttonRowCells(closeButtons(shown.key)), bar ? BAND_BAR_CELLS : 0, choiceSpecs ? buttonRowCells(choiceSpecs) : 0)
   const rows = Math.max(Math.ceil((height * NPC_PX) / DESKTOP_LINE_PX), lines.length)
   return { key: 'errand', parts, columns, rows, waits: Boolean(picks) }
+}
+
+// The truck on the band, with no one else to show: its picture, its name, and 🔍
+function bandTruck(elements) {
+  const under = truckHere()
+  if (!under) return null
+  const { Box, Svg, Text } = elements
+  const [width, height] = TRUCK_SIZE
+  const name = t('🚚 Truck')
+  const buttons = truckButtons()
+  const lines = [Text({ bold: true, children: [name] }), buttonsClient(elements, 'truck', buttons)]
+  const parts = [
+    Box({
+      key: 'band-truck',
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: BAND_PADDING,
+      flexShrink: 0,
+      children: [Svg({ source: truckSvg(under === 'mew'), alt: t('Truck'), width: width * NPC_PX, height: height * NPC_PX }), Box({ flexDirection: 'column', paddingLeft: 1, children: lines })],
+    }),
+  ]
+  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name), buttonRowCells(buttons))
+  const rows = Math.max(Math.ceil((height * NPC_PX) / DESKTOP_LINE_PX), 2 + FRAME_ROWS)
+  return { key: 'errand', parts, columns, rows, waits: false }
 }

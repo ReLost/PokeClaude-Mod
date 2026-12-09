@@ -2,6 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, HOUR, PANE, startedWith } from '../tests/helpers.ts'
 import { RUMOUR_WEEK_MS, RUMOURS, rumourNow, rumoursOf, rumoursText } from './rumours.js'
 import { xpAt } from './levels.js'
+import { S } from './state.js'
 
 // Lenny's rumours, his notebook in the Journal
 
@@ -10,6 +11,8 @@ const stats = () => ({ haunter: { xp: xpAt(30), food: FULL, happiness: FULL, cau
 const NO_FACTS = { dex: {}, errands: {} }
 
 test("Lenny brings his first two rumours at once, then one a week while fewer than two wait, Johto's waiting for Johto", () => {
+  // Lt. Surge not beaten yet, so the truck's waits too
+  S.gyms = {}
   const first = rumourNow(rumoursOf(undefined), { now: 1000 })
   expect(first.first).toBe(true)
   expect(first.brought.map((r) => r.key)).toEqual(['gorochu', 'magikarp'])

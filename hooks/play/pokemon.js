@@ -96,7 +96,7 @@ import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
 import { hasKey, KEY_ITEMS } from '../keyitems.js'
 import { legendRows } from './legends.js'
-import { errandCommand, errandEvent, pickCommand } from './errands.js'
+import { errandCommand, errandEvent, pickCommand, truckCommand } from './errands.js'
 import { storyCommand } from './story.js'
 import { callFeedWalk } from './trainerwalking.js'
 import { FOCUS_MINUTES, focusOn } from '../focus.js'
@@ -585,6 +585,8 @@ async function answerCommand($, e) {
     return roomCommand($)
   } else if (asked === 'rumours') {
     return rumoursCommand($)
+  } else if (asked === 'truck') {
+    return truckCommand($)
   } else if (asked === 'look' || asked.startsWith('look ')) {
     return lookCommand($, asked.slice('look'.length).trim())
   } else if (asked === 'name' || asked.startsWith('name ')) {
@@ -802,7 +804,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

@@ -7,7 +7,7 @@ import { cozyAside } from '../modes.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
 import { SEEN_SHADE } from '../pokedex.js'
-import { countLine, givenRumours, headLine, isChecked, lookLine, RUMOURS_TITLE, rumoursOf, rumoursText, saidLine } from '../rumours.js'
+import { countLine, givenRumours, headLine, isSettled, lookLine, RUMOURS_TITLE, rumoursOf, rumoursText, saidLine } from '../rumours.js'
 import { S } from '../state.js'
 import { RUMOURS_KEY } from '../storekeys.js'
 import { holdTab } from './guide.js'
@@ -19,7 +19,7 @@ const MON_PX = 36
 const NPC_PX = 2
 
 function rumourCard({ Box, Svg, Text }, rumours, rumour) {
-  const checked = isChecked(rumours, rumour.key)
+  const checked = isSettled(rumours, rumour)
   const picture = stillSvg(rumour.mon, rumour.shiny ? 'shiny' : 'default', checked ? null : SEEN_SHADE)
   return Box({
     key: 'rumour-' + rumour.key,

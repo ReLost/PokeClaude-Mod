@@ -15,6 +15,7 @@ import { BIG_TRAINER_SIZE, shade, TYPE_COLORS, trainerStamps } from './trainer-a
 import { ORNAMENTS } from './ruinsdig.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
+import { TRUCK_PHOTO, TRUCK_PHOTO_INKS } from './truck-art.js'
 
 const [W, H] = ROOM_SIZE
 const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12, A: 0xe0c4a8, D: 0xc4a484, H: 0x8a3ab8, I: 0xf06898, s: 0xd8c890 }
@@ -198,11 +199,12 @@ const CONSOLES = {
   snes: ['CCCCCCCCCC', 'CXXXCCrCpC', 'CCCCCCCCCC'],
   n64: ['MMMMMMMMMM', 'MMrMMyMMnM', 'MMMMMMMMMM'],
 }
-// The posters: the League's cup, and a map of Kanto
+// The posters: the League's cup, a map of Kanto, and the photo of the truck at Vermilion Harbor
 const POSTER = (ink) => ['B'.repeat(14), ...block(12, 16, ink).map((row) => 'B' + row + 'B'), 'B'.repeat(14)]
 const MAP = ['oooooooooooo', 'oaaaooooooao', 'oaoooyooooao', 'ooooooooaaao', 'oayooooooooo', 'ooooooyooooo', 'oooaaaoooooo', 'ooooooooyooo', 'oaaooooooooo', 'oooooooaaaoo', 'ooyoooooooao', 'oooooaaooooo', 'oooooooooooo', 'oaaooooyoooo', 'oooooooooooo', 'oooooooooooo']
 function posterStamps(key, x) {
   if (key === 'league') return [stamp(x + 4, 6, CUP, INKS), stamp(x, 0, POSTER('o'), INKS)]
+  if (key === 'truck') return [stamp(x + 1, 1, TRUCK_PHOTO, { ...INKS, ...TRUCK_PHOTO_INKS }), stamp(x, 0, POSTER('o'), INKS)]
   return [stamp(x + 1, 1, MAP, INKS), stamp(x, 0, POSTER('o'), INKS)]
 }
 const POSTER_AT = [90, 106]

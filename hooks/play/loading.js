@@ -38,7 +38,7 @@ import { loadRoute } from './routing.js'
 import { applyDex, markMissedEvolutions, saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, showForMode } from './switching.js'
 import { errandsOf } from '../errands.js'
-import { loadHidden } from './errands.js'
+import { loadHidden, readTruck } from './errands.js'
 import { storyOf } from '../story.js'
 import { focusOf } from '../focus.js'
 import { tellKeyItems } from './keynews.js'
@@ -165,6 +165,7 @@ export async function loadSave($) {
   S.bikeOn = (await $.store.get(BICYCLE_KEY)) !== false
   S.errands = errandsOf(await $.store.get(ERRANDS_KEY))
   await loadHidden($)
+  await readTruck($)
   S.story = storyOf(await $.store.get(STORY_KEY))
   S.toastsImportant = (await $.store.get(TOASTS_KEY)) === 'important'
   const savedLanguage = await $.store.get(LANGUAGE_KEY)

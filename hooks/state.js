@@ -724,6 +724,8 @@ export const S = {
   errands: {},
   npcSaid: null,
   errandsHidden: {},
+  // The truck at Vermilion Harbor, as truck.js reads it and play/errands.js writes it
+  truck: { looked: null, from: null, found: null },
   // Riding the Bicycle once earned, on unless /pokemon bicycle off
   bikeOn: true,
   // What the key items are earned by: the species caught, the best streak of days, and the

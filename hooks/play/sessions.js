@@ -40,7 +40,7 @@ import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
 import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
-import { loadHidden } from './errands.js'
+import { loadHidden, readTruck } from './errands.js'
 import { storyOf } from '../story.js'
 import { syncUnown } from './unown.js'
 import { toast } from './toasts.js'
@@ -449,6 +449,7 @@ async function syncBonuses($, settingsDue) {
   }
   // Someone sent off till tomorrow in another session, gone here too
   await loadHidden($)
+  await readTruck($)
   // A Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallsUsed + ' ' + S.streakBest
   // One thrown here and still shaking is spent, though the store hears of it only once it holds

@@ -19,7 +19,7 @@ import { badgeRow, legendLines } from './cardpane.js'
 import { runOn } from '../workdays.js'
 import { displayName } from '../names.js'
 import { hashBy } from '../periods.js'
-import { beddings, isEarned, nextDecor, PLUSHES_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
+import { beddings, isEarned, nextDecor, PLUSHES_SHOWN, POSTERS_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
 import { activeEvent } from '../events.js'
 import { GARDEN_BERRIES, gardenOf, stageOf } from '../garden.js'
 import { DEX } from '../dex.js'
@@ -253,7 +253,7 @@ async function dexSaved($) {
   return saved && typeof saved === 'object' ? saved : {}
 }
 // The decorations as far as the save has come
-const roomDecorOf = (dex) => roomDecor({ dex, champion: isChampion(), bestRun: S.streak?.best ?? 0, trainerLevel: S.trainerLevel ?? 1, toured: S.tourCount, visited: [...S.toured].map((i) => ROUTES[i].name), garden: isOpen('garden'), towerBest: S.tower?.best ?? 0 })
+const roomDecorOf = (dex) => roomDecor({ dex, champion: isChampion(), bestRun: S.streak?.best ?? 0, trainerLevel: S.trainerLevel ?? 1, toured: S.tourCount, visited: [...S.toured].map((i) => ROUTES[i].name), garden: isOpen('garden'), towerBest: S.tower?.best ?? 0, truckPhoto: S.truck.found !== null })
 export async function roomData($) {
   const now = await $.clock.now()
   const dex = await dexSaved($)
@@ -363,7 +363,7 @@ export async function pressRoom($, key) {
   const data = await roomData($)
   const { [part]: _, ...rest } = data.setup
   const setup = value === 'auto' ? rest : { ...data.setup, [part]: chosenNow(data, part, value) }
-  if (setup[part] === undefined && value !== 'auto') return replyToast($, t('The shelf holds {n} plushes.', { n: PLUSHES_SHOWN }))
+  if (setup[part] === undefined && value !== 'auto') return replyToast($, part === 'posters' ? t('The wall holds {n} posters.', { n: POSTERS_SHOWN }) : t('The shelf holds {n} plushes.', { n: PLUSHES_SHOWN }))
   await setDrawn($, ROOM_SETUP_KEY, setup)
   tabChangedAlone(ROOM_PANE_ID)
 }
@@ -375,13 +375,13 @@ async function roomTapped($) {
 // What Cozy mode sets aside, as it says
 export const ROOM_ASIDE = 'Your room and its decorations'
 // A part's choice once a press changes it: one of a choice of one, or a poster or plush put up or
-// taken down from what shows now, none past the shelf's room
+// taken down from what shows now, none past the wall's or the shelf's room
 function chosenNow(data, part, value) {
   if (part === 'plant' || part === 'cup') return value === 'on'
   if (part !== 'posters' && part !== 'plushes') return value
   const now = data.shows[part]
   if (now.includes(value)) return now.filter((one) => one !== value)
-  return part === 'plushes' && now.length >= PLUSHES_SHOWN ? undefined : [...now, value]
+  return now.length >= (part === 'plushes' ? PLUSHES_SHOWN : POSTERS_SHOWN) ? undefined : [...now, value]
 }
 // The same kept between the picture's frames, read again only once the tab is drawn for another
 // reason: its draws counted, less those the frames made

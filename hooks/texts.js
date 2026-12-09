@@ -460,6 +460,7 @@ export const HELP = [
     ['event', 'The event on now, or the next one'],
     ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
     ['quests', "Today's three quests and how far along they are; quests off turns them off, quests on back on"],
+    ['truck', "Look under the old truck by the pier at Vermilion Harbor, there once Lt. Surge is beaten, on a day you're there. On the desktop it stands under the scene with its own button"],
     ['pick <what>', "Take a reward: what someone you helped on an errand gives, like the Helix or the Dome Fossil, what a finished task gives, or a Trader's swap, confirmed with pick <mon> confirm"],
   ]],
   ['Your story', [

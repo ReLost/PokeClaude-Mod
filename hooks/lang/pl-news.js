@@ -119,6 +119,10 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.1
+  'An old truck': 'Stara ciężarówka',
+  '🚚 With the Thunder Badge won, an old truck stands by the pier at Vermilion Harbor. Lenny has heard something about it.':
+    '🚚 Gdy odznaka Thunder jest już Twoja, przy molo w Vermilion Harbor stoi stara ciężarówka. Lenny coś o niej słyszał.',
   // 1.1.0
   'Rumours to check': 'Plotki do sprawdzenia',
   '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.':

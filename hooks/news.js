@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.1',
+    icon: '🚚',
+    title: 'An old truck',
+    rank: 1,
+    items: ['🚚 With the Thunder Badge won, an old truck stands by the pier at Vermilion Harbor. Lenny has heard something about it.'],
+  },
+  {
     version: '1.1.0',
     icon: '📓',
     title: 'Rumours to check',
