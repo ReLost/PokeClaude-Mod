@@ -1331,8 +1331,11 @@ test("an update that brought several things frames each under its own headline, 
   expect(at(headlineOf(first), text)).toBeLessThan(at(first.items[0], text))
   expect(at(first.items.at(-1), text)).toBeLessThan(at(headlineOf(second), text))
   expect(at(headlineOf(second), text)).toBeLessThan(at(second.items[0], text))
+  // Every update shown, so the one found is drawn however many came since
   await startedWith($, on, { newsSeen: n.version, pane: true })
-  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const view = await mount($, 'whatsnew', "What's new")
+  await view.press({ key: 'news-all', in: 'news-all' })
+  const drawn = JSON.stringify(await view.drawn())
   expect(at(JSON.stringify(headlineOf(first)), drawn)).toBeGreaterThan(-1)
   expect(at(first.items.at(-1), drawn)).toBeLessThan(at(JSON.stringify(headlineOf(second)), drawn))
   expect(at(JSON.stringify(headlineOf(second)), drawn)).toBeLessThan(at(second.items[0], drawn))

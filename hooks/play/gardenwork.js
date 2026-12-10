@@ -18,6 +18,9 @@ import { isHot, isRaining, seasonOf } from '../weather.js'
 import { asleepAt } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { isOnStage } from '../wild.js'
+import { stageOf } from '../garden.js'
+import { guestAt } from '../gardenguests.js'
+import { goldSilver } from '../johto.js'
 
 export const GARDEN_MODES = JOB_MODES
 const jobName = (role) => 'garden-' + role
@@ -38,6 +41,16 @@ export async function readGardenWork($) {
 }
 // The season and the weather over a garden, as garden.js weighs them
 export const weatherNow = (garden) => ({ season: seasonOf(S.nowMs), beds: garden.plots.length, rain: isRaining(), hot: isHot() })
+// The wild visitor at the garden now, of the kinds it may have, at its first bed in flower or ripe,
+// as { mon, flies, bed }, or null: none this while, or nothing in flower
+const mayVisit = (guest) => (!guest.johto || goldSilver()) && Boolean(SPRITES[guest.mon])
+export function guestNow(garden = S.garden) {
+  const bed = gardenOn() && garden ? garden.plots.findIndex((plot) => stageOf(plot) >= 3) : -1
+  const guest = bed === -1 ? null : guestAt(S.nowMs, mayVisit)
+  return guest ? { mon: guest.mon, flies: Boolean(guest.flies), bed } : null
+}
+// Whether the Spearow that snatched a berry still circles the garden
+export const spearowNow = () => S.nowMs < S.gardenSpearowUntil
 // Your mon on the garden's bench while it isn't battling, asleep at night as in your room, or null
 export const benchNow = () => (SPRITES[S.mon] && !isOnStage(S.wild) ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', asleep: asleepAt(new Date(S.nowMs).getHours()) } : null)
 
@@ -49,8 +62,8 @@ for (const role of ROLES) registerJob(jobName(role), () => S.gardenWork?.roles[r
 // roles' kinds works the first only; each role holding the one working, or one picked by hand while
 // it rests too, so no other job takes it meanwhile; none held while the garden is shut, nor by a
 // role waiting. The Garden tab drawn again as a helper changes or rests, the rain or the heat
-// starts or stops over it, the season turns, or your mon on the bench changes, nods off, or leaves
-// it for a battle.
+// starts or stops over it, the season turns, your mon on the bench changes, nods off, or leaves it
+// for a battle, or a visitor or the Spearow comes or goes.
 export function settleGardenHelpers() {
   const roles = S.gardenWork && gardenOn() ? rolesAtWork() : []
   const party = partyList()
@@ -63,7 +76,7 @@ export function settleGardenHelpers() {
     setWorking(jobName(role), held ?? null)
     if (roles.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => ROLE_JOBS[role].isResting(state, name, S.nowMs)))
   }
-  const sky = JSON.stringify([isRaining(), isHot(), seasonOf(S.nowMs), benchNow()])
+  const sky = JSON.stringify([isRaining(), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()])
   const rested = resting.join()
   if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && sky === S.gardenSky && rested === S.gardenResting) return
   S.gardenWorking = working

@@ -8,7 +8,9 @@
 // its own by SMIL so the tab never draws again for it, the helpers at work: the waterer by the
 // first bed with drops falling on it, the seed picker in front stooping now and then, and the
 // pollinator flying over the beds with pollen drifting down, sparkles over them all while all three
-// work; your mon on the bench, bobbing or asleep; the rain or the snow, and the night's light over all.
+// work; your mon on the bench, bobbing or asleep; a wild visitor by a plant in flower, or hovering
+// over it; the Spearow that snatched a berry circling; the rain or the snow, and the night's light
+// over all.
 
 import { stamp } from './art.js'
 import { GARDEN_BERRIES, stageOf } from './garden.js'
@@ -268,9 +270,9 @@ const twinkling = (shown, begin, inner) => `<g opacity="0">${smilShown(shown, be
 const steps = (at) => Array.from({ length: MOVE_STEPS }, (_, i) => at(i))
 const paths = (stamps) => stampsPaths([...stamps].reverse(), W, H)
 // A helper's picture standing with its feet on a row, its left edge at x, or its middle at x when
-// centred
-function monStamp(name, x, feet, { flip = false, centred = false } = {}) {
-  const { rows, colors } = shrunk(name, 'default', HELPER_MOST)
+// centred, shrunk to most pixels
+function monStamp(name, x, feet, { flip = false, centred = false, most = HELPER_MOST } = {}) {
+  const { rows, colors } = shrunk(name, 'default', most)
   const height = rows.length - lift(rows)
   const left = centred ? x - Math.floor(rows[0].length / 2) : x
   return stamp(left, feet - height, rows.slice(0, height).map((row) => (flip ? [...row].reverse().join('') : row)), colors)
@@ -333,16 +335,33 @@ function benchSvg({ name, variant, asleep }, begin) {
   const zs = [0, 4].map((frame) => twinkling(steps((i) => Math.floor(i / 4) % 2 === frame / 4), begin, paths(zsOver(left + rows[0].length - 2, SEAT[1] - height + 2, frame))))
   return mon + zs.join('')
 }
+// A wild visitor by the plant of the bed it visits, standing on the soil at its right, or one that
+// flies hovering over it, bobbing
+const GUEST_MOST = 24
+function guestSvg({ mon, flies, bed }, begin) {
+  const [x, y] = plantAt(BEDS[bed])
+  const shown = flies ? monStamp(mon, x + PLOT_SIZE / 2, y + 3, { centred: true, most: GUEST_MOST }) : monStamp(mon, x + PLOT_SIZE - 3, y + PLOT_SIZE, { most: GUEST_MOST })
+  return moving(steps((i) => [0, flies ? Math.round(2 * Math.sin((i / MOVE_STEPS) * 4 * Math.PI)) : i % 12 === 7 ? -1 : 0]), begin, paths([shown]))
+}
+// The Spearow that snatched a berry, circling high over the garden
+const SPEAROW_MOST = 22
+const SPEAROW_AT = [96, 24]
+const CIRCLE = steps((i) => [Math.round(40 * Math.cos((i / MOVE_STEPS) * 2 * Math.PI)), Math.round(6 * Math.sin((i / MOVE_STEPS) * 2 * Math.PI))])
+const spearowSvg = (begin) => moving(CIRCLE, begin, paths([monStamp('spearow', ...SPEAROW_AT, { centred: true, most: SPEAROW_MOST })]))
+
 // What moves, over the back: your mon on the bench, as its name, variant and whether asleep, the
-// helpers working, as names in their roles, over the garden's beds, and the rain or the snow, begun
-// begin seconds into its loop, or null with nothing moving
-export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.length, bench = null }, begin = 0) {
+// helpers working, as names in their roles, over the garden's beds, a wild visitor as { mon, flies,
+// bed }, the Spearow, and the rain or the snow, begun begin seconds into its loop, or null with
+// nothing moving
+export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.length, bench = null, guest = null, spearow = false }, begin = 0) {
   const parts = [
     bench ? benchSvg(bench, begin) : '',
+    guest ? guestSvg(guest, begin) : '',
     workers.water ? watererSvg(workers.water, begin) : '',
     workers.grass ? pickerSvg(workers.grass, begin) : '',
     workers.bug ? pollinatorSvg(workers.bug, begin, beds) : '',
     workers.water && workers.grass && workers.bug ? sparklesSvg(begin) : '',
+    spearow ? spearowSvg(begin) : '',
     rain ? rainSvg(begin, snow) : '',
   ].join('')
   return parts ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${parts}</svg>` : null

@@ -30,6 +30,9 @@ import { isDownpour, skyOf } from '../weather.js'
 import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
+import { followerOf } from '../gardenguests.js'
+import { gardenWorkOf } from '../gardenwork.js'
+import { guestFollowed } from './garden.js'
 import { logOnce } from './errors.js'
 import { chainPick, markNewKind } from './chaining.js'
 import { chainRolls } from '../chain.js'
@@ -47,7 +50,7 @@ import { spiritPick, startTrainer, storyEncounter } from './story.js'
 import { storyOn } from '../story.js'
 import { t } from '../i18n.js'
 import { dayKey, shortDate } from '../dates.js'
-import { ABRA_DAY_KEY, ASK_BIRTHDAY_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, DEBUG_KEY, DEX_KEY, EVENT_SEEN_KEY, EVENT_SEEN_YEARS_KEY, FULL_MOON_KEY, LEGEND_LUCK_KEY, LEGEND_REST_KEY, MEW_AT_KEY, PORYGON_DAY_KEY, ROAD_BLOCK_KEY, STATS_KEY, TOOLS_SEEN_KEY, TURNS_TOTAL_KEY, WILD_AT_KEY } from '../storekeys.js'
+import { ABRA_DAY_KEY, ASK_BIRTHDAY_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, DEBUG_KEY, DEX_KEY, EVENT_SEEN_KEY, GARDEN_WORK_KEY, EVENT_SEEN_YEARS_KEY, FULL_MOON_KEY, LEGEND_LUCK_KEY, LEGEND_REST_KEY, MEW_AT_KEY, PORYGON_DAY_KEY, ROAD_BLOCK_KEY, STATS_KEY, TOOLS_SEEN_KEY, TURNS_TOTAL_KEY, WILD_AT_KEY } from '../storekeys.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
@@ -127,6 +130,7 @@ export async function maybeSpawn($) {
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
     const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
+    if (visit && pick.follows) smallToast($, '🌼 ' + t('The {mon} from your garden followed you!', { mon: displayName(pick.mon) }))
     return
   }
   // A mon a moment brings comes as it happens, not waiting on the gate
@@ -175,6 +179,7 @@ export async function maybeSpawn($) {
     marked(moonPick(now, skyOf(now), Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)), 'moon') ??
     (await snorlaxHere($, now, seenDex)) ??
     laprasSurfing() ??
+    (await gardenFollower($, now, seenDex)) ??
     daily ??
     chainPick(seenDex, Math.random) ??
     ((pooled = true), chancePick(seenDex))
@@ -190,14 +195,14 @@ export async function maybeSpawn($) {
   markNewKind(next, seenDex)
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
   // A ghost no one can tell, never a kind to tell apart by how long it stays
-  if (!plain && !next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) {
+  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && isGhostHere(next.key)) {
     next.ghost = true
     delete next.newKind
   }
   const own = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
   if (!next.ghost && !next.spirit && (await shinyRoll($, next, seenDex, { own }))) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!plain && !next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
@@ -205,6 +210,14 @@ export async function maybeSpawn($) {
   await $.store.set(WILD_AT_KEY, { at: now + nextWait(), by: me })
   next.claimedAt = now
   S.claimedPick = next
+  if (next.follows) await guestFollowed($)
+}
+
+// The day's first visitor to your garden, following you once into the wild, as it may come wild,
+// or null; Cozy mode, which sets the garden aside, has none
+async function gardenFollower($, now, dex) {
+  const mon = S.cozy ? null : followerOf(gardenWorkOf(await $.store.get(GARDEN_WORK_KEY)).guest, dayKey(now))
+  return mon && comesWild(mon, dex) ? { ...encounterOf(mon), follows: true } : null
 }
 
 // A pick of the day's species while it's still to catch, however it came, is the mon of the

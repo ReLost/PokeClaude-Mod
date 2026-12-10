@@ -730,6 +730,11 @@ export const S = {
   // The rain, the heat, the season, and your mon on the bench over the Garden tab as last drawn, so
   // it draws again once any changes
   gardenSky: '',
+  // The garden's visitor as this session last noted it for the day and marked it seen, each by its
+  // quarter of an hour and kind, and till when the Spearow that snatched a berry circles it
+  gardenGuestNoted: '',
+  gardenGuestSeen: '',
+  gardenSpearowUntil: 0,
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴
   gardenResting: '',
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

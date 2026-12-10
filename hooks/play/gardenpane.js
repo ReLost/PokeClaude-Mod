@@ -1,7 +1,8 @@
 // The Garden tab and /pokemon garden: the garden seen from above and in front, its beds as many as
 // it has grown and each plant as far as it has, dressed for the season and the weather, your mon on
-// its bench; under it how many plots it has and the berries to its next, what the season and the
-// weather do, each plot in words, planting and picking by hand with auto garden off, and the helpers
+// its bench, a wild visitor at a plot in flower, the Spearow that snatched a berry; under it how
+// many plots it has and the berries to its next, what the season and the weather do, the visitor,
+// each plot in words, planting and picking by hand with auto garden off, and the helpers
 // in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
@@ -11,9 +12,11 @@ import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden
 import { ROLES } from '../gardenwork.js'
 import { t } from '../i18n.js'
 import { nameOf } from '../records.js'
+import { displayName } from '../names.js'
+import { seeGuest } from './garden.js'
 import { S } from '../state.js'
 import { skyOf } from '../weather.js'
-import { benchNow, couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode, weatherNow } from './gardenwork.js'
+import { benchNow, guestNow, spearowNow, couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode, weatherNow } from './gardenwork.js'
 import { helperLabel, REGISTER_SORTS } from './jobs.js'
 import { roomLayers, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
@@ -24,7 +27,7 @@ export async function gardenData($) {
   const roles = await gardenRoles($)
   const { picked, scarecrow } = S.gardenWork
   const garden = gardenOf(await savedGarden($), picked)
-  return { garden, picked, roles, weather: weatherNow(garden), scarecrow: scarecrow !== null }
+  return { garden, picked, roles, weather: weatherNow(garden), scarecrow: scarecrow !== null, guest: guestNow(garden) }
 }
 
 // How many plots the garden has, and the berries to the next
@@ -33,6 +36,9 @@ export const bedsLine = ({ garden, picked }) => {
   const plots = '🌱 ' + t('Plots {n}/{all}', { n: garden.plots.length, all: BEDS_MOST })
   return plots + ' · ' + (left === null ? t('the garden is grown in full') : left === 1 ? t('one more berry picked grows the next') : t('{n} more berries picked grow the next', { n: left }))
 }
+
+// The wild visitor at the garden now, or nothing
+const guestLines = ({ guest }) => (guest ? ['🌼 ' + t('A wild {mon} visits your garden.', { mon: displayName(guest.mon) })] : [])
 
 // What the season and the weather do to the garden now, a line each
 export function weatherLines({ weather, roles }) {
@@ -55,7 +61,7 @@ export function weatherLines({ weather, roles }) {
 // kept so while the same helpers work, so a redraw never starts its loop over
 function movingOf(data) {
   const workers = Object.fromEntries(data.roles.map((view) => [view.role, view.working]))
-  const scene = { workers, rain: data.weather.rain, snow: data.weather.season === 'winter', beds: data.garden.plots.length, bench: benchNow() }
+  const scene = { workers, rain: data.weather.rain, snow: data.weather.season === 'winter', beds: data.garden.plots.length, bench: benchNow(), guest: data.guest, spearow: spearowNow() }
   const key = JSON.stringify(scene)
   if (S.gardenMovingDrawn?.key !== key) S.gardenMovingDrawn = { key, svg: gardenMovingSvg(scene, -((S.nowMs / 1000) % MOVE_LOOP_S).toFixed(2)) }
   return S.gardenMovingDrawn.svg
@@ -121,7 +127,7 @@ export function gardenPane(elements, data, columns) {
     children: [
       Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
       gardenPicture(elements, data, columns),
-      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...weatherLines(data).map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
+      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...[...weatherLines(data), ...guestLines(data)].map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
       ...tending,
       Text({ bold: true, children: [t('🧑‍🌾 Helpers from your Box')] }),
       ...data.roles.map((view) => roleSection(elements, view)),
@@ -144,6 +150,7 @@ export const gardenText = (data, auto) =>
     t('Your garden:'),
     bedsLine(data),
     ...weatherLines(data),
+    ...guestLines(data),
     ...data.garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })),
     t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')),
     ...data.roles.flatMap(roleWords),
@@ -154,7 +161,11 @@ export const gardenText = (data, auto) =>
 export async function gardenCommand($, typed) {
   const [role, ...rest] = typed.toLowerCase().split(' ')
   const asked = rest.join(' ')
-  if (!role) return { text: gardenText(await gardenData($), S.autoGarden) }
+  if (!role) {
+    const data = await gardenData($)
+    if (data.guest) await seeGuest($, data.guest)
+    return { text: gardenText(data, S.autoGarden) }
+  }
   if (!ROLES.includes(role)) return { text: t('The garden has three roles: {roles}.', { roles: ROLES.join(', ') }) }
   if (asked === 'list' || asked.startsWith('list ')) {
     const by = asked.slice('list'.length).trim() || 'dex'

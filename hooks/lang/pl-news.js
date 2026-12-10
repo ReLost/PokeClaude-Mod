@@ -120,6 +120,9 @@ export const PL_NEWS = {
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
   // 1.2.0
+  'Garden visitors': 'Goście w ogrodzie',
+  '🌼 Wild mons drop by the plots in flower, the kinds the season and the hour bring, and one a day may follow you out.': '🌼 Do kwitnących grządek zaglądają dzikie mony, jakie przynosi pora roku i dnia, a jeden dziennie może pójść za Tobą.',
+  '🐦 Mind the Spearow: it has an eye on your berries.': '🐦 Uważaj na Spearowa: ma oko na Twoje jagody.',
   'A garden for every season': 'Ogród na każdą porę roku',
   "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.": '🌦️ Ogród żyje razem z rokiem: wiosną kwitnie, jesienią daje więcej, zimą zwalnia, a deszcz go podlewa.',
   '🏡 A garden grown in full gets its greenhouse, Mom sends something for it, and your mon has a bench out there.': '🏡 Rozrośnięty w pełni ogród dostaje szklarnię, Mama coś dla niego przysyła, a Twój mon ma tam ławkę.',

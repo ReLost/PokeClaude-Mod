@@ -2,7 +2,8 @@
 // the garden as last saved by any session every GARDEN_TICKS, the helpers working through them as
 // they do, when auto garden also picks the ripe plots and plants the empty ones, so it tends itself
 // beside your work, as the season and the weather grow it; the berries picked grow it a bed now and
-// then, and at SCARECROW_BEDS Mom sends a scarecrow
+// then, a Spearow snatching one now and then, and at SCARECROW_BEDS Mom sends a scarecrow; and its
+// wild visitors, the day's first following you into the wild
 
 import { TICK_MS } from '../constants.js'
 import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
@@ -12,7 +13,10 @@ import { S } from '../state.js'
 import { changeBag, takeItem } from './bag.js'
 import { claimed } from './saving.js'
 import { note } from './journaling.js'
-import { changeGardenWork, gardenOn, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
+import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
+import { markDex } from './saving.js'
+import { guestSlot, spearowSnatches } from '../gardenguests.js'
+import { dayKey } from '../dates.js'
 import { smallToast, toast } from './toasts.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
@@ -158,9 +162,9 @@ const risen = (before, after) =>
   )
 
 // The ripe plots' berries, counted, as many as each berry gives, one more in autumn, twice as many
-// now and then with a helper pollinating, each by its plot, and the garden with those plots left
-// empty: saved before the berries go in the bag, so a session claiming the garden after finds
-// nothing ripe
+// now and then with a helper pollinating, one fewer now and then as a Spearow snatches it, each by
+// its plot, and the garden with those plots left empty: saved before the berries go in the bag, so
+// a session claiming the garden after finds nothing ripe
 function picked(garden, work, workers, season) {
   const picks = []
   const plots = garden.plots.map((p, plot) => {
@@ -168,7 +172,8 @@ function picked(garden, work, workers, season) {
     const [least, most] = GARDEN_BERRIES[p.berry].harvest
     const count = least + Math.floor(Math.random() * (most - least + 1)) + harvestMore(season)
     const twice = Boolean(workers.bug) && Math.random() < twiceChance(work.roles.bug, workers.bug, p.berry)
-    picks.push({ plot, item: GARDEN_BERRIES[p.berry].item, count: twice ? count * 2 : count, twice })
+    const snatched = spearowSnatches(Math.random(), work.scarecrow !== null)
+    picks.push({ plot, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0), twice, snatched })
     return { berry: null, water: 0 }
   })
   return { garden: { ...garden, plots }, picks }
@@ -198,14 +203,44 @@ async function grown($, picks) {
   note($, 'garden', words)
   panesChanged()
 }
-// The berries picked into the bag, each told
+// The berries picked into the bag, each told, and a Spearow that snatched one circling the garden
+// a while
+const SPEAROW_MS = 2 * 60 * 1000
 async function bagPicks($, picks) {
-  for (const { item, count, twice } of picks) {
+  for (const { item, count, twice, snatched } of picks) {
     await changeBag($, (bag) => withItem(bag, item, count))
-    const words = t('{count} {berries}', { count, berries: item.slice(0, -1) + 'ies', item: itemName(item) })
-    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : ''))
+    const words = t('{count} {berries}', { count, berries: count === 1 ? item : item.slice(0, -1) + 'ies', item: itemName(item) })
+    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A Spearow snatched one on its way!') : ''))
     note($, 'garden', t('Picked {picked} from the garden', { picked: words }))
+    if (!snatched) continue
+    note($, 'garden', t('A Spearow snatched a berry from your garden!'))
+    S.gardenSpearowUntil = S.nowMs + SPEAROW_MS
   }
+}
+
+// The garden's wild visitor now noted as the day's to follow you into the wild once, if none was
+// yet today, and seen while the Garden tab is open, each once a visit
+export async function stepGardenGuest($) {
+  const guest = guestNow()
+  if (!guest) return
+  const visit = guestSlot(S.nowMs) + guest.mon
+  if (S.gardenGuestNoted !== visit) {
+    S.gardenGuestNoted = visit
+    const day = dayKey(S.nowMs)
+    await changeGardenWork($, (work) => (work.guest?.day === day ? null : { ...work, guest: { day, mon: guest.mon, came: false } }))
+  }
+  if (S.openTabs.has(GARDEN_PANE_ID)) await seeGuest($, guest)
+}
+// The visitor marked seen in the Pokédex, once a visit
+export async function seeGuest($, guest) {
+  const visit = guestSlot(S.nowMs) + guest.mon
+  if (S.gardenGuestSeen === visit) return
+  S.gardenGuestSeen = visit
+  await markDex($, guest.mon, { seen: S.nowMs })
+}
+// The day's visitor come to you in the wild, so no session brings it again today
+export async function guestFollowed($) {
+  await changeGardenWork($, (work) => (work.guest && !work.guest.came ? { ...work, guest: { ...work.guest, came: true } } : null))
 }
 
 // The Garden tab's presses: plant a berry in the first empty plot, or pick every ripe one, each

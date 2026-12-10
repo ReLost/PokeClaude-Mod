@@ -8,7 +8,9 @@ import { ranchCandidates } from './ranch.js'
 import { digOf } from './ruinsdig.js'
 import { settleDigHelper } from './play/ruinsdig.js'
 import { settleGardenHelpers } from './play/gardenwork.js'
-import { nodesOf, propsOf } from '../tests/helpers.ts'
+import { HOUR, MINUTE, nodesOf, propsOf, working } from '../tests/helpers.ts'
+import { followerOf, GARDEN_GUESTS, GUEST_SLOT_MS, GUEST_STAY_MS, guestAt, guestOf, spearowSnatches } from './gardenguests.js'
+import { dayKey } from './dates.js'
 import { textOf } from '../tests/desktop.ts'
 import { momCall } from './calls.js'
 import { seasonOf } from './weather.js'
@@ -149,7 +151,7 @@ test('the berries picked grow the garden a plot at a time, from two to six', () 
   expect([0, 25, 199, 200].map(toNextBed)).toEqual([20, 35, 1, null])
   // The helpers' work as saved: every role taking turns with none picked yet, nothing picked, and with
   // none saved, counted as the berries the garden's plots take
-  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])), scarecrow: null })
+  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])), scarecrow: null, guest: null })
   const empty = { berry: null, water: 0 }
   // A version before's three plots count as four's berries, so its garden gives about what it gave
   expect(gardenWorkOf('garbage', { plots: [empty, empty, empty] }).picked).toBe(60)
@@ -545,4 +547,72 @@ test("the garden's scene dresses for the season and the heat, grows its greenhou
   expect(bench(false)).toContain('animateTransform')
   expect(bench(true)).not.toBe(bench(false))
   expect(gardenMovingSvg({ workers: {}, rain: true, snow: true })).not.toBe(gardenMovingSvg({ workers: {}, rain: true }))
+})
+
+test('wild mons visit the garden one quarter of an hour in three, for its first minutes, of the kinds the season and the hour bring', () => {
+  const day = new Date(2026, 6, 1).getTime()
+  const kanto = (guest) => !guest.johto
+  const slots = Array.from({ length: 96 }, (_, k) => day + k * GUEST_SLOT_MS)
+  const visits = slots.map((at) => guestAt(at, kanto)).filter(Boolean)
+  expect(visits.length).toBeGreaterThan(16)
+  expect(visits.length).toBeLessThan(48)
+  for (const at of slots) {
+    const guest = guestAt(at, kanto)
+    expect(guestAt(at + GUEST_STAY_MS - 1, kanto)).toBe(guest)
+    expect(guestAt(at + GUEST_STAY_MS, kanto)).toBeNull()
+    if (!guest) continue
+    const hour = new Date(at).getHours()
+    expect(guest.seasons).toContain('summer')
+    expect(guest.johto).toBeUndefined()
+    if (guest.hours !== 'any') expect(guest.hours).toBe(hour < 6 || hour >= 20 ? 'night' : 'day')
+  }
+  // Johto's kinds once you set off for it
+  expect(slots.map((at) => guestAt(at)).some((guest) => guest?.johto)).toBe(true)
+  // A winter's day without Johto has Pidgey alone, by day
+  const winter = Array.from({ length: 96 }, (_, k) => guestAt(new Date(2026, 0, 10).getTime() + k * GUEST_SLOT_MS, kanto)).filter(Boolean)
+  expect(new Set(winter.map((guest) => guest.mon))).toEqual(new Set(['pidgey']))
+  expect(GARDEN_GUESTS.every((guest) => guest.seasons.length > 0)).toBe(true)
+})
+
+test("the day's visitor to follow you is kept sound, and follows you on its day till it came", () => {
+  expect(guestOf({ day: '2026-07-01', mon: 'oddish' })).toEqual({ day: '2026-07-01', mon: 'oddish', came: false })
+  expect(guestOf({ day: '2026-07-01', mon: 'mewtwo' })).toBeNull()
+  expect(guestOf('garbage')).toBeNull()
+  expect(followerOf(guestOf({ day: '2026-07-01', mon: 'oddish' }), '2026-07-01')).toBe('oddish')
+  expect(followerOf(guestOf({ day: '2026-07-01', mon: 'oddish' }), '2026-07-02')).toBeNull()
+  expect(followerOf(guestOf({ day: '2026-07-01', mon: 'oddish', came: true }), '2026-07-01')).toBeNull()
+  expect([0, 0.05, 0.1].map((random) => spearowSnatches(random, false))).toEqual([true, true, false])
+  expect([0, 0.05].map((random) => spearowSnatches(random, true))).toEqual([true, false])
+})
+
+test('a visitor at a plot in flower is named, seen in the Pokédex, and kept as the day’s to follow you', async ($, on) => {
+  const kanto = (guest) => !guest.johto
+  const summer = new Date(2026, 6, 1, 12).getTime()
+  const at = Array.from({ length: 96 }, (_, k) => summer + k * GUEST_SLOT_MS).find((slot) => guestAt(slot, kanto) && guestAt(slot + 40000, kanto)) as number
+  const mon = guestAt(at, kanto).mon
+  const flower = { berry: 'oran', water: GARDEN_BERRIES.oran.water - 1 }
+  const { saved, clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [flower, { berry: null, water: 0 }], units: WATER_UNITS } }, at - 1000)
+  await clock.advance(32000)
+  expect(saved.gardenWork.guest).toEqual({ day: dayKey(at), mon, came: false })
+  expect(await run($, 'garden')).toContain('A wild ' + mon[0].toUpperCase() + mon.slice(1) + ' visits your garden.')
+  expect(Number.isFinite(saved.dex[mon].seen)).toBe(true)
+})
+
+test("the day's garden visitor comes as the next wild mon, once, told as it follows you", { timeoutMs: 120000 }, async ($, on) => {
+  const saved: Record<string, any> = { trainerLevel: 5, wildAt: { at: HOUR - MINUTE, by: 'other' }, gardenWork: { picked: 0, guest: { day: dayKey(HOUR), mon: 'pidgey', came: false } } }
+  const { clock, toasts, read } = await working($, on, saved)
+  for (let k = 0; k < 6 && !toasts.some((t) => / appeared!/.test(t)); k++) {
+    await read()
+    await clock.advance(30000)
+  }
+  expect(toasts.find((t) => / appeared!/.test(t))).toMatch(/wild Pidgey/)
+  expect(toasts).toContain('🌼 The Pidgey from your garden followed you!')
+  expect(saved.gardenWork.guest.came).toBe(true)
+})
+
+test('a Spearow snatching a berry circles the garden in its scene, and a visitor stands by its plant or hovers over it', () => {
+  const svg = (scene: Record<string, unknown>) => gardenMovingSvg({ workers: {}, rain: false, ...scene })
+  expect(svg({ spearow: true })).toContain('animateTransform')
+  expect(svg({ guest: { mon: 'oddish', flies: false, bed: 0 } })).not.toBe(svg({ guest: { mon: 'oddish', flies: true, bed: 0 } }))
+  expect(svg({ guest: { mon: 'oddish', flies: false, bed: 0 } })).not.toBe(svg({ guest: { mon: 'oddish', flies: false, bed: 3 } }))
 })

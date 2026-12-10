@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.2.2',
+    icon: '🌼',
+    title: 'Garden visitors',
+    rank: 1,
+    items: [
+      '🌼 Wild mons drop by the plots in flower, the kinds the season and the hour bring, and one a day may follow you out.',
+      '🐦 Mind the Spearow: it has an eye on your berries.',
+    ],
+  },
+  {
     version: '1.2.1',
     icon: '🌦️',
     title: 'A garden for every season',
