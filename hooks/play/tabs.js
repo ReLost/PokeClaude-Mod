@@ -1251,7 +1251,9 @@ export function registerTabs(on) {
       radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: t(name) })), 'journal-filter-' + S.journalFilter),
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
-    const page = journalPage(journal, roomUnderIntro(e), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
+    // Lenny's notebook a button away once he has brought a rumour, its frame making the count's line taller
+    const notebookShown = givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0
+    const page = journalPage(journal, roomUnderIntro(e) - (notebookShown ? FRAME_ROWS : 0), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
     S.journalPage = page.page
     const row = (entry) => {
       const svg = picture(entry)
@@ -1280,8 +1282,7 @@ export function registerTabs(on) {
     const none = t(filtered ? 'No entries of this kind yet. All shows every one.' : 'Nothing here yet.')
     const shown = journal.length === 0 ? [Text({ dimColor: true, children: [none] })] : [...days, ...pager]
     const count = filtered ? t('Showing {n} of {total} entries.', { n: journal.length, total: all.length }) : t('{n} entries in your journal.', { n: all.length })
-    // Lenny's notebook a button away once he has brought a rumour
-    const notebook = givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0 ? [buttonsClient(elements, 'open-rumours', [{ key: 'open-rumours', label: t("📓 Lenny's rumours"), frame: FRAME_GREY }])] : []
+    const notebook = notebookShown ? [buttonsClient(elements, 'open-rumours', [{ key: 'open-rumours', label: t("📓 Lenny's rumours"), frame: FRAME_GREY }])] : []
     const countRow = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [count] }), ...notebook] })
     return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, countRow, ...shown] }))
   })

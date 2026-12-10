@@ -32,6 +32,7 @@ import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup, rumourSlips } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
 import { weeklyTypeQuiz } from './play/typequiz.js'
+import { weeklyLoreQuiz } from './play/lorequiz.js'
 import { calledGone, weeklyAlph } from './play/alph.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
@@ -281,6 +282,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null
+  // The save's count just now, the truck's too
+  if (S.turnsTotal !== null) S.truckTurns = S.turnsTotal
   await countTools($, calls, tests).catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
@@ -297,6 +300,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await rumourSlips($).catch((err) => logOnce($, err))
   await weeklyQuiz($).catch((err) => logOnce($, err))
   await weeklyTypeQuiz($).catch((err) => logOnce($, err))
+  await weeklyLoreQuiz($).catch((err) => logOnce($, err))
   await legendFan($).catch((err) => logOnce($, err))
   await lostLetter($).catch((err) => logOnce($, err))
   await grandparentsVisit($).catch((err) => logOnce($, err))

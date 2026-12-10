@@ -4,7 +4,7 @@ import { startedWith } from '../tests/desktop.ts'
 import { binderDue, binderOf, binderPage, CARD_DAYS } from './binder.js'
 import { momCall } from './calls.js'
 import { RUMOURS, rumourNow, rumoursOf } from './rumours.js'
-import { roomPicture, roomSpots } from './room-art.js'
+import { bookRoom, roomPicture, roomSpots } from './room-art.js'
 import { roomShows, roomDecor } from './roomdecor.js'
 import { labTrophies } from './labwork.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
@@ -39,7 +39,7 @@ test('with a Kadabra caught, Mom sends the binder for the bookcase, and the room
   expect(saved.kadabraBinder.sent).toBeGreaterThanOrEqual(NOON)
   expect(saved.kadabraBinder.card).toBe(null)
   expect(toasts.some((toast: string) => toast.includes('Mom sent you a card binder'))).toBe(true)
-  expect(await run($, 'room')).toContain("📒 Mom's card binder: ✓ Abra, · Kadabra: an empty pocket")
+  expect(await run($, 'room')).toContain("📒 Mom's card binder: ✓ Abra · Kadabra: an empty pocket")
 })
 
 test('20 days on, the card comes by itself in her parcel', { timeoutMs: 60000 }, async ($, on) => {
@@ -69,6 +69,8 @@ test('the binder stands in the bookcase, the books stopping short of it, and a c
   expect(roomPicture({ ...scene, binder: true }).back).not.toBe(roomPicture(scene).back)
   expect(roomSpots({ ...scene, binder: true }).map((spot: { thing: string }) => spot.thing)).toContain('binder')
   expect(roomSpots(scene).map((spot: { thing: string }) => spot.thing)).not.toContain('binder')
+  // Three books' room fewer with it
+  expect(bookRoom(true)).toBe(bookRoom(false) - 3)
 })
 
 test('Mom asks after the card once it came, and with a Kadabra about, now and then her spoons are bent', () => {
@@ -79,9 +81,9 @@ test('Mom asks after the card once it came, and with a Kadabra about, now and th
   expect(momCall(facts, always(0.1))).not.toContain('spoons')
 })
 
-test('on a call after the card came Mom asks after it, once', { timeoutMs: 60000 }, async ($, on) => {
+test('on a call after the card came Mom asks after it, marked said so it comes once', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', dex: KADABRA, kadabraBinder: { sent: NOON - 30 * DAY, card: NOON - DAY } }, {}, { now: NOON })
-  await run($, 'call mom')
+  expect(await run($, 'call mom')).toContain('Did my parcel reach you?')
   expect(saved.kadabraBinder.told).toBe(true)
 })
 

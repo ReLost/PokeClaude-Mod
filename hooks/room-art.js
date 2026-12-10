@@ -62,8 +62,10 @@ const DEX_CASE = ['B'.repeat(DEX_SLOTS + 2), ...Array.from({ length: 21 }, (_, y
 const BINDER = ['ccc', 'cwc', 'cwc', 'ccc', 'ccc', 'cwc', 'ccc', 'ccc']
 const BINDER_INKS = { c: 0x3a5cc0, w: 0xf0e8d0 }
 const BINDER_AT = [DEX_CASE_AT[0] + 1 + DEX_SLOTS - BINDER[0].length, DEX_CASE_AT[1] + 12]
+// The books the bookcase has room for, Mom's binder taking the last few slots of its lower shelf
+export const bookRoom = (binder) => DEX_SLOTS * 2 - (binder ? BINDER[0].length : 0)
 const spineStamps = (books, binder) =>
-  books.slice(0, DEX_SLOTS * 2 - (binder ? BINDER[0].length : 0)).map((color, i) => {
+  books.slice(0, bookRoom(binder)).map((color, i) => {
     const tall = i % 3 === 0 ? 8 : 7
     return stamp(DEX_CASE_AT[0] + 1 + (i % DEX_SLOTS), DEX_CASE_AT[1] + 1 + Math.floor(i / DEX_SLOTS) * 10 + 9 - tall, block(1, tall, 'X'), { X: color })
   })
@@ -77,7 +79,7 @@ const SCREEN = [16, 11]
 export const PORYGON_CARD = 'porygon-card'
 const CARD_INKS = { n: 0x24346e, z: 0xb8c4e8 }
 function cardStamps() {
-  const mon = shrunk('porygon', 'default', 8)
+  const mon = shrunk('porygon', 'default', 8, sleepingFrame('porygon', 'idle', 'default'))
   return [
     stamp(SCREEN_AT[0] + 2, SCREEN_AT[1] + SCREEN[1] - mon.rows.length + lift(mon.rows), mon.rows, mon.colors),
     stamp(SCREEN_AT[0] + SCREEN[0] - 5, SCREEN_AT[1] + 1, BIG_Z, CARD_INKS),

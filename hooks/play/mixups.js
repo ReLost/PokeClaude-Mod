@@ -94,7 +94,8 @@ export async function rumourSlips($) {
   if (S.choosing || due.length === 0 || due.join() === settledFor) return
   const saved = await $.store.get(OAK_SLIPS_KEY)
   const slips = saved && typeof saved === 'object' ? saved : {}
-  const id = due.find((one) => slips[one] !== 'sorry')
+  // One he slipped over and hasn't owned up to yet comes first, before a new slip
+  const id = due.find((one) => slips[one] === 'slip') ?? due.find((one) => slips[one] !== 'sorry')
   if (!id) {
     settledFor = due.join()
     return

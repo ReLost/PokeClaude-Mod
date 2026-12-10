@@ -119,16 +119,19 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.5
+  "Professor Oak's lore quiz": 'Quiz wiedzy Profesora Oaka',
+  '📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.': '📚 Od piątku, raz w tygodniu, Profesor Oak pyta o historię Pokémonów, a za dobrą odpowiedź daje jagodę.',
   // 1.1.4
-  "Professor Oak's old notes": 'Stare notatki profesora Oaka',
-  '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a profesor Oak trochę się zapędzi.',
+  "Professor Oak's old notes": 'Stare notatki Profesora Oaka',
+  '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a Profesor Oak trochę się zapędzi.',
   // 1.1.3
   'A binder from Mom': 'Segregator od Mamy',
   '📒 Get a Kadabra, and Mom will have something for your bookcase.': '📒 Zdobądź Kadabrę, a Mama przyśle coś do Twojej biblioteczki.',
   // 1.1.2
   'Off the air': 'Poza anteną',
   '📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows: from Professor Oak, Lenny, Nurse Joy, and the TV in your room.':
-    '📺 Złap Porygona, a za nim przyjdzie łagodny kawałek telewizyjnej historii Pokémonów: od profesora Oaka, Lenny’ego, siostry Joy i telewizora w Twoim pokoju.',
+    '📺 Złap Porygona, a za nim przyjdzie łagodny kawałek telewizyjnej historii Pokémonów: od Profesora Oaka, Lenny’ego, Siostry Joy i telewizora w Twoim pokoju.',
   '🌙 The TV in your room stays on in the evening, till bedtime.': '🌙 Telewizor w Twoim pokoju gra też wieczorem, aż do pory snu.',
   // 1.1.1
   'An old truck': 'Stara ciężarówka',
@@ -139,9 +142,9 @@ export const PL_NEWS = {
   '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.':
     '📓 Lenny, fan legend, przynosi teraz plotki ze świata Pokémonów. Jego notes otwiera się z Dziennika albo komendą /pokemon rumours.',
   'Look into each one: Lenny stamps it TRUE or MYTH, and Professor Oak tells what really happened in the games and the anime.':
-    'Sprawdź każdą: Lenny ostempluje ją jako PRAWDĘ albo MIT, a profesor Oak opowie, jak było naprawdę w grach i w anime.',
+    'Sprawdź każdą: Lenny ostempluje ją jako PRAWDĘ albo MIT, a Profesor Oak opowie, jak było naprawdę w grach i w anime.',
   // 1.0.1
-  '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Trade button.':
+  '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Make the trade button.':
     '🔁 Handlarz mówi, czego szuka, i pokazuje oba mony, tego, którego oddajesz, i tego, którego dostajesz, z jednym przyciskiem 🔁 Wymień się.',
   "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.":
     'U Handlarza, którego mona jeszcze nie masz, jest on szary i bez przycisku, a ten, którego mona już masz, mówi Ci o tym.',

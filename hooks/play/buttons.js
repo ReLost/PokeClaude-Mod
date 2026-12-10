@@ -50,6 +50,7 @@ import { debugTap, nicknameMon, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
 import { answerTypeQuiz } from './typequiz.js'
+import { answerLoreQuiz } from './lorequiz.js'
 import { probeFault } from './probe.js'
 import { bringBack, challengeReady, challengeRegion, gymRegion, viewGyms } from './gyms.js'
 import { challengeWaits } from './challenges.js'
@@ -60,7 +61,7 @@ import { toggleOpen, unfold } from './folds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
-import { callBack, endTradeTry, lookUnderTruck, pickCommand, sendOff } from './errands.js'
+import { callBack, endTradeTry, pickCommand, pressTruck, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_PLAIN, DEX_REGIONS, DEX_SHINY, DEX_SHOWS, REGION_DEX } from '../pokedex.js'
 import { dexKey } from '../dex.js'
@@ -555,7 +556,7 @@ export async function pressButton($, key) {
   if (key === 'open-ranch') return ranchOpen() ? openRanchPane($, true) : replyToast($, ranchLockedWords())
   if (key === 'open-news') return openNewsPane($, true)
   if (key === 'open-rumours') return openRumoursPane($, true)
-  if (key === 'truck-look') return lookUnderTruck($)
+  if (key === 'truck-look') return pressTruck($)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()
@@ -983,6 +984,10 @@ async function pressGuide($, key) {
     $.ui.invalidate('ui.render')
   } else if (key.startsWith('oak-typequiz:')) {
     replyToast($, (await answerTypeQuiz($, key.slice('oak-typequiz:'.length))).text)
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('oak-lorequiz:')) {
+    const [question, letter] = key.slice('oak-lorequiz:'.length).split(':')
+    replyToast($, (await answerLoreQuiz($, letter ?? '', question)).text)
     $.ui.invalidate('ui.render')
   } else if (key.startsWith('oak-elm:')) {
     replyToast($, (await pickElmStarter($, key.slice('oak-elm:'.length))).text)

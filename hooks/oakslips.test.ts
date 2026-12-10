@@ -62,6 +62,17 @@ test('with both caught, one slip at a time: Pikablu owned up to, then Gorochu', 
   expect(saved.oakNews).toContain(rumourSlip('gorochu'))
 })
 
+test("a slip not owned up to yet comes before a new one: Gorochu's apology before Pikablu's slip", { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = saveWith({ dex: { marill: CAUGHT, raichu: CAUGHT }, oakSlips: { gorochu: 'slip' } })
+  const { clock } = await startedWith($, on, saved, HOUR)
+  await $.turn.complete(turn('t1'))
+  await clock.advance(2000)
+  expect(saved.oakSlips).toEqual({ gorochu: 'sorry' })
+  expect(saved.oakNews).toContain(rumourSorry('gorochu'))
+  expect(saved.oakNews).not.toContain(rumourSlip('pikablu'))
+})
+
 test('in Cozy mode too', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const saved: Record<string, any> = saveWith({ mode: 'cozy', dex: { raichu: CAUGHT } })

@@ -27,6 +27,7 @@ import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
+import { LORE_QUIZ, loreQuizNewsOf } from './lorequiz.js'
 import { elmNewsOf, johtoWaitsNewsOf } from './departing.js'
 import { ELM_NEWS, JOHTO_WAITS_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
@@ -246,6 +247,7 @@ const oakOf = (news) => {
   if (news.startsWith('mixup')) return mixupNewsOf(news)
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith('typequiz')) return typeQuizNewsOf(news)
+  if (news.startsWith('lorequiz')) return loreQuizNewsOf(news)
   if (news === ELM_NEWS) return elmNewsOf(news)
   if (news === JOHTO_WAITS_NEWS) return johtoWaitsNewsOf(news)
   if (news.startsWith(AWAY_CAUGHT_NEWS)) return awayCaughtNewsOf(news)
@@ -268,7 +270,7 @@ const OAK_WAITING = 8
 // told: the quizzes asked and Professor Oak's slip, whose answer and apology come after it; the
 // answer and the apology themselves make room as any other does
 // The word on a mode switched to is held too, as what follows a switch would push it out first
-const held = (news) => typeof news === 'string' && ([QUIZ, TYPE_QUIZ, MIXUP, ELM_NEWS].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY)) || news.startsWith(MODE_NEWS))
+const held = (news) => typeof news === 'string' && ([QUIZ, TYPE_QUIZ, LORE_QUIZ, MIXUP, ELM_NEWS].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY)) || news.startsWith(MODE_NEWS))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
@@ -312,7 +314,7 @@ export const oakWaiting = () => S.oakNews.filter(toldNow).length
 export const oakMore = () => Math.max(0, (trying() && S.guideTried.news.length > 0 ? S.guideTried.news.length : oakWaiting()) - 1)
 
 // A quiz's question, which waits on an answer only you can give
-const asks = (news) => typeof news === 'string' && (news.startsWith(QUIZ) || news.startsWith(TYPE_QUIZ))
+const asks = (news) => typeof news === 'string' && (news.startsWith(QUIZ) || news.startsWith(TYPE_QUIZ) || news.startsWith(LORE_QUIZ))
 // Every news waiting done with at once, by Got all, each kept in his notes already as it was
 // told; a quiz's question, what Cozy mode sets aside, and news another session told since wait on
 export function oakAllDone($) {

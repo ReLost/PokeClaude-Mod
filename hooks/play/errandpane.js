@@ -101,7 +101,7 @@ export const takeButton = (key) => {
 // pictures of the two, Trade names both
 function tradeButtons(key, onBand = false) {
   const { wants, gives } = ERRANDS[key].trade
-  const label = onBand ? t('🔁 {wants} ➜ {gives}', { wants: displayName(wants), gives: displayName(gives) }) : t('🔁 Trade')
+  const label = onBand ? t('🔁 {wants} ➜ {gives}', { wants: displayName(wants), gives: displayName(gives) }) : t('🔁 Make the trade')
   return asked(PANE_ID, 'trade') === key
     ? [{ key: 'errand-pick-' + wants + ' confirm', label: t('Yes, trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GOLD }, { key: 'errand-trade-no', label: t('Cancel'), plain: true }]
     : [{ key: 'errand-pick-' + wants, label, variant: 'primary', frame: FRAME_GREY }]
@@ -217,13 +217,20 @@ const notesShown = () => isOpen('lab') && !S.cozy
 const oakButtonColumns = (told) => (told.labels ?? [told.show && t(told.show.label), t('Got it'), ...(notesShown() ? [t('📜 Notes')] : [])].filter(Boolean)).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
 // Words wrap at spaces, so a line of slack once they wrap at all
 const wordRows = (says, width) => Math.ceil(says.length / width) + (says.length > width ? 1 : 0)
+// Framed buttons' rows: whole buttons wrap, each line starting afresh, a column between two counted
+// with each and the width a column wider for the last's; a label wider than the line wraps inside
+// its frame, its line as tall as its tallest
+function framedRows(labels, width) {
+  const lines = wrapLines(labels, (label) => cellsOf(label) + FRAMED_BUTTON + 1, width + 1)
+  return lines.reduce((sum, line) => sum + Math.max(...line.map((label) => wrappedRows(label, width - FRAMED_BUTTON))) + FRAME_ROWS, 0)
+}
 function oakRows(told, big) {
   const width = Math.max(10, (S.paneColumns ?? 0) - (big ? OAK_BIG_SIDE : OAK_SIDE) - (told.wider ? told.wider(big) : 0))
   const words = wordRows(told.says, width)
   const buttonLines = oakButtonColumns(told) > width ? 2 : 1
   // A quiz's picture, and its names, framed, on as many lines as they wrap to
   const picture = told.picture ? pictureRows(told.picture.mon) : 0
-  const choices = told.choices ? Math.ceil(told.choices.reduce((sum, { label }) => sum + label.length + FRAMED_BUTTON + 1, 0) / width) * (1 + FRAME_ROWS) : 0
+  const choices = told.choices ? framedRows(told.choices.map(({ label }) => label), width) : 0
   return Math.max(big ? OAK_BIG_ROWS : 1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + words + picture + choices + buttonLines * (1 + FRAME_ROWS))
 }
 // A mon Oak shows, its pixels QUIZ_PX CSS pixels each, with a row of air over and under it, and
@@ -368,11 +375,8 @@ const contactsShown = () => S.phoneOpen && !S.call
 const phoneRows = () => {
   const { contacts, waits } = phoneView()
   const width = Math.max(10, (S.paneColumns ?? 0) - rowPadding() - 2)
-  // Whole buttons wrap, each line starting afresh, a column between two counted with each and the
-  // width a column wider for the last's
-  const lines = wrapLines(contacts, (c) => cellsOf(c.label) + FRAMED_BUTTON + 1, width + 1).length
   const words = [t('Who would you like to call?'), ...waits.map(([who, ms]) => busyLine(who, ms, S.nowMs))].reduce((sum, text) => sum + wrappedRows(text, width), 0)
-  return 2 + words + lines * (1 + FRAME_ROWS)
+  return 2 + words + framedRows(contacts.map(({ label }) => label), width)
 }
 function drawPhoneRow(elements) {
   const { Box, Text } = elements

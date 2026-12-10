@@ -274,6 +274,7 @@ export const S = {
   roomSnack: null,
   roomSnackDue: false,
   roomChannel: 0,
+  roomChannelDay: null,
   // The room's button the pointer is over, its words told over it
   roomTip: null,
   // The thing of the room whose section shows under it, clicked in the picture, or null
@@ -726,6 +727,9 @@ export const S = {
   errandsHidden: {},
   // The truck at Vermilion Harbor, as truck.js reads it and play/errands.js writes it
   truck: { looked: null, from: null, found: null },
+  // The save's answered turns as last read for the truck, other sessions' too, kept apart from
+  // turnsTotal so a sync between a turn's count and its events leaves that turn's own number
+  truckTurns: null,
   // Riding the Bicycle once earned, on unless /pokemon bicycle off
   bikeOn: true,
   // What the key items are earned by: the species caught, the best streak of days, and the

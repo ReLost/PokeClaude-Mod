@@ -34,12 +34,13 @@ import { RATED_AT, ratingWords } from './oakreports.js'
 import { boxSpot, frameUndrawn, roomColumns, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
 import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
+import { loreShelfLine, loreShelfOf } from './lorequiz.js'
 import { isOpen } from '../trainerlevel.js'
 import { t, typeName } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GOLD } from '../clients.js'
 import { LAB_PANE_ID } from './paneids.js'
-import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
+import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, LORE_QUIZ_SHELF_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
 
 // The room moves on a frame every LAB_FRAME_TICKS while the tab is open, its people a step, its
 // looks, as Oak's blink and the steam, a frame
@@ -135,6 +136,7 @@ export async function labData($) {
     research: research ? researchGoals(research, facts) : [],
     shelf: quizShelfOf(await $.store.get(QUIZ_SHELF_KEY)).toReversed(),
     typeShelf: typeShelfOf(await $.store.get(TYPE_QUIZ_SHELF_KEY)).toReversed(),
+    loreShelf: loreShelfOf(await $.store.get(LORE_QUIZ_SHELF_KEY)).toReversed(),
     waiting: quiz?.asked && !quiz.tried && !quiz.answered && !quiz.revealed && Object.hasOwn(SPRITES, quiz.mon) ? quiz.mon : null,
     notes: oakNotesOf(await $.store.get(OAK_NOTES_KEY)),
   }
@@ -184,6 +186,10 @@ const incubatorWarmth = (data) =>
     : [t('Empty: an Egg waiting goes in, or one of his own in {turns}.', { turns: counted(data.incubator.turns, 'turn') })]
 // The type quiz's answers, the newest TYPES_SHOWN, ✓ for a right pick, and how many were right
 const rightSoFar = (data) => t('Type quiz: right {n} of {total} so far.', { n: data.typeShelf.filter((q) => q.right).length, total: data.typeShelf.length })
+// The lore quiz's questions with their answers, the newest LORE_SHOWN, ✓ for a right pick, and how many were right
+const LORE_SHOWN = 4
+const loreRightSoFar = (data) => t('Lore quiz: right {n} of {total} so far.', { n: data.loreShelf.filter((q) => q.right).length, total: data.loreShelf.length })
+const loreShelfLines = (data) => [...data.loreShelf.slice(0, LORE_SHOWN).map((q) => loreShelfLine(q.question) + (q.right ? ' ✓' : '')), loreRightSoFar(data)]
 const typeShelfLines = (data) => [
   ...data.typeShelf.slice(0, TYPES_SHOWN).map((q) => t('{answer} against {type}', { answer: typeName(q.answer), type: typeName(q.type, 'of') }) + (q.right ? ' ✓' : '')),
   rightSoFar(data),
@@ -263,6 +269,7 @@ export function labText(data) {
     ...(data.incubator ? incubatorLines(data) : []),
     t("Who's that Pokémon? shelf: {n} so far.", { n: data.shelf.length }),
     ...(data.typeShelf.length > 0 ? [rightSoFar(data)] : []),
+    ...(data.loreShelf.length > 0 ? [loreRightSoFar(data)] : []),
     t('/pokemon oak lists his notes.'),
   ].join('\n')
 }
@@ -335,6 +342,7 @@ export function labScreen(elements, data, columns) {
       ...(isOpen('specimen') && studiedLines(data).length > 0 ? [tabFold(elements, { name: 'lab-studied', title: '📌 ' + t('STUDIED MONS') }, studiedLines(data).map((line) => Text({ children: [line] })))] : []),
       tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?") }, shelfRows(elements, data, columns - 2)),
       tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ') }, data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]),
+      tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ') }, data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]),
       tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES') }, noteRows(elements, data)),
     ],
   })

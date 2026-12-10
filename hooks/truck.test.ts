@@ -35,6 +35,27 @@ test('the truck stands at Vermilion Harbor once Surge is beaten, and the first l
   expect(JSON.stringify(await pane.drawn())).not.toContain('truck-look')
 })
 
+test('two looks at once in a session, as a double press, take one, and Mew with one in the box leaves 3 Rare Candy, not 6', { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved = saveAt(VERMILION, { truck: { looked: 1, from: 500 }, turnsTotal: 2000 })
+  saved.stats.mew = { xp: xpAt(30), food: FULL, happiness: FULL, caught: true }
+  await startedWith($, on, saved, HOUR)
+  const replies = await Promise.all([run($, 'truck'), run($, 'truck')])
+  expect(Number.isFinite(saved.truck.found)).toBe(true)
+  expect(saved.journal.filter((e) => e.text.startsWith('Mew played with')).length).toBe(1)
+  expect(replies.filter((text) => text.includes('Something pink zipped out from under the truck')).length).toBe(1)
+  expect(toasts.filter((text) => text.includes('Rare Candy')).length).toBe(1)
+})
+
+test('/pokemon truck answers what it found once, with no toast saying it again', { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved = saveAt(VERMILION, { turnsTotal: 100 })
+  await startedWith($, on, saved, HOUR)
+  expect(await run($, 'truck')).toBe('🔩 Under the truck: a rusty bolt, and nothing else.')
+  expect(toasts).not.toContain('🔩 Under the truck: a rusty bolt, and nothing else.')
+  expect(await run($, 'truck')).toBe('No truck to look under at Vermilion Harbor today.')
+})
+
 test('no truck before Surge, nor at another place, nor in Cozy mode', () => {
   const node = (type: string) => (props: any) => ({ type, props })
   const elements = { Box: node('Box'), Text: node('Text'), Svg: node('Svg'), Client: node('Client') }
@@ -91,6 +112,16 @@ test('a backup restored leaves the count of turns past the save\'s own, and it b
   const saved = saveAt(VERMILION, { truck: { looked: 1, from: 5000 }, turnsTotal: 100 })
   await startedWith($, on, saved, HOUR)
   expect(saved.truck).toEqual({ looked: 1, from: 100, found: null })
+})
+
+test('a session still counting the turns from before a backup was put back finds no Mew yet', { timeoutMs: 60000 }, async ($, on) => {
+  const saved = saveAt(VERMILION, { truck: { looked: 1, from: 2000 }, turnsTotal: 5000 })
+  await startedWith($, on, saved, HOUR)
+  // A backup put back: the save counts fewer turns, this session still its own count from before
+  saved.turnsTotal = 2100
+  expect(await run($, 'truck')).toBe('No truck to look under at Vermilion Harbor today.')
+  expect(saved.truck.found ?? null).toBeNull()
+  expect(saved.stats.mew).toBeUndefined()
 })
 
 test('1500 answered turns after the bolt, something pink glimmers under the truck, and the look finds Mew for your box', { timeoutMs: 60000 }, async ($, on) => {

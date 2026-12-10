@@ -75,6 +75,7 @@ import { capsuleCommand } from './capsule.js'
 import { teamVisitCommand } from './teamvisits.js'
 import { answerQuiz, quizCommand } from './quiz.js'
 import { answerTypeQuiz, namesType, typeQuizCommand } from './typequiz.js'
+import { answerLoreQuiz, loreQuizCommand, namesLetter } from './lorequiz.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
 import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, loadTrainerName, nameCommand, welcomeAfresh, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
@@ -281,10 +282,13 @@ async function answerCommand($, e) {
     return reply
   } else if (asked === 'typequiz' && (reply = await typeQuizCommand($))) {
     return reply
+  } else if (asked === 'lorequiz' && (reply = await loreQuizCommand($))) {
+    return reply
   } else if (asked.startsWith('guess ')) {
     // In Cozy mode the answer says the quiz is set aside
-    // A type answers the type quiz, as no mon is named like one
+    // A type answers the type quiz, as no mon is named like one, and a, b or c the lore quiz
     const pick = asked.slice('guess '.length).trim()
+    if (namesLetter(pick)) return answerLoreQuiz($, pick)
     return namesType(pick) ? answerTypeQuiz($, pick) : answerQuiz($, pick)
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply

@@ -124,7 +124,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 📢 He tells you what's new as it comes, each with a button to the tab it's about.
 - 💡 The first time something happens, like the rain or a Bug, he explains it once.
 - 📞 Early each week he calls about the week gone by, and rates your Pokédex as it grows.
-- ❓ Once a week he asks *Who's that Pokémon?*, and from Wednesday, from Trainer Lv. 4, his type quiz, which type is super effective against one; a berry for each right answer.
+- ❓ Once a week he asks *Who's that Pokémon?*, and from Trainer Lv. 4 his type quiz from Wednesday, which type is super effective against one, and his lore quiz from Friday, on the history of Pokémon, three answers to pick; a berry for each right answer.
 - 📜 Everything he tells is kept as his notes, under 📜 Notes or with `/pokemon oak`.
 
 ### Professor Oak's Lab
@@ -136,7 +136,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🔍 From Lv. 6 he borrows a spare mon now and then for a day of study, sending it back with a gift; the mons he studied go up on his corkboard.
 - 🥚 From Lv. 8 his incubator warms a second Egg for you, better as your research grows.
 - 👆 Rest the pointer on anything in the Lab for a closer look.
-- 📜 His notes, his quiz shelf, and the research desk; `/pokemon lab` tells the main things in words.
+- 📜 His notes, his quiz shelves, and the research desk; `/pokemon lab` tells the main things in words.
 - ☕ Cozy mode sets the Lab aside.
 
 ### Your room
@@ -146,7 +146,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🏆 Your trophies: badges, the League's cup, fossils, and a gem for each legend.
 - 🧸 Decorations come by themselves as you play: plushes, posters, rugs, consoles, bedding, wallpaper, and more.
 - 🛠️ Set up your room picks the walls, the floor, and each decoration from what you earned.
-- 👆 Click what's in the room: the wardrobe, the TV's channels, your mon to pet it, the window's curtains, a do not disturb sign on the door.
+- 👆 Click what's in the room: the wardrobe, the TV's channels (it's off while the house sleeps), your mon to pet it, the window's curtains, a do not disturb sign on the door.
 - 🎄 The calendar and the seasons come in, and your journey's key items lie about the room.
 - 🖥️ Your PC holds Oak's study of your week; `/pokemon room` tells it in words.
 - ☕ Cozy mode sets your room aside.
@@ -360,6 +360,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `photo` | Save a photo of the scene |
 | `travel <place>`, `travel back` | Fast Travel to a place you've worked at, and back |
 | `travel stay <place>` | Once in Johto, move the journey back to the other region for good |
+| `truck` | Look under the old truck at Vermilion Harbor, once Lt. Surge is beaten, on a day you're there |
 | `johto go`, `johto <mon>` | Set off for Johto once Champion, and pick Professor Elm's starter |
 | `johto intro` | What Johto brings, and on the desktop its tab |
 | `bicycle on`, `bicycle off` | Ride the Bicycle, or put it away |
@@ -394,10 +395,11 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `journal` | What happened to your mons lately |
 | `oak` | Professor Oak's notes |
+| `rumours` | Lenny's notebook: the rumours he brought, each stamped as you look into it; on the desktop its tab |
 | `lab` | Professor Oak's tip of the day, his rating, and the research desk; on the desktop the Lab tab |
 | `room` | Your room's decorations, those nearest, the TV, and your week; on the desktop the Room tab |
 | `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
-| `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?*, or his type quiz with a type |
+| `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?*, his type quiz with a type, or his lore quiz with a, b or c |
 | `today` | The day at a glance |
 | `name <name>` | Your name, for your Trainer Card and friend codes |
 | `year` | Your year so far, in review |

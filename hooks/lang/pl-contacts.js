@@ -80,7 +80,7 @@ export const PL_CONTACTS = {
   'Do not let your mons go hungry or lonely for long. Rest and care are the best medicine!': 'Nie zostawiaj swoich monów długo głodnych ani samotnych. Odpoczynek i troska to najlepsze lekarstwo!',
   'Chansey says hello! We restocked the Potions this morning.': 'Chansey Cię pozdrawia! Rano uzupełniłyśmy zapas Potionów.',
   'You caught a Porygon? It reminds me of a December evening long ago, when many little patients came in at once after watching TV. We looked after every one, and they all went home well. Rest your eyes now and then, all right?':
-    'Masz Porygona? Przypomina mi się grudniowy wieczór dawno temu, gdy po obejrzeniu telewizji przyszło naraz wielu małych pacjentów. Zajęliśmy się każdym z nich i wszyscy wrócili zdrowi do domu. Daj czasem odpocząć oczom, dobrze?',
+    'Masz Porygona? Przypomina mi się grudniowy wieczór dawno temu, gdy po obejrzeniu telewizji przyszło naraz wielu małych pacjentów. Zajęłyśmy się każdym z nich i wszyscy wrócili zdrowi do domu. Daj czasem odpocząć oczom, dobrze?',
   // Blue
   'Smell ya later! ...Oh, you called me? I am busy being awesome.': 'Na razie! ...Co, dzwonisz do mnie? Jestem zajęty byciem niesamowitym.',
   'My team is way stronger than yours. Gramps even said so. Probably.': 'Moja drużyna jest dużo silniejsza od Twojej. Nawet dziadek tak powiedział. Chyba.',

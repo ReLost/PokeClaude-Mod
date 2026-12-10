@@ -17,6 +17,7 @@ import { friendshipOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { inBox, isGone } from '../status.js'
 import { addNews, MODE_NEWS, oakInTurn, oakTellsAnew } from './guide.js'
+import { claimed } from './saving.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
 import { RANCH_SPECIES } from '../ranch.js'
@@ -25,7 +26,7 @@ import { t } from '../i18n.js'
 import { FOSSILS } from '../errands.js'
 import { ANCIENT } from '../texts.js'
 import { openPanels, panelOpen, PANELS } from '../unown.js'
-import { LORE_TOLD_KEY, WORN_FLED_KEY } from '../storekeys.js'
+import { LORE_TOLD_CLAIM_KEY, LORE_TOLD_KEY, WORN_FLED_KEY } from '../storekeys.js'
 
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
 const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
@@ -48,7 +49,7 @@ const LORE = {
   'johto-babies': { says: 'Professor Elm called: Johto awaits! Eggs may hold baby Pokémon now too, the first forms of mons you know, like Pichu, Cleffa, and Igglybuff. Babies come only from Eggs, so keep one with you.' },
   'first-baby': { says: 'Professor Elm called: your first baby Pokémon hatched! Babies are a mystery we are only starting to understand. Raise it well: some evolve once they trust you, others as they grow stronger.' },
   // The first Porygon caught, and the TV episode it is known for, told gently
-  [PORYGON_LORE]: { cozy: true, says: "A Porygon, the first Pokémon made by people, out of computer code! It's known for an old TV episode from 1997 that was never shown again: its flashing lights made many viewers feel unwell. That was never Porygon's fault, so be kind to it. And when you watch TV, keep the lights on and sit back a little!" },
+  [PORYGON_LORE]: { cozy: true, says: "A Porygon, the first Pokémon made by people out of computer code! It's known for an old TV episode from 1997 that was never shown again: its flashing lights made many viewers feel unwell. That was never Porygon's fault, so be kind to it. And when you watch TV, keep the lights on and sit back a little!" },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen
@@ -349,11 +350,22 @@ export async function loreTold($, id) {
   const saved = await $.store.get(LORE_TOLD_KEY)
   return Array.isArray(saved) && saved.includes(id)
 }
-// News told once a save, under id, as loreTold keeps what was
+// News told once a save, under id, as loreTold keeps what was, by one of two sessions telling it
+// at once, as both do as they load; read again once claimed, so another's news told meanwhile is
+// kept, and this one told by neither twice. The claim lost to another session telling its own
+// news, this one is tried again once that's saved, so neither is lost.
+const toldOf = (saved) => (Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : [])
+const TELL_TRIES = 3
+const TELL_WAIT_MS = 1000
 async function tellOnce($, id, news) {
-  const saved = await $.store.get(LORE_TOLD_KEY)
-  const told = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : []
-  if (told.includes(id)) return
-  await $.store.set(LORE_TOLD_KEY, [...told, id])
-  await addNews($, news)
+  for (let tries = 0; tries < TELL_TRIES; tries++) {
+    if (toldOf(await $.store.get(LORE_TOLD_KEY)).includes(id)) return
+    if (await claimed($, LORE_TOLD_CLAIM_KEY)) {
+      const told = toldOf(await $.store.get(LORE_TOLD_KEY))
+      if (told.includes(id)) return
+      await $.store.set(LORE_TOLD_KEY, [...told, id])
+      return addNews($, news)
+    }
+    await $.clock.sleep(TELL_WAIT_MS).catch(() => {})
+  }
 }

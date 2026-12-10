@@ -68,13 +68,13 @@ function familyLine(key, dex) {
   return t('Family: {family}', { family: branch(base) })
 }
 
-// The lines for a mon met, its entry's text from flavorLine(key) once caught
 // A caught kind's bit of franchise history, its icon and words
 const TRIVIA = {
   porygon: ['📺', 'Its 1997 TV episode was never shown again'],
   marill: ['🔵', 'Once taken for a blue Pikachu, called Pikablu'],
   raichu: ['⚡', 'Once meant to evolve into Gorochu, cut from the games'],
 }
+// The lines for a mon met, its entry's text from flavorLine(key) once caught
 export function dexInfoLines(dex, key, flavorLine) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return []

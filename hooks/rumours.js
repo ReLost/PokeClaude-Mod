@@ -11,7 +11,7 @@ import { goldSilver } from './johto.js'
 import { isFullMoon } from './moon.js'
 import { S } from './state.js'
 import { isWon } from './story.js'
-import { skyOf } from './weather.js'
+import { termWords } from './surface.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // He brings one a week, while fewer than two wait to be checked
@@ -44,6 +44,7 @@ export const RUMOURS = [
     title: 'Mew under the truck',
     tells: "They say Mew hides under an old truck by the S.S. Anne's pier in Vermilion! Will you take a look?",
     hint: 'Go to Vermilion Harbor, Fast Travel takes you, and look under the truck by the pier.',
+    term: 'Go to Vermilion Harbor, /pokemon travel takes you, and /pokemon truck looks under the truck by the pier.',
     stamped: "Only a rusty bolt? A myth, then... Stamped. But I'm keeping an eye on that truck.",
     oak: "In Red and Blue a truck stands by the S.S. Anne's pier, reached only with a trick. Word went round that Mew hid under it, and players tried to push it with Strength. Nothing was ever there.",
     then: {
@@ -53,15 +54,18 @@ export const RUMOURS = [
     },
   },
   {
-    key: 'clefairy', mon: 'clefairy', verdict: 'true', checks: ({ now }) => skyOf(now) === 'night' && isFullMoon(now),
+    key: 'clefairy', mon: 'clefairy', verdict: 'true', checks: ({ now }) => isFullMoon(now),
     title: 'The Clefairy dance',
     tells: 'They say Clefairy come out to dance under a full moon! Will you keep an eye out?',
-    hint: 'Be here on a full moon night, after dark.',
+    hint: 'Be here around a full moon.',
     stamped: 'Full moon tonight, and look: Clefairy, dancing! TRUE, stamped twice!',
     oak: 'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.',
   },
   {
-    key: 'bill', mon: 'clefairy', verdict: 'true', checks: ({ errands }) => Number.isFinite(errands?.bill?.met),
+    // Met only between your rival's second battle and his third: a save past the third without him
+    // isn't brought it, and one that holds it already has it checked
+    key: 'bill', mon: 'clefairy', verdict: 'true', ready: () => !isWon(S.story, 'rival3') || Number.isFinite(S.errands.bill?.met),
+    checks: ({ errands }) => Number.isFinite(errands?.bill?.met) || isWon(S.story, 'rival3'),
     title: 'The man who became a Pokémon',
     tells: 'A scientist past Nugget Bridge turned himself into a Pokémon! That can\'t be true... can it?',
     hint: 'Visit Bill, past Nugget Bridge.',
@@ -90,7 +94,7 @@ export const RUMOURS = [
     tells: "They say Kadabra's trading card vanished for twenty years, all because of a man who bends spoons! Can you find one?",
     hint: 'Get a Kadabra, then keep an eye on what Mom sends you.',
     stamped: "Kadabra's card, in your binder?! TRUE: it was gone for years, and now it's back.",
-    oak: 'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2002 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.',
+    oak: 'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2003 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.',
   },
   {
     key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, checks: ({ dex }) => isCaught(dex?.marill),
@@ -152,7 +156,7 @@ export const RUMOURS_TITLE = "📓 Lenny's rumours"
 const NONE_YET = "🔒 Lenny's notebook opens once Lenny the legend fan drops by. He comes after you see your first legendary Pokémon."
 export const countLine = (rumours) => t('Rumours checked: {n}', { n: checkedCount(rumours) })
 export const saidLine = (rumour) => t('Lenny: “{words}”', { words: t(rumour.tells) })
-export const lookLine = (rumours, rumour) => (isChecked(rumours, rumour.key) ? t('📝 Professor Oak: {note}', { note: t(standing(rumours, rumour).oak) }) : '🔍 ' + t(rumour.hint))
+export const lookLine = (rumours, rumour) => (isChecked(rumours, rumour.key) ? t('📝 Professor Oak: {note}', { note: t(standing(rumours, rumour).oak) }) : '🔍 ' + t(termWords({ says: rumour.hint, term: rumour.term })))
 export const headLine = (rumours, rumour) => t(stampOf(rumours, rumour)) + ' · ' + t(rumour.title)
 
 export function rumoursText(rumours) {

@@ -23,6 +23,7 @@ import { logOnce } from './errors.js'
 import { evolveCommand } from './evolving.js'
 import { trainerIdOf } from './gifting.js'
 import { note } from './journaling.js'
+import { oakExplains, PORYGON_LORE } from './lore.js'
 import { panesChanged } from './panes.js'
 import { freshen, markDex, saveRecords } from './saving.js'
 import { forgetBonds } from './buddyvisits.js'
@@ -209,6 +210,7 @@ async function importNow($, words) {
   // A new one of the kind starts its bonds over, whatever one traded or released before had
   await forgetBonds($, mon)
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
+  if (mon === 'porygon') oakExplains($, PORYGON_LORE).catch((err) => logOnce($, err))
   await $.store.set(TRADES_IN_KEY, [traded.code, ...comeIn].slice(0, KEPT_IN))
   await markDay($, 'tradeIn')
   note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)

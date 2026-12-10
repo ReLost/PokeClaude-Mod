@@ -31,6 +31,24 @@ test("Lenny brings his first two rumours at once, then one a week while fewer th
   expect(rumourNow(allKanto, { now: 10 * RUMOUR_WEEK_MS, ...NO_FACTS })).toBe(null)
 })
 
+test("past your rival's third battle with Bill never met, Bill's rumour isn't brought, and one held already is checked", () => {
+  S.gyms = {}
+  S.errands = {}
+  S.story = { beats: { rival3: { step: 1, won: 1 } } }
+  const before = rumoursOf({ given: { gorochu: 1, magikarp: 1, clefairy: 1 }, checked: { gorochu: 2, magikarp: 2, clefairy: 2 }, at: 1 })
+  expect(rumourNow(before, { now: 10 * RUMOUR_WEEK_MS, ...NO_FACTS })?.brought.map((r) => r.key)).toEqual(['ditto'])
+  const held = rumoursOf({ given: { bill: 1 }, at: 1 })
+  expect(rumourNow(held, { now: 2, ...NO_FACTS })?.settled.key).toBe('bill')
+  S.story = { beats: {} }
+})
+
+test('the Clefairy rumour is checked on any answered turn around a full moon, by day too', () => {
+  const clefairy = RUMOURS.find((r) => r.key === 'clefairy')
+  const noons = Array.from({ length: 40 }, (_, i) => new Date(2026, 11, 1 + i, 12).getTime())
+  expect(noons.some((ms) => clefairy.checks({ now: ms }))).toBe(true)
+  expect(noons.some((ms) => !clefairy.checks({ now: ms }))).toBe(true)
+})
+
 test("a rumour looked into is stamped, and the notebook says Professor Oak's note in place of where to look, the newest first", () => {
   const rumours = rumoursOf({ given: { gorochu: 1, magikarp: 2, unknown: 3 }, at: 2 })
   expect(Object.keys(rumours.given)).toEqual(['gorochu', 'magikarp'])

@@ -21,5 +21,5 @@ export function truckHere() {
   const { looked, from, found } = S.truck
   if (S.cozy || !S.gyms.surge || found !== null || !storyPlaces().includes(TRUCK_PLACE)) return null
   if (looked === null) return 'bolt'
-  return Number.isFinite(S.turnsTotal) && S.turnsTotal - (from ?? 0) >= TRUCK_TURNS ? 'mew' : null
+  return Number.isFinite(S.truckTurns) && S.truckTurns - (from ?? 0) >= TRUCK_TURNS ? 'mew' : null
 }

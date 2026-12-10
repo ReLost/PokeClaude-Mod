@@ -9,7 +9,9 @@ import { dayKey } from './dates.js'
 // Porygon and the TV episode it is known for, told gently, nothing on screen ever flashing
 
 const NOON = new Date(2026, 11, 1, 12).getTime()
-const NIGHT = new Date(2026, 11, 1, 23).getTime()
+const NIGHT = new Date(2026, 11, 1, 20).getTime()
+// Late in the evening, with too little left of the day for the TV's card
+const LATE = new Date(2026, 11, 1, 23).getTime()
 const ASLEEP = new Date(2026, 11, 2, 2).getTime()
 const PORYGON = { porygon: { seen: 1, caught: 1 } }
 const CARD = 'This episode will not air. Porygon is fast asleep instead.'
@@ -32,7 +34,7 @@ test("Porygon's Pokédex entry says its episode was never shown again, once caug
   expect(dexInfoLines({ porygon: { seen: 1 } }, 'porygon', () => null).join(' ')).not.toContain('📺')
 })
 
-test("the room's TV shows Porygon's card for its first lit day, still and dark blue", { timeoutMs: 60000 }, async ($, on) => {
+test("the room's TV shows Porygon's card for its first lit day", { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: PORYGON }, {}, { now: NOON })
   // Mom's news looks in, giving the card its day
   await clock.advance(31000)
@@ -42,13 +44,38 @@ test("the room's TV shows Porygon's card for its first lit day, still and dark b
   expect(JSON.stringify(await tab.drawn())).toContain('24346e')
 })
 
-test('caught in the evening, the card and the caption come together; while you sleep, the TV is off and both wait', { timeoutMs: 60000 }, async ($, on) => {
+test('caught in the evening, the card and the caption come together', { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: PORYGON }, {}, { now: NIGHT })
   await clock.advance(31000)
   expect(saved.porygonTv).toEqual({ card: dayKey(NIGHT), caption: dayKey(NIGHT) })
   const words = await run($, 'room')
   expect(words).toContain(CARD)
   expect(words).toContain(CAPTION)
+})
+
+test('caught late in the evening, the card waits for the next day you are here, and the caption for the evening after', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: { porygon: { seen: LATE, caught: LATE } } }, {}, { now: LATE })
+  await clock.advance(31000)
+  expect(saved.porygonTv?.card ?? null).toBeNull()
+  expect(await run($, 'room')).not.toContain(CARD)
+})
+
+test('caught late one evening, back three days on, the card is that day', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: { porygon: { seen: LATE, caught: LATE } } }, {}, { now: new Date(2026, 11, 4, 12).getTime() })
+  await clock.advance(31000)
+  expect(saved.porygonTv).toEqual({ card: '2026-12-04', caption: null })
+})
+
+test('caught on a day before, a session first lit late in the evening shows the card that evening', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: PORYGON }, {}, { now: LATE })
+  await clock.advance(31000)
+  expect(saved.porygonTv).toEqual({ card: '2026-12-01', caption: '2026-12-01' })
+})
+
+test('its card come, the caption is given on any evening after, late ones too', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, mode: 'trainer', dex: PORYGON, porygonTv: { card: '2026-11-30', caption: null } }, {}, { now: LATE })
+  await clock.advance(31000)
+  expect(saved.porygonTv).toEqual({ card: '2026-11-30', caption: '2026-12-01' })
 })
 
 test('while you sleep the TV is off, and Porygon waits for it', { timeoutMs: 60000 }, async ($, on) => {

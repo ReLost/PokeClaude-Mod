@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.5',
+    icon: '📚',
+    title: "Professor Oak's lore quiz",
+    rank: 1,
+    items: ['📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.'],
+  },
+  {
     version: '1.1.4',
     icon: '🔵',
     title: "Professor Oak's old notes",
@@ -56,7 +63,7 @@ export const NEWS = [
     title: 'Clearer trades',
     rank: 1,
     items: [
-      '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Trade button.',
+      '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Make the trade button.',
       "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.",
     ],
   },

@@ -36,7 +36,7 @@ import { claimedAsRead } from './saving.js'
 import { oakTells } from './guide.js'
 import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
-import { PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
+import { bookRoom, PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
 import { wordsOf } from '../ruins.js'
 import { binderDue, binderOf, binderPage } from '../binder.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
@@ -92,33 +92,47 @@ const TV_SHOWS = [
   ['On the Pokémon Show: Clefairy dancing under the full moon.', 'clefairy'],
   ["Today on TV: Professor Oak's radio hour, now with pictures.", 'porygon'],
 ]
-// The show on now: the day's, or another the TV's clicks turned to in this session
-const showNow = (day) => TV_SHOWS[(hashBy(day, SEED) + S.roomChannel) % TV_SHOWS.length]
+// The show on now: the day's, or another the TV's clicks turned to today in this session, a new
+// day starting on its own show
+const channelsToday = () => (S.roomChannelDay === dayKey(S.nowMs) ? S.roomChannel : 0)
+const showNow = (day) => TV_SHOWS[(hashBy(day, SEED) + channelsToday()) % TV_SHOWS.length]
 // Once a Porygon is caught, the TV's card of the episode that will not air, the first day it is
 // on after, till a click turns to another channel; and the first evening after, its caption, as
 // Japan's cartoons have said before each show ever since. The TV is on but while you sleep.
 const TV_OFF = 'The TV is off: the whole house is asleep till morning.'
 const PORYGON_CARD_WORDS = 'This episode will not air. Porygon is fast asleep instead.'
 const PORYGON_CAPTION = 'Watching TV at night? Keep the lights on, and sit far from the screen.'
-const cardShown = (data) => Boolean(data.episode?.card) && S.roomChannel === 0
+const cardShown = (data) => Boolean(data.episode?.card) && channelsToday() === 0
 const dayOf = (v) => (typeof v === 'string' ? v : null)
 const episodeOf = (saved) => ({ card: dayOf(saved?.card), caption: dayOf(saved?.caption) })
 // Porygon's card and caption given their days, as Mom's news looks in on the room, so they show
-// whether or not the room is open then, and never twice
+// whether or not the room is open then, and never twice. A Porygon caught late in the evening
+// gets its card on the first day after the TV is on, and the caption comes the first evening from
+// the card's day on. Both given, a session reads them no more.
+const LATE_HOUR = 21
+let episodeGiven = false
 async function tuneEpisode($, dex) {
-  if (!isCaught(dex.porygon)) return
+  if (episodeGiven || !isCaught(dex.porygon)) return
   const saved = episodeOf(await $.store.get(PORYGON_TV_KEY))
+  if (saved.card && saved.caption) {
+    episodeGiven = true
+    return
+  }
   const day = dayKey(S.nowMs)
+  const caughtLate = dayKey(dex.porygon.caught) === day && new Date(S.nowMs).getHours() >= LATE_HOUR
   const on = !asleepNow()
-  const card = saved.card ?? (on ? day : null)
-  const caption = saved.caption ?? (on && skyOf(S.nowMs) === 'night' ? day : null)
+  const card = saved.card ?? (on && !caughtLate ? day : null)
+  const caption = saved.caption ?? (on && card !== null && card <= day && skyOf(S.nowMs) === 'night' ? day : null)
   if (card !== saved.card || caption !== saved.caption) await $.store.set(PORYGON_TV_KEY, { card, caption })
 }
-// Mom's card binder and Kadabra's card, as binder.js has them due, sent as her news looks in
+// Mom's card binder and Kadabra's card, as binder.js has them due, sent as her news looks in;
+// the card come, a session reads them no more
+let cardCame = false
 async function tendBinder($, dex) {
-  if (!isCaught(dex.kadabra)) return
+  if (cardCame || !isCaught(dex.kadabra)) return
   const saved = await $.store.get(KADABRA_BINDER_KEY)
   const binder = binderOf(saved)
+  cardCame = Number.isFinite(binder.card)
   const due = binderDue(binder, true, S.nowMs)
   if (!due || !(await claimedAsRead($, KADABRA_BINDER_CLAIM_KEY, KADABRA_BINDER_KEY, saved))) return
   await $.store.set(KADABRA_BINDER_KEY, { ...binder, [due === 'binder' ? 'sent' : 'card']: S.nowMs })
@@ -378,7 +392,10 @@ export async function pressRoom($, key) {
     // Your mon petted at each click, its section staying; the TV on another channel at each but
     // the first, which shows what's on
     if (thing === 'mon') await pressButton($, 'pet-' + S.mon)
-    if (thing === 'tv' && S.roomDetail === 'tv' && !asleepNow()) S.roomChannel += 1
+    if (thing === 'tv' && S.roomDetail === 'tv' && !asleepNow()) {
+      S.roomChannel = channelsToday() + 1
+      S.roomChannelDay = dayKey(S.nowMs)
+    }
     // The curtains drawn or opened, the sign hung or taken down, at each click, saved for every session
     if (thing === 'window') await setDrawn($, ROOM_CURTAINS_KEY, (await $.store.get(ROOM_CURTAINS_KEY)) !== true)
     if (thing === 'door') await setDrawn($, ROOM_QUIET_KEY, (await $.store.get(ROOM_QUIET_KEY)) !== true)
@@ -528,7 +545,8 @@ export function detailLines(data, thing) {
   if (thing === 'binder') return [t("Abra's line, a pocket for each:"), ...binderPage(data.binder, data.dex)]
   if (thing === 'dexshelf') {
     const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
-    return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), next > DEX.length ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]
+    const full = next > DEX.length || next / BOOK_KINDS > bookRoom(Number.isFinite(data.binder?.sent))
+    return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), full ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]
   }
   if (thing === 'rest') return restingNow().length > 0 ? [t('Resting: {names}.', { names: andList(restingNow().map((one) => nameOf(one.name))) }), t('They come out to work beside yours as Claude starts a subagent.')] : []
   if (thing === 'event') return [eventWords(), ...(activeEvent(S.nowMs)?.about ? [t(activeEvent(S.nowMs).about)] : [])]
@@ -572,7 +590,7 @@ export function roomText(data) {
     ...nextDecor(data.decor, NEXT_SHOWN).map(nextLine),
     ...(data.held > 0 ? ['🎁 ' + keptWords(data.held)] : []),
     '📺 ' + tvLine(data),
-    ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(', ')] : []),
+    ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(' ')] : []),
     ...data.work,
   ].join('\n')
 }

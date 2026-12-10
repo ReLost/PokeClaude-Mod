@@ -486,6 +486,30 @@ test("/pokemon restore keeps the researchers' notebook, but brings the backup's 
   expect(saved.alphNotebook).toEqual(year)
 })
 
+test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the truck, Mom's binder, Porygon's TV and Oak's slips over ones begun anew, and keeps those further along", async ($, on) => {
+  const further = {
+    rumours: { given: { magikarp: NOON - 9 * HOUR, gorochu: NOON - 8 * HOUR }, checked: { magikarp: NOON - 7 * HOUR }, at: NOON - 8 * HOUR },
+    loreQuizShelf: [{ week: '2026-W48', question: 'rhydon', right: true }],
+    truck: { looked: NOON - 9 * HOUR, from: 100, found: null },
+    kadabraBinder: { sent: NOON - 9 * HOUR, card: null, told: false },
+    porygonTv: { card: '2026-11-30', caption: '2026-11-30' },
+    oakSlips: { pikablu: 'sorry' },
+  }
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, turnsTotal: 200, ...further }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
+  // Begun anew after the save was lost
+  Object.assign(saved, { rumours: { given: { magikarp: NOON - HOUR }, checked: {}, at: NOON - HOUR }, loreQuizShelf: [], kadabraBinder: null, oakSlips: { pikablu: 'slip' } })
+  delete saved.truck
+  delete saved.porygonTv
+  await run($, 'restore recent-0')
+  expect(saved).toMatchObject(further)
+  // Further along than the backup, kept
+  const ahead = { ...further.truck, found: NOON - HOUR }
+  saved.truck = ahead
+  await run($, 'restore recent-1')
+  expect(saved.truck).toEqual(ahead)
+})
+
 test('a newest backup dated ahead of the clock, as a clock once set wrong leaves, holds no backup back', async ($, on) => {
   const ahead = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
   const { files } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON + 30 * 24 * HOUR, ahead) } })

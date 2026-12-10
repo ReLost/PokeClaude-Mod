@@ -5,7 +5,7 @@
 // over, as an engine before $.fs.remove can't delete one.
 
 import { compareVersions, isVersion } from './news.js'
-import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
+import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -359,19 +359,20 @@ export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && (Math.abs(now - saved.restoring) < RESTORING_STALE_MS || typeof saved.slot === 'string')
 // The slot of a restore left by a session closed partway, for finishRestore, or null
 export const cutShortOf = (saved, now) => (typeof saved?.restoring === 'number' && typeof saved.slot === 'string' && !(Math.abs(now - saved.restoring) < RESTORING_STALE_MS) ? saved.slot : null)
-// The trainer's number and the Mystery box codes made and opened stay as they are, so a
-// backup from before them lets no one open their own code, or one twice, and so do what's been
-// had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
-// and the trainer's look, its presets, and the outfits told and tried, which are the trainer's
-// own and what the year's days gave for good, not the save's progress, Professor Oak's notes,
-// ratings, and week's call, told for good, what he explained once, the mons he studied, your
-// friends' codes, your trainer's name, the language the mod speaks, the researchers' notebook
-// at the Ruins of Alph, Lenny's rumours, and the truck at Vermilion Harbor, so Mew is found once, and Porygon's TV card, Mom's card binder, and Oak's slips over Pikablu and Gorochu, so each comes once. The open sessions' marks
-// stay as they are too, so none takes the backup's age for time it was closed, and so does when
-// the last restore was, which this one moves on, under RESTORED_AT_KEY.
+// The trainer's number and the Mystery box codes made and opened stay as they are, so a backup from
+// before them lets no one open their own code, or one twice, and so do what's been had once, the
+// unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice, and the
+// trainer's look, its presets, and the outfits told and tried, which are the trainer's own and what
+// the year's days gave for good, not the save's progress, Professor Oak's notes, ratings, and
+// week's call, told for good, what he explained once, the mons he studied, your friends' codes,
+// your trainer's name, the language the mod speaks, the researchers' notebook at the Ruins of Alph,
+// Lenny's rumours, and the truck at Vermilion Harbor, so Mew is found once, and Porygon's TV card,
+// Mom's card binder, and Oak's slips over Pikablu and Gorochu, so each comes once. The open sessions' marks stay as they are too, so none takes the
+// backup's age for time it was closed, and so does when the last restore was, which this one moves
+// on, under RESTORED_AT_KEY.
 const KEPT_ON_RESTORE = [
   TRAINER_ID_KEY, GIFT_CODE_KEY, REDEEMED_KEY, HELD_BOXES_KEY, GIFT_OPENED_KEY, UNLOCKED_KEY, MASTER_BALL_KEY, KUDOS_OPENED_KEY, FRIEND_VISITS_KEY, BONDS_KEY, BUDDY_GIFT_KEY, TRADES_IN_KEY, BUDDY_TAUGHT_KEY,
-  TRAINER_LOOK_KEY, LOOK_PRESETS_KEY, LOOKS_TRIED_KEY, OUTFITS_TOLD_KEY, SEEN_AT_KEY, SESSIONS_KEY, RESTORED_AT_KEY, OAK_NOTES_KEY, DEX_RATED_KEY, OAK_CALL_KEY, ARCHIVE_KEY, MONTH_KEY, CALL_RUNS_KEY, RIVAL_LETTER_KEY, OAK_MIXUP_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, OAK_SLIPS_KEY, LOST_LETTER_KEY, REMEMBERED_KEY, AWAY_TOLD_KEY, LEVEL_YEARS_KEY, GRANDPARENTS_KEY, JOURNEY_START_KEY, JOURNEY_CELEBRATED_KEY, NEWS_SEEN_KEY, NEWS_BEFORE_KEY, VERSION_SEEN_KEY, VERSION_BEFORE_KEY, LOOK_BY_NAME_KEY, LANGUAGE_KEY, OPTIONS_SEEN_KEY, UPDATE_TOLD_KEY, UPDATE_CHECK_KEY, RANCH_SEED_KEY, RANCH_LOOKED_KEY, RANCH_DIGEST_KEY, RESTORE_CLAIM_KEY, SETTINGS_FOLDED_KEY, RANCH_FOLDED_KEY, CALLS_KEY, PHONE_TOLD_KEY, LAB_TOLD_KEY, QUIZ_SHELF_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY, LAB_WORK_TOLD_KEY, WORK_DAYS_KEY, SPECIMENS_KEY, LORE_TOLD_KEY, FRIENDS_KEY, TRAINER_KEY, JOHTO_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, INNER_CHAMBER_TOLD_KEY, ALPH_NOTEBOOK_KEY,
+  TRAINER_LOOK_KEY, LOOK_PRESETS_KEY, LOOKS_TRIED_KEY, OUTFITS_TOLD_KEY, SEEN_AT_KEY, SESSIONS_KEY, RESTORED_AT_KEY, OAK_NOTES_KEY, DEX_RATED_KEY, OAK_CALL_KEY, ARCHIVE_KEY, MONTH_KEY, CALL_RUNS_KEY, RIVAL_LETTER_KEY, OAK_MIXUP_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, OAK_SLIPS_KEY, LOST_LETTER_KEY, REMEMBERED_KEY, AWAY_TOLD_KEY, LEVEL_YEARS_KEY, GRANDPARENTS_KEY, JOURNEY_START_KEY, JOURNEY_CELEBRATED_KEY, NEWS_SEEN_KEY, NEWS_BEFORE_KEY, VERSION_SEEN_KEY, VERSION_BEFORE_KEY, LOOK_BY_NAME_KEY, LANGUAGE_KEY, OPTIONS_SEEN_KEY, UPDATE_TOLD_KEY, UPDATE_CHECK_KEY, RANCH_SEED_KEY, RANCH_LOOKED_KEY, RANCH_DIGEST_KEY, RESTORE_CLAIM_KEY, SETTINGS_FOLDED_KEY, RANCH_FOLDED_KEY, CALLS_KEY, PHONE_TOLD_KEY, LAB_TOLD_KEY, QUIZ_SHELF_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY, LAB_WORK_TOLD_KEY, WORK_DAYS_KEY, SPECIMENS_KEY, LORE_TOLD_KEY, FRIENDS_KEY, TRAINER_KEY, JOHTO_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, INNER_CHAMBER_TOLD_KEY, ALPH_NOTEBOOK_KEY,
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
@@ -430,14 +431,27 @@ export async function finishRestore($, slot) {
 }
 
 // The backup's keys written over the save, every key it lacks dropped, those kept on a restore
-// left as they are, but the researchers' notebook, taken from the backup still when the save lacks
-// it or its holds fewer entries, as one begun anew after the save was lost
+// left as they are, but a few taken from the backup still when the save lacks them or is less far
+// along, as ones begun anew after the save was lost: the researchers' notebook by its entries,
+// Lenny's notebook by the rumours given and stamped, the lore quiz's shelf by its questions, the
+// truck, Mom's binder and Porygon's TV by the moments they have had, and Oak's slips by the slips
+// and apologies made
 const takenOnRestore = (key) => !KEPT_ON_RESTORE.includes(key)
-const entriesIn = (notebook) => (Array.isArray(notebook?.entries) ? notebook.entries.length : 0)
-const notebookBack = (key, saved, backup) => key === ALPH_NOTEBOOK_KEY && (saved == null || entriesIn(backup) > entriesIn(saved))
+const setIn = (record) => (record && typeof record === 'object' ? Object.values(record).filter((v) => v !== null && v !== undefined && v !== false).length : 0)
+const lengthOf = (list) => (Array.isArray(list) ? list.length : 0)
+const FURTHER_ALONG = {
+  [ALPH_NOTEBOOK_KEY]: (notebook) => lengthOf(notebook?.entries),
+  [RUMOURS_KEY]: (rumours) => setIn(rumours?.given) + setIn(rumours?.checked) + setIn(rumours?.restamped),
+  [LORE_QUIZ_SHELF_KEY]: lengthOf,
+  [TRUCK_KEY]: setIn,
+  [KADABRA_BINDER_KEY]: setIn,
+  [PORYGON_TV_KEY]: setIn,
+  [OAK_SLIPS_KEY]: (slips) => setIn(slips) + Object.values(slips && typeof slips === 'object' ? slips : {}).filter((v) => v === 'sorry').length,
+}
+const backupAhead = (key, saved, backup) => Object.hasOwn(FURTHER_ALONG, key) && (saved == null || FURTHER_ALONG[key](backup) > FURTHER_ALONG[key](saved))
 async function writeKeys($, data) {
   for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key)) await $.store.delete(key)
-  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key) || notebookBack(key, await $.store.get(key), value)) await $.store.set(key, value)
+  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key) || backupAhead(key, await $.store.get(key), value)) await $.store.set(key, value)
 }
 async function writeBack($, slot) {
   // The backup put back read whole, the others only for when each was made
