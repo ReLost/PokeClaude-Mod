@@ -209,7 +209,8 @@ export const BUDDY_ODDS = 1 / 4
 // Mom's call, from facts of your day: her hello, or your birthday's wishes or her relief at your
 // first call, a holiday's word, her thanks for your berry, your day or small talk, the rain, your
 // rival beaten since her last call, today's win, your mon, heard on the line now and then while
-// it's about, her parcel, and now and then the joke
+// it's about, her parcel, the binder's card, the sandwich, or the scarecrow she sent, and now and
+// then the joke
 export function momCall(facts, random) {
   const small = random() < SMALL_TALK_ODDS
   const hello = t(pick(MOM_HELLO, random))
@@ -224,6 +225,7 @@ export function momCall(facts, random) {
     win,
     facts.cardNews && t(MOM_CARD),
     facts.sandwich && t(MOM_SANDWICH),
+    facts.scarecrow && t(MOM_SCARECROW),
     facts.kadabra && random() < SPOON_ODDS && t(MOM_SPOONS),
   ]
   const joke = random() < UNDERWEAR_ODDS
@@ -235,6 +237,7 @@ export function momCall(facts, random) {
 // spoons
 const MOM_CARD = 'Did my parcel reach you? That Kadabra card sat in a shoebox in the attic all these years!'
 const MOM_SANDWICH = 'Did you find the sandwich I left on your desk? You were up so late!'
+const MOM_SCARECROW = 'Did the scarecrow reach you? I dressed it in your old clothes, so the Spearow think you are out there!'
 const MOM_SPOONS = 'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?'
 const SPOON_ODDS = 1 / 4
 // Her word on the season, by the month: winter, spring, summer, and autumn

@@ -12,6 +12,8 @@ import { sandwichNews, sandwichOf } from '../sandwich.js'
 import { partyList } from '../team.js'
 import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
+import { gardenWorkOf } from '../gardenwork.js'
+import { changeGardenWork } from './gardenwork.js'
 import { displayName } from '../names.js'
 import { ranchOpen } from '../ranch.js'
 import { inBox, isFainted, isGone, isHealing } from '../status.js'
@@ -39,7 +41,7 @@ import { isJohtoChampion } from './league.js'
 import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, MOM_SANDWICH_KEY, RESEARCH_KEY } from '../storekeys.js'
+import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, GARDEN_WORK_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, MOM_SANDWICH_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
@@ -123,6 +125,7 @@ async function dial($, who, random) {
   onLine('mom', momCall(facts, random))
   if (facts.cardNews) await $.store.set(KADABRA_BINDER_KEY, { ...binderOf(await $.store.get(KADABRA_BINDER_KEY)), told: true })
   if (facts.sandwich) await sandwichAskedOf($, facts.sandwich)
+  if (facts.scarecrow) await changeGardenWork($, (work) => (work.scarecrow === 'sent' ? { ...work, scarecrow: 'told' } : null))
   S.call = { ...S.call, berry }
   return true
 }
@@ -284,6 +287,7 @@ async function momFacts($, now, parcel, calls) {
     monAbout: monAbout(),
     cardNews: !S.cozy && cardNews(binderOf(await $.store.get(KADABRA_BINDER_KEY))),
     sandwich: sandwichAsked(await $.store.get(MOM_SANDWICH_KEY)),
+    scarecrow: !S.cozy && gardenWorkOf(await $.store.get(GARDEN_WORK_KEY)).scarecrow === 'sent',
     kadabra: !S.cozy && [S.mon, ...partyList()].some((name) => dexKey(name) === 'kadabra'),
     wins: { badges: count('badges'), shiny: count('shiny'), evolved: count('evolved'), caught: count('caught') },
     parcel,

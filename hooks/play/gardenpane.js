@@ -1,27 +1,30 @@
 // The Garden tab and /pokemon garden: the garden seen from above and in front, its beds as many as
-// it has grown and each plant as far as it has; under it how many plots it has and the berries to
-// its next, each plot in words, planting and picking by hand with auto garden off, and the helpers
+// it has grown and each plant as far as it has, dressed for the season and the weather, your mon on
+// its bench; under it how many plots it has and the berries to its next, what the season and the
+// weather do, each plot in words, planting and picking by hand with auto garden off, and the helpers
 // in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
-import { BEDS_MOST, GARDEN_BERRIES, gardenOf, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
+import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
 import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
 import { t } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
-import { isRaining, skyOf } from '../weather.js'
-import { couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode } from './gardenwork.js'
+import { skyOf } from '../weather.js'
+import { benchNow, couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode, weatherNow } from './gardenwork.js'
 import { helperLabel, REGISTER_SORTS } from './jobs.js'
 import { roomLayers, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 
-// The garden and its helpers as the tab and the command show them, read from the save
+// The garden and its helpers as the tab and the command show them, read from the save, with the
+// season and the weather over it, and whether Mom's scarecrow came
 export async function gardenData($) {
   const roles = await gardenRoles($)
-  const picked = S.gardenWork.picked
-  return { garden: gardenOf(await savedGarden($), picked), picked, roles }
+  const { picked, scarecrow } = S.gardenWork
+  const garden = gardenOf(await savedGarden($), picked)
+  return { garden, picked, roles, weather: weatherNow(garden), scarecrow: scarecrow !== null }
 }
 
 // How many plots the garden has, and the berries to the next
@@ -31,17 +34,35 @@ export const bedsLine = ({ garden, picked }) => {
   return plots + ' · ' + (left === null ? t('the garden is grown in full') : left === 1 ? t('one more berry picked grows the next') : t('{n} more berries picked grow the next', { n: left }))
 }
 
+// What the season and the weather do to the garden now, a line each
+export function weatherLines({ weather, roles }) {
+  const { season, beds, rain, hot } = weather
+  const winter = season === 'winter'
+  const seasonLine = {
+    spring: t('🌸 Spring: the plots grow a little faster.'),
+    autumn: t('🍂 Autumn: each ripe plot gives a berry more.'),
+    winter: greenhouseOn(beds) ? t('🏡 Winter: the greenhouse keeps your garden growing as ever.') : t('❄️ Winter: the plots grow slower. A garden grown in full has its greenhouse.'),
+  }[season]
+  const waterer = roles.some((view) => view.role === 'water' && view.working)
+  return [
+    seasonLine,
+    rain && (winter ? t('🌨️ The snow melts into the plots: they grow faster.') : t('🌧️ The rain waters the plots: they grow faster.')),
+    hot && (waterer ? t('🔥 A heat wave dries the soil: your waterer works twice as hard.') : t('🔥 A heat wave dries the soil: a waterer would work twice as hard.')),
+  ].filter(Boolean)
+}
+
 // The scene, its helpers' moving picture begun where the clock has it as the tab's data is read, and
 // kept so while the same helpers work, so a redraw never starts its loop over
 function movingOf(data) {
   const workers = Object.fromEntries(data.roles.map((view) => [view.role, view.working]))
-  const scene = { workers, rain: isRaining(), beds: data.garden.plots.length }
+  const scene = { workers, rain: data.weather.rain, snow: data.weather.season === 'winter', beds: data.garden.plots.length, bench: benchNow() }
   const key = JSON.stringify(scene)
   if (S.gardenMovingDrawn?.key !== key) S.gardenMovingDrawn = { key, svg: gardenMovingSvg(scene, -((S.nowMs / 1000) % MOVE_LOOP_S).toFixed(2)) }
   return S.gardenMovingDrawn.svg
 }
 function gardenPicture(elements, data, columns) {
-  const room = gardenRoom({ sky: skyOf(S.nowMs), plots: data.garden.plots })
+  const { season, beds, hot } = data.weather
+  const room = gardenRoom({ sky: skyOf(S.nowMs), plots: data.garden.plots, season, dry: hot, glass: greenhouseOn(beds), scarecrow: data.scarecrow })
   return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingOf(data) }, { alt: t('Your garden'), columns, size: GARDEN_SIZE })] })
 }
 
@@ -100,7 +121,7 @@ export function gardenPane(elements, data, columns) {
     children: [
       Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
       gardenPicture(elements, data, columns),
-      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
+      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...weatherLines(data).map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
       ...tending,
       Text({ bold: true, children: [t('🧑‍🌾 Helpers from your Box')] }),
       ...data.roles.map((view) => roleSection(elements, view)),
@@ -122,6 +143,7 @@ export const gardenText = (data, auto) =>
   [
     t('Your garden:'),
     bedsLine(data),
+    ...weatherLines(data),
     ...data.garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })),
     t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')),
     ...data.roles.flatMap(roleWords),

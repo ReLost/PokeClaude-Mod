@@ -287,6 +287,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 🌱 Berries grow in front of your house, watered by your work, in two plots at first and a plot more as you pick them, up to six, and feed your mon better than any other.
 - 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
+- 🌦️ It lives with the year: blossom in spring, more berries in autumn, a slower winter till its greenhouse works, rain that waters it, Mom's scarecrow, and a bench where your mon sits.
 
 ### Events and presents
 

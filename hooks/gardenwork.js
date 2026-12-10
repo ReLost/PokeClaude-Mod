@@ -3,9 +3,9 @@
 // watering, the plots growing faster, and its knack's berry faster still; a Grass mon picking the
 // seeds auto garden plants, its knack's berry twice as often and the rarer ones more often by its
 // power; and a Bug mon pollinating, a ripe plot giving twice its berries now and then, its knack's
-// berry more often. Kept in the store apart from the plots, under gardenWork, as { picked, roles },
-// picked the berries ever picked, which grow the garden its beds, and roles each role's
-// { helper, auto, helpers }.
+// berry more often. Kept in the store apart from the plots, under gardenWork, as { picked, roles,
+// scarecrow }, picked the berries ever picked, which grow the garden its beds, roles each role's
+// { helper, auto, helpers }, and scarecrow how far Mom's scarecrow has come.
 import { bedsSaved, GARDEN_BERRIES, pickedFor } from './garden.js'
 import { jobOf } from './jobs.js'
 
@@ -142,9 +142,12 @@ export const twiceChance = (state, name, berry) => (ROLE_JOBS.bug.paceOf(state, 
 export const KNACK_NAMES = Object.fromEntries(Object.entries(GARDEN_BERRIES).map(([key, berry]) => [key, berry.item]))
 
 // The helpers' work as saved, each role sound, taking turns unless saved otherwise; the berries
-// picked, with none counted, as many as the garden as saved had to have its beds
+// picked, with none counted, as many as the garden as saved had to have its beds; and Mom's
+// scarecrow, null till she sends it, 'sent', and 'told' once she asked of it on a call
+const SCARECROW_STATES = ['sent', 'told']
 const roleOf = (job, saved) => ({ helper: typeof saved?.helper === 'string' ? saved.helper : null, auto: saved?.auto !== false, helpers: job.helpersOf(saved?.helpers) })
 export function gardenWorkOf(saved, garden) {
   const picked = Number.isFinite(saved?.picked) ? Math.max(0, Math.floor(saved.picked)) : pickedFor(bedsSaved(garden))
-  return { picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])) }
+  const scarecrow = SCARECROW_STATES.includes(saved?.scarecrow) ? saved.scarecrow : null
+  return { picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow }
 }

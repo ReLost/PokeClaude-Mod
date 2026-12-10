@@ -45,7 +45,7 @@ import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
 import { isOpen, opensAt, shutReply } from '../trainerlevel.js'
-import { isHot, isRaining, skyOf } from '../weather.js'
+import { isHot, isRaining, seasonOf, skyOf } from '../weather.js'
 import { hasKey, hasMasterBall, KEY_ITEMS, MASTER_BALL } from '../keyitems.js'
 import { rodNow } from '../fishing.js'
 import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
@@ -303,8 +303,6 @@ const ITEM_KEYS = ['bicycle', 'ticket', 'safari', 'secretKey', 'scope', 'radar',
 const itemsNow = () => ['rod', ...ITEM_KEYS.filter(hasKey), ...(hasMasterBall() ? ['master'] : [])]
 // A friend's partner visiting the scene, as the room has it in; your team's own visits, and buddies' plays, stay out
 const guestNow = () => Boolean(S.visitor?.name && !S.visitor.team && !S.visitor.buddy && SPRITES[S.visitor.mon])
-// The season by the month: winter December to February, spring, summer, autumn
-const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']
 
 // What the picture shows now: the hour, the weather, and the season, the decorations, the day's
 // show and happening, you, your mon, your party resting, Mom, and her snack
@@ -318,7 +316,7 @@ export function roomScene(data) {
     bush: data.bush,
     tv: cardShown(data) ? PORYGON_CARD : (showNow(dayKey(S.nowMs))[1] ?? S.mon),
     event: activeEvent(S.nowMs)?.name ?? null,
-    season: SEASONS[new Date(S.nowMs).getMonth()],
+    season: seasonOf(S.nowMs),
     snack: Boolean(S.roomSnack),
     resting: restingNow(),
     items: itemsNow(),

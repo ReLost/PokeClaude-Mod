@@ -1,15 +1,19 @@
 // The Garden tab's picture, a garden seen from above and in front, GARDEN_SIZE pixels: the sky of the
 // hour over a line of trees, the white fence, the corner of the house and the greenhouse, and on
 // the grass the raised beds the garden has grown, the front row first, each with its plant at the
-// stage it has grown to; a stepping-stone path and the watering can in front. Over it, moving on
+// stage it has grown to; a stepping-stone path and the watering can in front. The season dresses
+// it: blossom in spring, red leaves in autumn, snow in winter; a heat wave cracks the beds' soil;
+// the greenhouse grows once the garden is grown in full, glowing in winter; the scarecrow stands
+// by the back row once Mom sent it, and your mon sits on the bench by the house. Over it, moving on
 // its own by SMIL so the tab never draws again for it, the helpers at work: the waterer by the
 // first bed with drops falling on it, the seed picker in front stooping now and then, and the
 // pollinator flying over the beds with pollen drifting down, sparkles over them all while all three
-// work; the rain, and the night's light over all.
+// work; your mon on the bench, bobbing or asleep; the rain or the snow, and the night's light over all.
 
 import { stamp } from './art.js'
 import { GARDEN_BERRIES, stageOf } from './garden.js'
-import { kept, lift, lightSvg, ROOM_SIZE, shrunk } from './rooms.js'
+import { kept, lift, lightSvg, ROOM_SIZE, shrunk, zsOver } from './rooms.js'
+import { sleepingFrame } from './sprites.js'
 import { hexOf, stampsPaths, stampsSvg } from './svg.js'
 
 export const GARDEN_SIZE = ROOM_SIZE
@@ -130,7 +134,15 @@ const INKS = {
   m: 0x90a4ae, M: 0x607d8b,
 }
 const SKIES = { day: [0x9fd8ff, 0xc8ecff], dawn: [0xf0b080, 0xf8d8b0], dusk: [0xd07070, 0xf0a080], night: [0x182040, 0x283060] }
-const inksFor = (sky) => ({ ...INKS, s: SKIES[sky][0], S: SKIES[sky][1] })
+// The season's inks over the summer's: the trees' leaves, the grass, and what lies on it, f and y
+// its dots, blossom and flowers in spring, fallen leaves in autumn, and snow over all in winter
+const SEASON_INKS = {
+  spring: { t: 0x4f9a45, T: 0x3a7a38, f: 0xf8bbd0, y: 0xfff59d },
+  summer: {},
+  autumn: { t: 0xd0782a, T: 0xa04a20, f: 0xe8b030, y: 0xc0502a, g: 0x8aa848, G: 0x6e8c3a, h: 0x9cb454 },
+  winter: { t: 0x2e5a3a, T: 0x22442c, f: 0xffffff, y: 0xdde8f0, g: 0xf4f8fc, G: 0xdde8f0, h: 0xe8f0f6 },
+}
+const inksFor = (sky, season = 'summer') => ({ ...INKS, s: SKIES[sky][0], S: SKIES[sky][1], ...SEASON_INKS[season] })
 const rowsOf = (width, height, at) => Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => at(x, y)).join(''))
 const block = (x, y, w, h, ink) => stamp(x, y, rowsOf(w, h, () => ink), INKS)
 
@@ -139,8 +151,19 @@ const SKY_ROWS = 26
 const STARS = new Set(['12,3', '30,8', '47,2', '66,6', '88,3', '104,9', '121,4', '140,7', '153,2', '22,11', '78,10', '133,12'])
 const skyRows = (sky) => rowsOf(W, SKY_ROWS, (x, y) => (sky === 'night' && STARS.has(x + ',' + y) ? '1' : y < 5 ? 'S' : 's'))
 const CLOUD = ['..cccc...', '.cccccCc.', 'cccccccCC', '.CCCCCCC.']
-const TREES = rowsOf(W, 9, (x, y) => (y >= 4 + Math.round(3 * Math.sin(x / 5) + 2 * Math.sin(x / 2.3)) ? ((x + y) % 5 === 0 ? 'T' : 't') : '.'))
+const treeTop = (x) => 4 + Math.round(3 * Math.sin(x / 5) + 2 * Math.sin(x / 2.3))
+const TREES = rowsOf(W, 9, (x, y) => (y >= treeTop(x) ? ((x + y) % 5 === 0 ? 'T' : 't') : '.'))
 const GRASS = rowsOf(W, H - SKY_ROWS, (x, y) => ((x * 7 + y * 13) % 23 === 0 ? 'G' : (x * 3 + y * 5) % 31 === 0 ? 'h' : 'g'))
+// What the season lays over the trees and the grass: blossom and flowers, fallen leaves, or the
+// snow on the treetops; summer lays nothing
+const TREE_DOTS = rowsOf(W, 9, (x, y) => (y >= treeTop(x) && (x * 5 + y * 11) % 9 === 0 ? 'f' : '.'))
+const TREE_SNOW = rowsOf(W, 9, (x, y) => (y === treeTop(x) || (y === treeTop(x) + 1 && x % 3 === 0) ? 'f' : '.'))
+const GRASS_DOTS = rowsOf(W, H - SKY_ROWS, (x, y) => ((x * 11 + y * 17) % 41 === 0 ? 'f' : (x * 13 + y * 7) % 47 === 0 ? 'y' : '.'))
+function seasonStamps(season, inks) {
+  if (season === 'spring' || season === 'autumn') return [stamp(0, 17, TREE_DOTS, inks), stamp(0, SKY_ROWS, GRASS_DOTS, inks)]
+  if (season === 'winter') return [stamp(0, 17, TREE_SNOW, inks)]
+  return []
+}
 // The fence, a picket every six pixels on two rails
 const FENCE = rowsOf(W, 13, (x, y) => {
   if (y === 0) return x % 6 === 1 ? 'p' : '.'
@@ -154,6 +177,28 @@ const HOUSE_WINDOW = ['NNNNNNNNNN', 'NnnnnNnnnN', 'NnnnnNnnnN', 'NnnnnNnnnN', 'N
 const GREENHOUSE_AT = [124, 8]
 const GREENHOUSE_TOP = ['......QQQQQQQQQQQQQQQQQQQQQQQQ', '....QQqqqqqqqqqqqqqqqqqqqqqqqQ', '..QQqqqqqqQqqqqqqqqQqqqqqqqqqQ', 'QQqqqqqqqqQqqqqqqqqQqqqqqqqqqQ']
 const GREENHOUSE = rowsOf(31, 26, (x, y) => ([0, 10, 19, 29].includes(x) || (y % 9 === 8 && x < 30) ? (x === 30 ? '.' : 'Q') : x === 30 ? '.' : 'q'))
+// The greenhouse at work: seedlings on a shelf over the fence, its panes green with what grows in
+// them, and glowing warm in winter
+const GLASS_GREEN = 0xcfeec0
+const GLASS_GLOW = 0xfff0b0
+const SEEDLINGS = rowsOf(29, 6, (x, y) => ([0, 9, 10, 18, 19].includes(x) || y < 4 - ((x * 5) % 4) ? '.' : (x + y) % 2 === 0 ? 'G' : 'g'))
+const SEEDLING_INKS = { g: 0x58a040, G: 0x2e6130 }
+// Snow on the roof and the beds' top boards in winter
+const SNOW = 0xffffff
+// The scarecrow by the back row: straw hat, sack face, red shirt, blue trousers, on its pole
+const SCARECROW = [
+  '....yyy....', '...yyyyy...', '.YYYYYYYYY.', '...sssss...', '...sKsKs...', '...sssss...',
+  'kkrrrrrrrkk', 'y.rrrrrrr.y', '..rrRrrrr..', '..rrrrRrr..', '..nnnnnnn..', '..nn...nn..',
+  '.....k.....', '.....k.....', '.....k.....', '.....k.....', '.....k.....', '.....k.....', '....kkk....',
+]
+const SCARECROW_INKS = { y: 0xe0c060, Y: 0xb08a30, s: 0xd8c090, K: 0x3a2a1a, k: 0x6e4a26, r: 0xc0504d, R: 0x8e3634, n: 0x6fa8dc }
+const SCARECROW_AT = [140, 35]
+// The bench by the house, where your mon sits
+const BENCH = [
+  'kBBBBBBBBBBBBBBBBBBk', 'kbbbbbbbbbbbbbbbbbbk', 'k..................k',
+  'BBBBBBBBBBBBBBBBBBBB', 'bbbbbbbbbbbbbbbbbbbb', '.k................k.', '.k................k.',
+]
+const BENCH_AT = [2, 46]
 const STONES = [[6, 86], [28, 89], [50, 87], [72, 90], [94, 88], [116, 90], [138, 87]]
 const STONE = ['.oooooo.', 'oooooooO', '.OOOOOO.']
 const CAN = ['..mmmm...', '.m....m..', 'mmmmmmmmM', 'mmmmmmmM.', 'MMMMMMM..']
@@ -162,35 +207,47 @@ const CAN_AT = [146, 78]
 // The beds' places, the front row's three first, then the back row's, each [x, top, width, soil
 // rows, front rows]: a top of soil framed in boards over a front of planks
 export const BEDS = [[62, 58, 36, 11, 5], [18, 58, 36, 11, 5], [106, 58, 36, 11, 5], [66, 40, 30, 8, 4], [28, 40, 30, 8, 4], [104, 40, 30, 8, 4]]
-const bedStamps = ([x, top, w, soil, front]) => [
-  block(x, top, w, 1, 'b'),
-  stamp(x, top + 1, rowsOf(w, soil, (i, y) => (i === 0 || i === w - 1 ? 'b' : (i - 1 + y * 3) % 7 === 0 ? 'E' : 'd')), INKS),
+// soil, cracked dry in a heat wave, the top board under snow in winter
+const DRY_SOIL = { d: 0xa07c50, E: 0x5a3a20 }
+const CRACKS = ['....E.......E.....', '....E......E......', '...E.EE...E.......', 'EEE....E..E....EE.', '.......E.E...EE...', '.......EE...E.....', '........E..E......', '...EE...E.E.......', '.....E..E.........', '......EE.E........', '.........E........']
+const soilAt = (dry) => (i, y) => (dry ? CRACKS[y % CRACKS.length][i % CRACKS[0].length] : (i - 1 + y * 3) % 7 === 0 ? 'E' : 'd')
+const bedStamps = ([x, top, w, soil, front], { dry, snow }) => [
+  stamp(x, top, rowsOf(w, 1, () => 'b'), snow ? { b: SNOW } : INKS),
+  stamp(x, top + 1, rowsOf(w, soil, (i, y) => (i === 0 || i === w - 1 ? 'b' : soilAt(dry)(i, y))), dry ? { ...INKS, ...DRY_SOIL } : INKS),
   block(x, top + 1 + soil, w, 1, 'b'),
   stamp(x, top + 2 + soil, rowsOf(w, front, (i, y) => (y === Math.floor(front / 2) || i % 11 === 0 ? 'k' : 'B')), INKS),
 ]
 // A plant stands mid-bed, its mound's foot on the bed's soil
 const plantAt = ([x, top, w, soil]) => [x + Math.floor(w / 2) - PLOT_SIZE / 2, top + soil + 1 - (PLOT_SIZE - 1)]
 
-// The back: everything that stays put, the beds the garden has and what grows on them, back row first
+// The back: everything that stays put, the beds the garden has and what grows on them, back row
+// first, dressed for the season, the heat and what the garden has come to
 function backStamps(scene) {
-  const inks = inksFor(scene.sky)
+  const season = scene.season ?? 'summer'
+  const inks = inksFor(scene.sky, season)
+  const snow = season === 'winter'
+  const glass = scene.glass ? { ...INKS, q: snow ? GLASS_GLOW : GLASS_GREEN } : INKS
   const beds = BEDS.slice(0, scene.plots.length)
   const order = beds.map((bed, i) => i).sort((a, b) => beds[a][1] - beds[b][1])
   return [
     stamp(0, 0, skyRows(scene.sky), inks),
     ...(scene.sky === 'night' ? [] : [stamp(40, 4, CLOUD, INKS), stamp(92, 8, CLOUD, INKS)]),
-    stamp(0, 17, TREES, INKS),
-    stamp(0, SKY_ROWS, GRASS, INKS),
-    stamp(0, 2, ROOF, INKS),
+    stamp(0, 17, TREES, inks),
+    stamp(0, SKY_ROWS, GRASS, inks),
+    ...seasonStamps(season, inks),
+    stamp(0, 2, ROOF, snow ? { r: SNOW, R: 0xdde8f0 } : INKS),
     block(0, 6, 26, 34, 'w'),
     block(25, 6, 1, 34, 'W'),
     stamp(6, 12, HOUSE_WINDOW, INKS),
     block(0, 39, 26, 1, 'W'),
-    stamp(...GREENHOUSE_AT, GREENHOUSE_TOP, INKS),
-    stamp(GREENHOUSE_AT[0], GREENHOUSE_AT[1] + GREENHOUSE_TOP.length, GREENHOUSE, INKS),
+    stamp(...GREENHOUSE_AT, GREENHOUSE_TOP, glass),
+    stamp(GREENHOUSE_AT[0], GREENHOUSE_AT[1] + GREENHOUSE_TOP.length, GREENHOUSE, glass),
+    ...(scene.glass ? [stamp(GREENHOUSE_AT[0] + 1, 18, SEEDLINGS, SEEDLING_INKS), block(GREENHOUSE_AT[0] + 1, 24, 29, 1, 'k')] : []),
     block(GREENHOUSE_AT[0], 38, 31, 2, 'Q'),
     stamp(0, 25, FENCE, INKS),
-    ...order.flatMap((i) => [...bedStamps(beds[i]), ...(scene.plots[i].berry ? [plantStamp(scene.plots[i], ...plantAt(beds[i]))] : [])]),
+    stamp(...BENCH_AT, BENCH, INKS),
+    ...(scene.scarecrow ? [stamp(...SCARECROW_AT, SCARECROW, SCARECROW_INKS)] : []),
+    ...order.flatMap((i) => [...bedStamps(beds[i], { dry: scene.dry, snow }), ...(scene.plots[i].berry ? [plantStamp(scene.plots[i], ...plantAt(beds[i]))] : [])]),
     ...STONES.map(([x, y]) => stamp(x, y, STONE, INKS)),
     stamp(...CAN_AT, CAN, INKS),
   ]
@@ -257,20 +314,36 @@ const sparklesSvg = (begin) => SPARKLES.map(([x, y], k) => twinkling(steps((i) =
 const RAIN_TILE = [20, 8]
 const RAIN_INK = 0x9ab0d0
 const rainTile = rowsOf(...RAIN_TILE, (x, y) => ((x * 3 + y * 7) % 20 === 0 ? 'v' : '.'))
-function rainSvg(begin) {
-  const d = rainTile.flatMap((row, y) => [...row].map((c, x) => (c === 'v' ? `M${x} ${y}h1v2h-1z` : ''))).join('')
-  const fall = steps((i) => [0, (i * 2) % RAIN_TILE[1]])
-  return `<defs><pattern id="garden-rain" width="${RAIN_TILE[0]}" height="${RAIN_TILE[1]}" patternUnits="userSpaceOnUse"><path fill="${hexOf(RAIN_INK)}" d="${d}"/></pattern></defs>${moving(fall, begin, `<rect x="0" y="-${RAIN_TILE[1]}" width="${W}" height="${H + RAIN_TILE[1]}" fill="url(#garden-rain)"/>`)}`
+// In winter the snow, its flakes a pixel each, white, falling a step at a time
+function rainSvg(begin, snow) {
+  const d = rainTile.flatMap((row, y) => [...row].map((c, x) => (c === 'v' ? `M${x} ${y}h1v${snow ? 1 : 2}h-1z` : ''))).join('')
+  const fall = steps((i) => [0, (snow ? i : i * 2) % RAIN_TILE[1]])
+  return `<defs><pattern id="garden-rain" width="${RAIN_TILE[0]}" height="${RAIN_TILE[1]}" patternUnits="userSpaceOnUse"><path fill="${hexOf(snow ? SNOW : RAIN_INK)}" d="${d}"/></pattern></defs>${moving(fall, begin, `<rect x="0" y="-${RAIN_TILE[1]}" width="${W}" height="${H + RAIN_TILE[1]}" fill="url(#garden-rain)"/>`)}`
 }
-// What moves, over the back: the helpers working, as names in their roles, over the garden's beds,
-// and the rain, begun begin seconds into its loop, or null with nothing moving
-export function gardenMovingSvg({ workers, rain, beds = BEDS.length }, begin = 0) {
+// Your mon on the bench, its middle at the bench's, sitting on the seat: bobbing now and then, or
+// asleep with its Zs drifting up
+const BENCH_MOST = 22
+const SEAT = [BENCH_AT[0] + 10, BENCH_AT[1] + 4]
+function benchSvg({ name, variant, asleep }, begin) {
+  const { rows, colors } = shrunk(name, variant, BENCH_MOST, asleep ? sleepingFrame(name, 'idle', variant) : undefined)
+  const height = rows.length - lift(rows)
+  const left = SEAT[0] - Math.floor(rows[0].length / 2)
+  const mon = paths([stamp(left, SEAT[1] - height, rows.slice(0, height), colors)])
+  if (!asleep) return moving(steps((i) => [0, i % 16 === 5 ? -1 : 0]), begin, mon)
+  const zs = [0, 4].map((frame) => twinkling(steps((i) => Math.floor(i / 4) % 2 === frame / 4), begin, paths(zsOver(left + rows[0].length - 2, SEAT[1] - height + 2, frame))))
+  return mon + zs.join('')
+}
+// What moves, over the back: your mon on the bench, as its name, variant and whether asleep, the
+// helpers working, as names in their roles, over the garden's beds, and the rain or the snow, begun
+// begin seconds into its loop, or null with nothing moving
+export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.length, bench = null }, begin = 0) {
   const parts = [
+    bench ? benchSvg(bench, begin) : '',
     workers.water ? watererSvg(workers.water, begin) : '',
     workers.grass ? pickerSvg(workers.grass, begin) : '',
     workers.bug ? pollinatorSvg(workers.bug, begin, beds) : '',
     workers.water && workers.grass && workers.bug ? sparklesSvg(begin) : '',
-    rain ? rainSvg(begin) : '',
+    rain ? rainSvg(begin, snow) : '',
   ].join('')
   return parts ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${parts}</svg>` : null
 }
@@ -279,6 +352,6 @@ export function gardenMovingSvg({ workers, rain, beds = BEDS.length }, begin = 0
 const backs = new Map()
 const EMPTY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"></svg>`
 export function gardenRoom(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.plots.map((plot) => plot.berry && plot.berry + stageOf(plot))])
+  const backKey = JSON.stringify([scene.sky, scene.season, scene.dry, scene.glass, scene.scarecrow, scene.plots.map((plot) => plot.berry && plot.berry + stageOf(plot))])
   return { back: kept(backs, backKey, () => svgOf(backStamps(scene))), front: EMPTY, light: lightSvg(scene.sky) }
 }

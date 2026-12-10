@@ -14,7 +14,10 @@ import { claimedAsRead, restoreSettled } from './saving.js'
 import { GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY } from '../storekeys.js'
 import { savedGarden } from '../garden.js'
 import { isOpen } from '../trainerlevel.js'
-import { isRaining } from '../weather.js'
+import { isHot, isRaining, seasonOf } from '../weather.js'
+import { asleepAt } from '../rooms.js'
+import { SPRITES } from '../frames.js'
+import { isOnStage } from '../wild.js'
 
 export const GARDEN_MODES = JOB_MODES
 const jobName = (role) => 'garden-' + role
@@ -33,6 +36,11 @@ export async function readGardenWork($) {
   settleGardenHelpers()
   return raw
 }
+// The season and the weather over a garden, as garden.js weighs them
+export const weatherNow = (garden) => ({ season: seasonOf(S.nowMs), beds: garden.plots.length, rain: isRaining(), hot: isHot() })
+// Your mon on the garden's bench while it isn't battling, asleep at night as in your room, or null
+export const benchNow = () => (SPRITES[S.mon] && !isOnStage(S.wild) ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', asleep: asleepAt(new Date(S.nowMs).getHours()) } : null)
+
 // The roles at work: the seed picker's only while auto garden plants, as you plant by hand without it
 export const rolesAtWork = () => ROLES.filter((role) => role !== 'grass' || S.autoGarden)
 for (const role of ROLES) registerJob(jobName(role), () => S.gardenWork?.roles[role])
@@ -40,8 +48,9 @@ for (const role of ROLES) registerJob(jobName(role), () => S.gardenWork?.roles[r
 // The helper working in each role as what may help changes, the roles in turn so one mon of two
 // roles' kinds works the first only; each role holding the one working, or one picked by hand while
 // it rests too, so no other job takes it meanwhile; none held while the garden is shut, nor by a
-// role waiting. The Garden tab drawn again as a helper changes or rests, or the rain starts or stops
-// over it.
+// role waiting. The Garden tab drawn again as a helper changes or rests, the rain or the heat
+// starts or stops over it, the season turns, or your mon on the bench changes, nods off, or leaves
+// it for a battle.
 export function settleGardenHelpers() {
   const roles = S.gardenWork && gardenOn() ? rolesAtWork() : []
   const party = partyList()
@@ -54,11 +63,11 @@ export function settleGardenHelpers() {
     setWorking(jobName(role), held ?? null)
     if (roles.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => ROLE_JOBS[role].isResting(state, name, S.nowMs)))
   }
-  const rain = isRaining()
+  const sky = JSON.stringify([isRaining(), isHot(), seasonOf(S.nowMs), benchNow()])
   const rested = resting.join()
-  if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && rain === S.gardenRain && rested === S.gardenResting) return
+  if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && sky === S.gardenSky && rested === S.gardenResting) return
   S.gardenWorking = working
-  S.gardenRain = rain
+  S.gardenSky = sky
   S.gardenResting = rested
   tabChangedAlone(GARDEN_PANE_ID)
 }

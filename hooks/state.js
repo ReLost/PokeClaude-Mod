@@ -727,8 +727,9 @@ export const S = {
   gardenRegisterOpen: {},
   gardenRegisterSort: {},
   gardenMovingDrawn: null,
-  // Whether it rained over the Garden tab as last drawn, so its rain goes once it stops
-  gardenRain: false,
+  // The rain, the heat, the season, and your mon on the bench over the Garden tab as last drawn, so
+  // it draws again once any changes
+  gardenSky: '',
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴
   gardenResting: '',
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

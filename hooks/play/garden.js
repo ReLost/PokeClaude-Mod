@@ -1,23 +1,25 @@
 // The berry garden in play: tool calls water it, and the waterings counted here are added to
 // the garden as last saved by any session every GARDEN_TICKS, the helpers working through them as
 // they do, when auto garden also picks the ripe plots and plants the empty ones, so it tends itself
-// beside your work; the berries picked grow it a bed now and then
+// beside your work, as the season and the weather grow it; the berries picked grow it a bed now and
+// then, and at SCARECROW_BEDS Mom sends a scarecrow
 
 import { TICK_MS } from '../constants.js'
-import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, gardenOf, isRipe, pickSeed, savedGarden, stageOf, withWater } from '../garden.js'
+import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
 import { ROLE_JOBS, seedMore, twiceChance, waterMore } from '../gardenwork.js'
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { changeBag, takeItem } from './bag.js'
 import { claimed } from './saving.js'
 import { note } from './journaling.js'
-import { changeGardenWork, gardenOn, readGardenWork, rolesAtWork, workedThrough } from './gardenwork.js'
+import { changeGardenWork, gardenOn, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
 import { smallToast, toast } from './toasts.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 import { BAG_KEY, GARDEN_CLAIM_KEY, GARDEN_PLOTS_KEY } from '../storekeys.js'
+import { seasonOf } from '../weather.js'
 
 // Tended every half minute: a session's work waters it meanwhile, counted here, and its end
 // tends it once more, so less often writes the whole store less often for the same garden
@@ -59,10 +61,12 @@ async function tendNow($, last) {
   const helped = await helpersWorked($, last)
   if (!helped) return putBack()
   const { work: before, workers } = helped
-  // The garden's beds as its berries picked have grown it, and the water as the one watering gives it
-  const more = workers.water ? waterMore(before.roles.water, workers.water) : undefined
+  await sendScarecrow($, before)
+  // The garden's beds as its berries picked have grown it, and the water as the one watering, the
+  // season and the weather give it
   const read = async () => gardenOf(await savedGarden($), before.picked)
   let saved = await read()
+  const more = weatherMore(weatherNow(saved), workers.water ? waterMore(before.roles.water, workers.water) : undefined)
   let watered = drops > 0 ? withWater(saved, drops, more) : saved
   // Ripe plots are picked by one of the open sessions: another picking them now, this one's
   // water waits for its next tending, the garden left as that session writes it; held, it's read
@@ -75,7 +79,7 @@ async function tendNow($, last) {
   let garden = watered
   let picks = []
   if (S.autoGarden) {
-    ;({ garden, picks } = picked(garden, before, workers))
+    ;({ garden, picks } = picked(garden, before, workers, seasonOf(S.nowMs)))
     const seeds = workers.grass ? seedMore(before.roles.grass, workers.grass) : undefined
     garden = { ...garden, plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random(), seeds), water: 0 } : p)) }
   }
@@ -102,6 +106,21 @@ async function tendNow($, last) {
   else tabsChanged([GARDEN_PANE_ID])
 }
 const asFound = (now, found) => Boolean(now) && now.berry === found.berry && isRipe(now) === isRipe(found)
+
+// Mom's scarecrow sent once the garden has SCARECROW_BEDS beds, told by the session that sends it
+async function sendScarecrow($, work) {
+  if (work.scarecrow || bedsOf(work.picked) < SCARECROW_BEDS) return
+  let sent = false
+  await changeGardenWork($, (latest) => {
+    sent = !latest.scarecrow
+    return sent ? { ...latest, scarecrow: 'sent' } : null
+  })
+  if (!sent || S.gardenWork?.scarecrow !== 'sent') return
+  const words = t('Mom sent a scarecrow for your garden! It stands by the beds now.')
+  toast($, '🧺 ' + words)
+  note($, 'garden', words)
+  panesChanged()
+}
 
 // The helpers' work and the one working in each role: the waterings due worked through and saved
 // once WORK_BATCH have come, or any have and WORK_WAIT_MS passed since they last were, so a busy
@@ -138,15 +157,16 @@ const risen = (before, after) =>
       .filter(({ name, rank }) => ROLE_JOBS[role].rankOf(before.roles[role], name).name !== rank),
   )
 
-// The ripe plots' berries, counted, as many as each berry gives, twice as many now and then with a
-// helper pollinating, each by its plot, and the garden with those plots left empty: saved before the
-// berries go in the bag, so a session claiming the garden after finds nothing ripe
-function picked(garden, work, workers) {
+// The ripe plots' berries, counted, as many as each berry gives, one more in autumn, twice as many
+// now and then with a helper pollinating, each by its plot, and the garden with those plots left
+// empty: saved before the berries go in the bag, so a session claiming the garden after finds
+// nothing ripe
+function picked(garden, work, workers, season) {
   const picks = []
   const plots = garden.plots.map((p, plot) => {
     if (!isRipe(p)) return p
     const [least, most] = GARDEN_BERRIES[p.berry].harvest
-    const count = least + Math.floor(Math.random() * (most - least + 1))
+    const count = least + Math.floor(Math.random() * (most - least + 1)) + harvestMore(season)
     const twice = Boolean(workers.bug) && Math.random() < twiceChance(work.roles.bug, workers.bug, p.berry)
     picks.push({ plot, item: GARDEN_BERRIES[p.berry].item, count: twice ? count * 2 : count, twice })
     return { berry: null, water: 0 }
@@ -222,7 +242,7 @@ async function pickRipe($) {
   if (!work) return { text: t('Another session is picking your berries now.') }
   const ripe = gardenOf(await savedGarden($), work.picked)
   if (!ripe.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
-  const { garden, picks } = picked(ripe, work, workedThrough(work, 0, S.nowMs).workers)
+  const { garden, picks } = picked(ripe, work, workedThrough(work, 0, S.nowMs).workers, seasonOf(S.nowMs))
   S.garden = garden
   await $.store.set(GARDEN_PLOTS_KEY, garden)
   await bagPicks($, picks)

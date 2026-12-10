@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.2.1',
+    icon: '🌦️',
+    title: 'A garden for every season',
+    rank: 1,
+    items: [
+      "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.",
+      '🏡 A garden grown in full gets its greenhouse, Mom sends something for it, and your mon has a bench out there.',
+    ],
+  },
+  {
     version: '1.2.0',
     icon: '🧑‍🌾',
     title: 'Garden helpers',

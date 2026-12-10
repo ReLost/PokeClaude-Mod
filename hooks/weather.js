@@ -162,6 +162,10 @@ export function heatStamps(columns, pixels, tick) {
   return haze
 }
 
+// The season by the month: winter December to February, spring, summer, autumn
+const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']
+export const seasonOf = (ms) => SEASONS[new Date(ms).getMonth()]
+
 // With /pokemon weather off it never rains, drawn or bringing a mon
 export const isRaining = () => S.weatherOn && S.tick < S.rainUntil
 // A downpour: rain with the errors still coming, DOWNPOUR_FAILS of them close together

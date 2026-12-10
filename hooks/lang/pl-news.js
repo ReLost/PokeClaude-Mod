@@ -120,6 +120,9 @@ export const PL_NEWS = {
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
   // 1.2.0
+  'A garden for every season': 'Ogród na każdą porę roku',
+  "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.": '🌦️ Ogród żyje razem z rokiem: wiosną kwitnie, jesienią daje więcej, zimą zwalnia, a deszcz go podlewa.',
+  '🏡 A garden grown in full gets its greenhouse, Mom sends something for it, and your mon has a bench out there.': '🏡 Rozrośnięty w pełni ogród dostaje szklarnię, Mama coś dla niego przysyła, a Twój mon ma tam ławkę.',
   'Garden helpers': 'Pomocnicy w ogrodzie',
   '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.': '🌱 Ogród rośnie teraz przed Twoim domem i przybywa w nim grządek, gdy zbierasz jagody, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej, a młody ogród daje w sumie mniej; ogród, który już masz, zaczyna od czterech.',
   '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.': '🧑‍🌾 Pomagają w nim mony z Twojego Boxa: wodne podlewają, trawiaste dobierają nasiona, a robacze zapylają.',

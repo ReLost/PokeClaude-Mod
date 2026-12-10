@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { bedsOf, GARDEN_BERRIES, gardenOf, pickSeed, stageOf, toNextBed, WATER_UNITS, withWater } from './garden.js'
+import { bedsOf, GARDEN_BERRIES, gardenOf, harvestMore, pickSeed, stageOf, toNextBed, WATER_UNITS, weatherMore, withWater } from './garden.js'
 import { gardenMovingSvg, gardenRoom } from './garden-art.js'
 import { gardenWorkOf, ROLE_JOBS, ROLES, seedMore, twiceChance, waterMore } from './gardenwork.js'
 import { S } from './state.js'
@@ -10,15 +10,19 @@ import { settleDigHelper } from './play/ruinsdig.js'
 import { settleGardenHelpers } from './play/gardenwork.js'
 import { nodesOf, propsOf } from '../tests/helpers.ts'
 import { textOf } from '../tests/desktop.ts'
+import { momCall } from './calls.js'
+import { seasonOf } from './weather.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 50, at: 0 }, happiness: { value: 90, at: 0 } } }
 const TAB = { title: 'Garden', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} }
 
-// A session showing Haunter on the desktop, whose Bash calls work but for `false`
-async function startedWith($, on, extra: Record<string, unknown> = {}) {
+// A session showing Haunter on the desktop, whose Bash calls work but for `false`, its clock at
+// now: the test clock's start, in winter, or a summer's day where the season would change the sums
+const SUMMER = new Date(2026, 6, 1, 12).getTime()
+async function startedWith($, on, extra: Record<string, unknown> = {}, now = 0) {
   const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
   const toasts: string[] = []
-  const clock = mock.clock(on, { now: 0 })
+  const clock = mock.clock(on, { now })
   on('store.get', ($, e) => ({ value: saved[e.key] }))
   on('store.set', ($, e) => {
     saved[e.key] = structuredClone(e.value)
@@ -70,7 +74,7 @@ test('a garden as saved keeps its sound plots, two at first, water fills the pla
 })
 
 test('auto garden plants every plot, work waters them, and a ripe one is picked into the bag and planted again', async ($, on) => {
-  const { saved, toasts, clock } = await startedWith($, on)
+  const { saved, toasts, clock } = await startedWith($, on, {}, SUMMER)
   await clock.advance(30000)
   expect(saved.gardenPlots.plots.every((p) => GARDEN_BERRIES[p.berry] && p.water === 0)).toBe(true)
   await bash($, 'ok')
@@ -145,7 +149,7 @@ test('the berries picked grow the garden a plot at a time, from two to six', () 
   expect([0, 25, 199, 200].map(toNextBed)).toEqual([20, 35, 1, null])
   // The helpers' work as saved: every role taking turns with none picked yet, nothing picked, and with
   // none saved, counted as the berries the garden's plots take
-  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])) })
+  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])), scarecrow: null })
   const empty = { berry: null, water: 0 }
   // A version before's three plots count as four's berries, so its garden gives about what it gave
   expect(gardenWorkOf('garbage', { plots: [empty, empty, empty] }).picked).toBe(60)
@@ -173,7 +177,7 @@ test('each role does its part by its helper: water a plot takes faster, rarer se
 
 test('a garden saved before it grew keeps its three plots as far along, its water four times over, and starts with four plots', async ($, on) => {
   const old = { plots: [{ berry: 'oran', water: 100 }, { berry: 'pecha', water: 400 }, { berry: null, water: 0 }] }
-  const { saved, clock } = await startedWith($, on, { autoGarden: false, garden: structuredClone(old) })
+  const { saved, clock } = await startedWith($, on, { autoGarden: false, garden: structuredClone(old) }, SUMMER)
   await bash($, 'ok')
   await clock.advance(30000)
   const grown = { plots: [{ berry: 'oran', water: 401 }, { berry: 'pecha', water: GARDEN_BERRIES.pecha.water }, { berry: null, water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS }
@@ -201,7 +205,7 @@ test('the berries picked grow a new plot, told, and the garden saved with it emp
 })
 
 test('a Water mon from the Box steps in by itself and waters faster, its favourite berry faster still', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { ...withMons('squirtle'), autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: 'pecha', water: 0 }], units: WATER_UNITS } })
+  const { saved, clock } = await startedWith($, on, { ...withMons('squirtle'), autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: 'pecha', water: 0 }], units: WATER_UNITS } }, SUMMER)
   await bash($, 'ok')
   await bash($, 'ok')
   await clock.advance(SAVED_MS)
@@ -397,7 +401,7 @@ test("a mon picked by hand to pollinate works there while it rests from the seed
 })
 
 test("the helpers' work is saved once ten waterings are due, not at every tending, the waterer at work meanwhile", async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { ...withMons('squirtle'), autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS } })
+  const { saved, clock } = await startedWith($, on, { ...withMons('squirtle'), autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS } }, SUMMER)
   // The first watering's work saved at once, the next ones together
   await bash($, 'ok')
   await clock.advance(30000)
@@ -465,4 +469,80 @@ test('of two jobs wanting one mon, the one it last worked at keeps it, whichever
   } finally {
     Object.assign(S, before)
   }
+})
+
+test('the season and the weather grow the garden: spring faster, winter slower but in the greenhouse, rain faster still, the heat doubling a waterer’s help, autumn a berry more', () => {
+  expect([0, 2, 5, 8, 11].map((month) => seasonOf(new Date(2026, month, 15).getTime()))).toEqual(['winter', 'spring', 'summer', 'autumn', 'winter'])
+  const at = (weather: Record<string, unknown>, more?: () => number) => weatherMore({ season: 'summer', beds: 2, rain: false, hot: false, ...weather }, more)('oran')
+  expect(at({})).toBe(1)
+  expect(near(at({ season: 'spring' }))).toBe(1.1)
+  expect(at({ season: 'winter' })).toBe(0.75)
+  expect(at({ season: 'winter', beds: 6 })).toBe(1)
+  expect(at({ rain: true })).toBe(1.5)
+  // The heat costs a garden with no waterer nothing, and doubles a waterer's extra
+  expect(at({ hot: true })).toBe(1)
+  expect(near(at({ hot: true }, () => 1.2))).toBe(1.4)
+  expect(near(at({ season: 'spring', rain: true, hot: true }, () => 1.2))).toBe(near(1.4 * 1.1 * 1.5))
+  expect(['spring', 'summer', 'autumn', 'winter'].map(harvestMore)).toEqual([0, 0, 1, 0])
+})
+
+test('rain from failed calls waters the plots half again as fast, as the tab and the command say', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { weather: true, autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS } }, SUMMER)
+  await clock.advance(200)
+  for (let i = 0; i < 3; i++) await bash($, 'false')
+  await clock.advance(200)
+  await bash($, 'ok')
+  await bash($, 'ok')
+  await clock.advance(30000)
+  expect(saved.gardenPlots.plots[0].water).toBe(3)
+  expect(await run($, 'garden')).toContain('🌧️ The rain waters the plots: they grow faster.')
+})
+
+test('in autumn each ripe plot gives a berry more', async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 0 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } }, new Date(2026, 9, 1, 12).getTime())
+  await clock.advance(30000)
+  expect(saved.bag['Oran Berry']).toBeGreaterThanOrEqual(6)
+  expect(saved.bag['Oran Berry']).toBeLessThanOrEqual(8)
+  expect(toasts.filter((t) => t.startsWith('🧺 You picked')).every((t) => /^🧺 You picked [34] Oran Berries/.test(t))).toBe(true)
+  expect(await run($, 'garden')).toContain('🍂 Autumn: each ripe plot gives a berry more.')
+})
+
+test('the winter slows a young garden, as the tab says, and the greenhouse of one grown in full keeps it growing', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 200 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }], units: WATER_UNITS } })
+  await bash($, 'ok')
+  await clock.advance(30000)
+  expect(saved.gardenPlots.plots[0].water).toBe(1)
+  expect(await run($, 'garden')).toContain('🏡 Winter: the greenhouse keeps your garden growing as ever.')
+  saved.gardenWork = { ...saved.gardenWork, picked: 0 }
+  saved.gardenPlots = { plots: [{ berry: 'oran', water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS }
+  for (let i = 0; i < 4; i++) await bash($, 'ok')
+  await clock.advance(30000)
+  expect(saved.gardenPlots.plots[0].water).toBe(3)
+  expect(await run($, 'garden')).toContain('❄️ Winter: the plots grow slower. A garden grown in full has its greenhouse.')
+})
+
+test('a garden of four plots gets the scarecrow Mom sends, told once, and she asks of it on her next call', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 60 } }, SUMMER)
+  await bash($, 'ok')
+  await clock.advance(30000)
+  await bash($, 'ok')
+  await clock.advance(30000)
+  expect(saved.gardenWork.scarecrow).toBe('sent')
+  expect(toasts.filter((t) => t.includes('Mom sent a scarecrow'))).toEqual(['🧺 Mom sent a scarecrow for your garden! It stands by the beds now.'])
+  expect(saved.journal.some((entry) => JSON.stringify(entry).includes('Mom sent a scarecrow'))).toBe(true)
+  const facts = { wins: {}, hour: 12, month: 5, weekday: 2 }
+  expect(momCall({ ...facts, scarecrow: true }, () => 0.9)).toContain('Did the scarecrow reach you?')
+  expect(momCall(facts, () => 0.9)).not.toContain('scarecrow')
+})
+
+test("the garden's scene dresses for the season and the heat, grows its greenhouse and its scarecrow, and seats your mon on the bench, asleep at night", () => {
+  const plots = Array.from({ length: 4 }, () => ({ berry: 'oran', water: 0 }))
+  const back = (scene: Record<string, unknown>) => gardenRoom({ sky: 'day', plots, ...scene }).back
+  const summer = back({ season: 'summer' })
+  for (const scene of [{ season: 'spring' }, { season: 'autumn' }, { season: 'winter' }, { season: 'summer', dry: true }, { season: 'summer', glass: true }, { season: 'summer', scarecrow: true }]) expect(back(scene)).not.toBe(summer)
+  const bench = (asleep: boolean) => gardenMovingSvg({ workers: {}, rain: false, bench: { name: 'pikachu', variant: 'default', asleep } })
+  expect(bench(false)).toContain('animateTransform')
+  expect(bench(true)).not.toBe(bench(false))
+  expect(gardenMovingSvg({ workers: {}, rain: true, snow: true })).not.toBe(gardenMovingSvg({ workers: {}, rain: true }))
 })

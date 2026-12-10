@@ -43,6 +43,20 @@ export function bedsSaved(saved) {
   return plots > 0 && saved.units == null ? Math.max(plots, MIGRATED_BEDS) : plots
 }
 
+// The season and the weather on the garden, as { season, beds, rain, hot }: spring grows it a
+// little faster and winter slower, but in the greenhouse, which works once the garden is grown in
+// full; rain grows it faster still, and in a heat wave the soil dries, the waterer's help counting
+// twice; with more(berry) the times the waterer's work has a plot take, the times it takes now.
+// Autumn's ripe plots give a berry more.
+export const SEASON_PACE = { spring: 1.1, summer: 1, autumn: 1, winter: 0.75 }
+export const RAIN_PACE = 1.5
+export const greenhouseOn = (beds) => beds >= BEDS_MOST
+export const weatherMore = ({ season, beds, rain, hot }, more = () => 1) => (berry) =>
+  (hot ? 2 * more(berry) - 1 : more(berry)) * (season === 'winter' && greenhouseOn(beds) ? 1 : SEASON_PACE[season]) * (rain ? RAIN_PACE : 1)
+export const harvestMore = (season) => (season === 'autumn' ? 1 : 0)
+// The scarecrow Mom sends once the garden has so many beds
+export const SCARECROW_BEDS = 4
+
 // The garden as saved, today's or, with none, the one a version before kept
 export async function savedGarden($) {
   const plots = await $.store.get(GARDEN_PLOTS_KEY)
