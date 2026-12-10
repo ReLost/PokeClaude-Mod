@@ -665,4 +665,7 @@ export const PL_OAK = {
   'Someone bumped the {panel} panel in the Ruins of Alph, and now its tiles are all mixed up! Help me set them right? {minutes} minutes at most.': 'Ktoś potrącił panel {panel} w Ruins of Alph i kafelki całkiem się pomieszały! Pomożesz mi je poukładać? Najwyżej {minutes} min.',
   "The {panel} panel in the Ruins of Alph! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?":
     'Panel {panel} w Ruins of Alph! Kafelki są porozrzucane. Daj mi najwyżej {minutes} min, a złożymy go w całość. Dasz radę?',
+  // At dawn, after a night of work
+  "Wait... have you been here since yesterday?! Even I got some sleep. A proper meal now, and a nap later!":
+    'Chwileczkę… siedzisz tu od wczoraj?! Nawet ja się trochę przespałem. Teraz porządny posiłek, a potem drzemka!',
 }

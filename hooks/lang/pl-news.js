@@ -119,6 +119,9 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.1.6
+  'Up late': 'Do późna',
+  '🌙 Working late into the night? Mom and Professor Oak notice.': '🌙 Pracujesz do późna w nocy? Mama i Profesor Oak to zauważą.',
   // 1.1.5
   "Professor Oak's lore quiz": 'Quiz wiedzy Profesora Oaka',
   '📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.': '📚 Od piątku, raz w tygodniu, Profesor Oak pyta o historię Pokémonów, a za dobrą odpowiedź daje jagodę.',

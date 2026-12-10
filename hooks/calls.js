@@ -223,6 +223,7 @@ export function momCall(facts, random) {
     facts.rivalBeaten && t('I heard you beat that boy from the Professor\'s house! Do be nice to him, sweetie.'),
     win,
     facts.cardNews && t(MOM_CARD),
+    facts.sandwich && t(MOM_SANDWICH),
     facts.kadabra && random() < SPOON_ODDS && t(MOM_SPOONS),
   ]
   const joke = random() < UNDERWEAR_ODDS
@@ -233,6 +234,7 @@ export function momCall(facts, random) {
 // Her word on Kadabra's card once it came, and now and then, with a Kadabra in your party, on her
 // spoons
 const MOM_CARD = 'Did my parcel reach you? That Kadabra card sat in a shoebox in the attic all these years!'
+const MOM_SANDWICH = 'Did you find the sandwich I left on your desk? You were up so late!'
 const MOM_SPOONS = 'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?'
 const SPOON_ODDS = 1 / 4
 // Her word on the season, by the month: winter, spring, summer, and autumn

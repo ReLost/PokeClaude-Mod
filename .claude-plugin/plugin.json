@@ -1,6 +1,6 @@
 {
   "name": "pokeclaude-mod",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "types": "./types/state.d.ts",
   "description": "PokéClaude Mod: a pixel Pokémon in a pane beside Claude Code"
 }

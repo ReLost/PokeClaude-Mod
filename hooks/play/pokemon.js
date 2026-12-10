@@ -107,7 +107,7 @@ import { LANGUAGES, t } from '../i18n.js'
 import { openLabPane, openRoomPane, openRumoursPane, registerCommand, retitleTabs } from './panes.js'
 import { FED_BY_HAND, markStep, PETTED_BY_HAND } from './tips.js'
 import { labData, labText } from './labpane.js'
-import { roomData, roomText } from './roompane.js'
+import { eatSandwich, roomData, roomText } from './roompane.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
@@ -1057,7 +1057,9 @@ async function rumoursCommand($) {
 // /pokemon room: on the desktop your room's tab opened, and its decorations and TV said
 async function roomCommand($) {
   if (S.bandSurface === 'desktop') await openRoomPane($, true)
-  return { text: roomText(await roomData($)) }
+  // A look at your room by day finds Mom's sandwich of the night eaten
+  const eaten = await eatSandwich($)
+  return { text: [eaten, roomText(await roomData($))].filter(Boolean).join('\n') }
 }
 
 async function oakNotesCommand($) {

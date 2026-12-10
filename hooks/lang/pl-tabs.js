@@ -389,6 +389,13 @@ export const PL_TABS = {
   'Mom sent a card binder for your bookcase': 'Mama przysłała segregator na karty do Twojej biblioteczki',
   "📦 Mom sent a parcel: Kadabra's card! She found it after all these years.": '📦 Mama przysłała paczkę: kartę Kadabry! Znalazła ją po tylu latach.',
   "Kadabra's card came from Mom, after all these years": 'Karta Kadabry przyszła od Mamy, po tylu latach',
+  // Mom's sandwich on a late night, and Professor Oak at dawn
+  "🥪 Mom's sandwich": '🥪 Kanapka od Mamy',
+  'Mom left a sandwich and a note on your desk.': 'Mama zostawiła Ci na biurku kanapkę i liścik.',
+  "Mom's sandwich from the night: eaten, and {name} had a bite.": 'Nocna kanapka od Mamy zjedzona, a {name} dostaje kęs.',
+  "On your desk, Mom's sandwich and her note:": 'Na Twoim biurku kanapka od Mamy i jej liścik:',
+  "“Don't stay up too late. There's milk in the fridge. Love, Mom”": '„Nie siedź za długo. W lodówce jest mleko. Całuję, Mama”',
+  'Worked through the night, and Professor Oak noticed at dawn': 'Praca przez całą noc, a o świcie zauważył to Profesor Oak',
   'Once meant to evolve into Gorochu, cut from the games': 'Miał ewoluować w Gorochu, wyciętego z gier',
   'Once taken for a blue Pikachu, called Pikablu': 'Kiedyś brany za niebieskiego Pikachu, zwanego Pikablu',
   'Its 1997 TV episode was never shown again': 'Jego odcinka z 1997 roku już nigdy nie pokazano',

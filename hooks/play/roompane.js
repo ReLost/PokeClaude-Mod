@@ -29,6 +29,7 @@ import { partyMons } from '../team.js'
 import { variantOf } from '../ranch.js'
 import { andList } from '../names.js'
 import { smallToast, toast } from './toasts.js'
+import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { buttonsClient, clientsDown, radioButtons } from '../clients.js'
 import { cozyAside } from '../modes.js'
@@ -39,6 +40,7 @@ import { ROUTES } from '../routes.js'
 import { bookRoom, PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
 import { wordsOf } from '../ruins.js'
 import { binderDue, binderOf, binderPage } from '../binder.js'
+import { isNight, nightTurned, onDesk, sandwichOf } from '../sandwich.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
@@ -56,7 +58,7 @@ import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
 import { isWhole } from '../unown.js'
-import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -79,6 +81,8 @@ const MOM_SAYS = [
 // Once a day Mom brings cookies up instead, a plate on the desk SNACK_FRAMES frames, your mon
 // eating them, a little food, SNACK_FOOD, as a berry's is FEED_FOOD
 const MOM_SNACK = 'I baked cookies. Here, for you and {name}!'
+// Her note by the sandwich she leaves on a late night
+const MOM_NOTE = "“Don't stay up too late. There's milk in the fridge. Love, Mom”"
 const SNACK_FRAMES = 12
 const SNACK_FOOD = 8
 // The shows, each with the mon on the screen, {name} yours
@@ -144,6 +148,39 @@ async function tendBinder($, dex) {
     await note($, 'event', t("Kadabra's card came from Mom, after all these years"))
   }
   panesChanged()
+}
+
+// An answered turn of the night counted toward Mom's sandwich, left on your desk at the night's
+// NIGHT_TURNS-th, by one session; by day the save goes unread for it
+export async function nightTurn($) {
+  if (S.cozy || !isNight(S.nowMs)) return
+  const saved = await $.store.get(MOM_SANDWICH_KEY)
+  const turned = nightTurned(sandwichOf(saved), S.nowMs)
+  if (!turned) return
+  const { record, leaves } = turned
+  if (leaves && !(await claimedAsRead($, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, saved))) return
+  await $.store.set(MOM_SANDWICH_KEY, record)
+  if (!leaves) return
+  smallToast($, '🥪 ' + t('Mom left a sandwich and a note on your desk.'))
+  panesChanged()
+}
+// From six on, a look at your room finds Mom's sandwich eaten, a little food for your mon, by one
+// session, and one look at a time here: its words, or null with none eaten now
+let eating = false
+export async function eatSandwich($) {
+  if (eating || S.cozy || isNight(S.nowMs)) return null
+  eating = true
+  try {
+    const saved = await $.store.get(MOM_SANDWICH_KEY)
+    const sandwich = sandwichOf(saved)
+    if (!onDesk(sandwich) || !(await claimedAsRead($, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, saved))) return null
+    await $.store.set(MOM_SANDWICH_KEY, { ...sandwich, eaten: S.nowMs })
+    S.owed.push({ name: S.mon, food: SNACK_FOOD })
+    panesChanged()
+    return '🥪 ' + t("Mom's sandwich from the night: eaten, and {name} had a bite.", { name: nameOf(S.mon) })
+  } finally {
+    eating = false
+  }
 }
 
 // Each frame while the tab is open on the desktop: Mom up or down the stairs, and the room drawn
@@ -220,6 +257,7 @@ const THINGS = {
   tv: { title: '📺 TV: another channel' },
   dexshelf: { title: '📚 Pokédex bookcase' },
   binder: { title: "📒 Mom's card binder" },
+  sandwich: { title: "🥪 Mom's sandwich" },
   rest: { title: '💤 Your party, resting' },
   event: { title: '{event}' },
   pc: { title: '🖥️ Your week' },
@@ -276,6 +314,7 @@ export function roomScene(data) {
   return {
     books: data.books,
     binder: Number.isFinite(data.binder?.sent),
+    sandwich: Boolean(data.sandwich && onDesk(data.sandwich)),
     bush: data.bush,
     tv: cardShown(data) ? PORYGON_CARD : (showNow(dayKey(S.nowMs))[1] ?? S.mon),
     event: activeEvent(S.nowMs)?.name ?? null,
@@ -339,6 +378,7 @@ export async function roomData($) {
     dex,
     books: dexBooks(dex),
     binder: binderOf(await $.store.get(KADABRA_BINDER_KEY)),
+    sandwich: sandwichOf(await $.store.get(MOM_SANDWICH_KEY)),
     caught: DEX.filter((key) => isCaught(dex[key])).length,
     bush: bushOf(await $.store.get(GARDEN_KEY)),
     snackDay: await $.store.get(ROOM_SNACK_KEY),
@@ -451,7 +491,11 @@ function chosenNow(data, part, value) {
 // reason: its draws counted, less those the frames made
 export async function roomDataHeld($) {
   const key = S.paneVersion + ' ' + ((S.tabDraws.get(ROOM_PANE_ID) ?? 0) - S.roomFrames)
-  if (S.roomHeld?.key !== key) S.roomHeld = { key, data: await roomData($) }
+  if (S.roomHeld?.key === key) return S.roomHeld.data
+  S.roomHeld = { key, data: await roomData($) }
+  // The room drawn by day, as a tab on show is and one behind isn't, with Mom's sandwich still on
+  // the desk: the look finds it eaten, the room drawn again without it
+  if (!isNight(S.nowMs) && onDesk(S.roomHeld.data.sandwich)) eatSandwich($).then((eaten) => eaten && smallToast($, eaten)).catch((err) => logOnce($, err))
   return S.roomHeld.data
 }
 
@@ -543,6 +587,7 @@ export function detailLines(data, thing) {
   }
   if (thing === 'tv') return asleepNow() ? [tvLine(data)] : [tvLine(data), t('A click on the TV turns to another channel.')]
   if (thing === 'binder') return [t("Abra's line, a pocket for each:"), ...binderPage(data.binder, data.dex)]
+  if (thing === 'sandwich') return onDesk(data.sandwich) ? [t(MOM_NOTE)] : []
   if (thing === 'dexshelf') {
     const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
     const full = next > DEX.length || next / BOOK_KINDS > bookRoom(Number.isFinite(data.binder?.sent))
@@ -591,6 +636,7 @@ export function roomText(data) {
     ...(data.held > 0 ? ['🎁 ' + keptWords(data.held)] : []),
     '📺 ' + tvLine(data),
     ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(' ')] : []),
+    ...(data.sandwich && onDesk(data.sandwich) ? ['🥪 ' + t("On your desk, Mom's sandwich and her note:") + ' ' + t(MOM_NOTE)] : []),
     ...data.work,
   ].join('\n')
 }

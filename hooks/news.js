@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.1.6',
+    icon: '🌙',
+    title: 'Up late',
+    rank: 1,
+    items: ['🌙 Working late into the night? Mom and Professor Oak notice.'],
+  },
+  {
     version: '1.1.5',
     icon: '📚',
     title: "Professor Oak's lore quiz",

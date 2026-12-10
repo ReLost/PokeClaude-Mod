@@ -28,6 +28,7 @@ import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { LORE_QUIZ, loreQuizNewsOf } from './lorequiz.js'
+import { DAWN_NEWS, dawnNewsOf } from '../dawn.js'
 import { elmNewsOf, johtoWaitsNewsOf } from './departing.js'
 import { ELM_NEWS, JOHTO_WAITS_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
@@ -248,6 +249,7 @@ const oakOf = (news) => {
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith('typequiz')) return typeQuizNewsOf(news)
   if (news.startsWith('lorequiz')) return loreQuizNewsOf(news)
+  if (news.startsWith(DAWN_NEWS)) return dawnNewsOf(news)
   if (news === ELM_NEWS) return elmNewsOf(news)
   if (news === JOHTO_WAITS_NEWS) return johtoWaitsNewsOf(news)
   if (news.startsWith(AWAY_CAUGHT_NEWS)) return awayCaughtNewsOf(news)

@@ -77,6 +77,7 @@ export const PL_CALLS = {
   'How is {mon} doing? Give it a hug from me.': 'Jak się miewa {mon}? Uściskaj go ode mnie!',
   'I sent you a parcel: {item}. Look after yourself!': 'Wysłałam Ci paczkę: {item}. Dbaj o siebie!',
   'And remember to change your underwear every day!': 'I pamiętaj, zmieniaj codziennie bieliznę!',
+  'Did you find the sandwich I left on your desk? You were up so late!': 'Kanapka na biurku smakowała? Do późna paliło się u Ciebie światło!',
   'Did my parcel reach you? That Kadabra card sat in a shoebox in the attic all these years!': 'Doszła moja paczka? Ta karta Kadabry przeleżała tyle lat w pudełku po butach na strychu!',
   'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?': 'Wszystkie łyżki w kuchni znowu są wygięte… Czy Twoja Kadabra odwiedza nas nocami?',
   // Her small talk

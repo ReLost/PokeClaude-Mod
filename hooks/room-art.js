@@ -118,9 +118,9 @@ export const EVENT_PROPS = {
   "Children's Day": { at: [100, 88], rows: BLOCKS },
   Birthday: { at: [90, 41], rows: CAKE },
 }
-const eventStamps = (event, curtains) => {
+const eventStamps = (event, curtains, sandwich) => {
   const sparks = (curtains ? [] : (SPARKS[event] ?? [])).flatMap((ink, i) => SPARK_AT.filter((_, k) => k % SPARKS[event].length === i).map(([x, y]) => stamp(WINDOW_AT[0] + x, WINDOW_AT[1] + y, ['.' + ink + '.', ink + ink + ink, '.' + ink + '.'], INKS)))
-  const prop = EVENT_PROPS[event]
+  const prop = deskProp(event, sandwich)
   if (!prop) return sparks
   return [...sparks, ...[prop.at, ...(prop.more ?? [])].map((at) => stamp(...at, prop.rows, INKS)), ...(prop.under ? [stamp(...prop.under.at, prop.under.rows, INKS)] : [])]
 }
@@ -342,7 +342,7 @@ const HEAD_ROWS = 6
 function backStamps(scene) {
   const { decor, sky } = scene
   return [
-    ...eventStamps(scene.event, scene.curtains),
+    ...eventStamps(scene.event, scene.curtains, scene.sandwich),
     ...curtainStamps(scene.curtains),
     ...(scene.quiet ? [stamp(...SIGN_AT, SIGN, INKS)] : []),
     ...itemStamps(scene.items, scene.rod),
@@ -412,6 +412,15 @@ function monsShown(scene) {
 }
 // Mom's snack on the desk, a plate of cookies while it lasts
 const SNACK = ['.kjkj..', 'XXXXXXX', '.XXXXX.']
+// Mom's sandwich of a late night on its plate, her folded note by it, in the cookies' place
+const SANDWICH = ['.kkkk....', 'kAAAAk...', 'oLQoLo...', 'kAAAAkxxx', 'XXXXXXxrx']
+const SANDWICH_AT = [90, 41]
+// An event's prop, none where Mom's sandwich stands over it on the desk, as a birthday's cake
+const overlaps = ([x, y], rows, [x2, y2], rows2) => x < x2 + rows2[0].length && x2 < x + rows[0].length && y < y2 + rows2.length && y2 < y + rows.length
+function deskProp(event, sandwich) {
+  const prop = EVENT_PROPS[event]
+  return prop && !(sandwich && overlaps(prop.at, prop.rows, SANDWICH_AT, SANDWICH)) ? prop : null
+}
 // The front: who's in the room, nearest first, and the bed over a sleeper, the lamp lit by night
 function frontStamps(scene) {
   const { frame, trainer, mom } = scene
@@ -421,6 +430,7 @@ function frontStamps(scene) {
   return [
     ...weatherStamps(scene, frame),
     ...(scene.snack ? [stamp(90, 43, SNACK, INKS)] : []),
+    ...(scene.sandwich ? [stamp(...SANDWICH_AT, SANDWICH, INKS)] : []),
     ...monsShown(scene).flatMap(({ one, beat }) => monStamps(one, frame, beat)),
     ...(sleeping ? [...trainerAt(trainer), bed] : []),
     ...(trainer && !sleeping ? trainerAt(trainer) : []),
@@ -446,9 +456,11 @@ export function roomSpots(scene) {
       return box(thing, [place.x, place.top, place.mon.rows[0].length, place.mon.rows.length])
     }),
     ...(trainer?.at === 'bed' ? box('trainer', [PILLOW[0], PILLOW[1], 12, HEAD_ROWS]) : trainer ? box('trainer', [ROOM_SPOTS[trainer.at][0], ROOM_SPOTS[trainer.at][1] - BIG_TRAINER_SIZE[1], ...BIG_TRAINER_SIZE]) : []),
-    ...eventSpots(scene.event).flatMap((at) => box('event', at)),
+    ...eventSpots(scene.event, scene.sandwich).flatMap((at) => box('event', at)),
     ...(scene.egg ? box('egg', [...EGG_AT, NEST[0].length, EGG.length + NEST.length]) : []),
     ...(scene.present ? box('present', [...PRESENT_AT, PRESENT[0].length, PRESENT.length]) : []),
+    // The plate, and the note by it, the monitor over the corner between them
+    ...(scene.sandwich ? [...box('sandwich', [...SANDWICH_AT, 6, SANDWICH.length]), ...box('sandwich', [SANDWICH_AT[0] + 6, SANDWICH_AT[1] + 3, 3, 2])] : []),
     ...(scene.items ?? []).filter((key) => ITEM_PROPS[key]).flatMap((key) => box('keyitems', [...ITEM_PROPS[key].at, ITEM_PROPS[key].rows[0].length, ITEM_PROPS[key].rows.length])),
     ...(any(trophies.fossils) ? box('fossils', [131, 3, 14, 3]) : []),
     ...(trophies.champion ? box('league', [SHELF_AT[0] + 1, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
@@ -479,8 +491,8 @@ export function roomSpots(scene) {
   ]
 }
 // The boxes the day's happening takes in the room, the window's sparks being the window's
-const eventSpots = (event) => {
-  const prop = EVENT_PROPS[event]
+const eventSpots = (event, sandwich) => {
+  const prop = deskProp(event, sandwich)
   if (!prop) return []
   return [...[prop.at, ...(prop.more ?? [])].map((at) => [...at, prop.rows[0].length, prop.rows.length]), ...(prop.under ? [[...prop.under.at, prop.under.rows[0].length, prop.under.rows.length]] : [])]
 }
@@ -491,8 +503,8 @@ const LOOKS_EVERY = 24
 const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.binder, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
-  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
+  const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.binder, scene.tv, scene.event, scene.sandwich, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
+  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.sandwich, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
 }
 // Drawn curtains dim the room, the night's dark the more; at dawn and dusk, with the curtains open

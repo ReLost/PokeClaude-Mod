@@ -220,6 +220,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.
 - 📒 Get a Kadabra, and Mom sends a card binder for your bookcase, with a story behind its empty pocket.
 - 📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows, with nothing on screen ever flashing.
+- 🌙 Work deep into the night, and Mom leaves a sandwich on your desk; work on till morning, and Professor Oak notices.
 - 🚚 After Lt. Surge, an old truck stands by the S.S. Anne's pier at Vermilion Harbor. Look under it, and come back to it now and then (`/pokemon truck` in the terminal).
 - 🎭 Your team's mons with a trick drop by the scene too: Gengar's prank, Magikarp's Splash, Snorlax's yawn, and more.
 

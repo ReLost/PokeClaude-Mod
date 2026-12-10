@@ -33,6 +33,7 @@ import { monthlyMixup, rumourSlips } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
 import { weeklyTypeQuiz } from './play/typequiz.js'
 import { weeklyLoreQuiz } from './play/lorequiz.js'
+import { dawnTurn } from './play/dawn.js'
 import { calledGone, weeklyAlph } from './play/alph.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
@@ -69,7 +70,7 @@ import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
 import { registerRumours } from './play/rumourpane.js'
-import { pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
+import { nightTurn, pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
 import { steps, tick } from './play/ticking.js'
 import { sawYou, yourPrompt } from './play/awaycatch.js'
 import { markWorked } from './play/streak.js'
@@ -301,6 +302,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await weeklyQuiz($).catch((err) => logOnce($, err))
   await weeklyTypeQuiz($).catch((err) => logOnce($, err))
   await weeklyLoreQuiz($).catch((err) => logOnce($, err))
+  await nightTurn($).catch((err) => logOnce($, err))
+  await dawnTurn($).catch((err) => logOnce($, err))
   await legendFan($).catch((err) => logOnce($, err))
   await lostLetter($).catch((err) => logOnce($, err))
   await grandparentsVisit($).catch((err) => logOnce($, err))

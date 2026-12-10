@@ -8,6 +8,7 @@ import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isL
 import { CONTACTS, contactName, contactWords, dayPool, isContact, JOY_PORYGON, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
 import { binderOf, cardNews } from '../binder.js'
+import { sandwichNews, sandwichOf } from '../sandwich.js'
 import { partyList } from '../team.js'
 import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
@@ -38,7 +39,7 @@ import { isJohtoChampion } from './league.js'
 import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
+import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, MOM_SANDWICH_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
@@ -121,6 +122,7 @@ async function dial($, who, random) {
   if (parcel) await giveOrOwe($, parcel, t('from Mom'))
   onLine('mom', momCall(facts, random))
   if (facts.cardNews) await $.store.set(KADABRA_BINDER_KEY, { ...binderOf(await $.store.get(KADABRA_BINDER_KEY)), told: true })
+  if (facts.sandwich) await sandwichAskedOf($, facts.sandwich)
   S.call = { ...S.call, berry }
   return true
 }
@@ -252,6 +254,13 @@ function gymFact() {
 // mon you caught last today, the rain, the calendar's day and the month, the mons on your Ranch,
 // the berry you sent, still to thank you for, whether you have beaten your rival since her last
 // call, and your mon while it's about to be heard
+// Her word on the sandwich marked as said, for the one she asked of alone, as read again now
+async function sandwichAskedOf($, left) {
+  const sandwich = sandwichOf(await $.store.get(MOM_SANDWICH_KEY))
+  if (sandwich.left === left) await $.store.set(MOM_SANDWICH_KEY, { ...sandwich, told: true })
+}
+// The sandwich Mom asks of, by when she left it, or null with none to ask of
+const sandwichAsked = (saved) => (!S.cozy && sandwichNews(sandwichOf(saved)) ? sandwichOf(saved).left : null)
 async function momFacts($, now, parcel, calls) {
   const tally = tallyFor(await $.store.get(DAY_KEY), now)
   const date = new Date(now)
@@ -274,6 +283,7 @@ async function momFacts($, now, parcel, calls) {
     mon: buddyName(),
     monAbout: monAbout(),
     cardNews: !S.cozy && cardNews(binderOf(await $.store.get(KADABRA_BINDER_KEY))),
+    sandwich: sandwichAsked(await $.store.get(MOM_SANDWICH_KEY)),
     kadabra: !S.cozy && [S.mon, ...partyList()].some((name) => dexKey(name) === 'kadabra'),
     wins: { badges: count('badges'), shiny: count('shiny'), evolved: count('evolved'), caught: count('caught') },
     parcel,
