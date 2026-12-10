@@ -510,6 +510,23 @@ test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the 
   expect(saved.truck).toEqual(ahead)
 })
 
+test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the juice held going back with the backup", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30 }, berryJuice: { count: 2, day: '2026-11-01', made: 2 } }
+  const sent = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, scarecrow: 'sent' } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, { mon: 'dratini', stats: { dratini: { xp: 3375 } } }), [DIR + '/recent-2.json']: backupFile(NOON - HOUR, sent) } })
+  Object.assign(saved, { gardenWork: { picked: 70, scarecrow: 'told' }, berryJuice: { count: 0, day: '2026-12-10', made: 5 } })
+  await run($, 'restore recent-0')
+  expect(saved.gardenWork).toEqual({ picked: 30, scarecrow: 'told' })
+  expect(saved.berryJuice).toEqual({ count: 2, day: '2026-12-10', made: 5 })
+  // A backup with neither still keeps them
+  await run($, 'restore recent-1')
+  expect(saved.gardenWork).toEqual({ scarecrow: 'told' })
+  expect(saved.berryJuice).toEqual({ made: 5, day: '2026-12-10' })
+  // One the backup has less far along, Mom asked of it already, isn't asked of again
+  await run($, 'restore recent-2')
+  expect(saved.gardenWork).toEqual({ picked: 30, scarecrow: 'told' })
+})
+
 test('a newest backup dated ahead of the clock, as a clock once set wrong leaves, holds no backup back', async ($, on) => {
   const ahead = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
   const { files } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON + 30 * 24 * HOUR, ahead) } })

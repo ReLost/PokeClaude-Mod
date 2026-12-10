@@ -119,13 +119,18 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
-  // 1.2.0
+  // 1.2.3
+  "Shuckle's Berry Juice": 'Berry Juice od Shuckle’a',
+  '🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. It fills three times as much as a berry.': '🧃 Shuckle w Twoim Boxie raz dziennie robi Berry Juice z Oran Berry. Syci trzy razy bardziej niż jagoda.',
+  // 1.2.2
   'Garden visitors': 'Goście w ogrodzie',
   '🌼 Wild mons drop by the plots in flower, the kinds the season and the hour bring, and one a day may follow you out.': '🌼 Do kwitnących grządek zaglądają dzikie mony, jakie przynosi pora roku i dnia, a jeden dziennie może pójść za Tobą.',
   '🐦 Mind the Spearow: it has an eye on your berries.': '🐦 Uważaj na Spearowa: ma oko na Twoje jagody.',
+  // 1.2.1
   'A garden for every season': 'Ogród na każdą porę roku',
   "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.": '🌦️ Ogród żyje razem z rokiem: wiosną kwitnie, jesienią daje więcej, zimą zwalnia, a deszcz go podlewa.',
-  '🏡 A garden grown in full gets its greenhouse, Mom sends something for it, and your mon has a bench out there.': '🏡 Rozrośnięty w pełni ogród dostaje szklarnię, Mama coś dla niego przysyła, a Twój mon ma tam ławkę.',
+  '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.': '🏡 Mama przysyła rosnącemu ogrodowi prezent, rozrośnięty w pełni ma działającą szklarnię, a Twój mon – ławkę.',
+  // 1.2.0
   'Garden helpers': 'Pomocnicy w ogrodzie',
   '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.': '🌱 Ogród rośnie teraz przed Twoim domem i przybywa w nim grządek, gdy zbierasz jagody, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej, a młody ogród daje w sumie mniej; ogród, który już masz, zaczyna od czterech.',
   '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.': '🧑‍🌾 Pomagają w nim mony z Twojego Boxa: wodne podlewają, trawiaste dobierają nasiona, a robacze zapylają.',

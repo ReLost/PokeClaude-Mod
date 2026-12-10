@@ -212,8 +212,8 @@ export function smallBerryStamp(scale, offset) {
 }
 
 // What a mon fed earns, paid once it has eaten the berry, times as much for one grown, fed
-// marking it a feed for the counts
-export const fedOwed = (name, times = 1, upTo = null, berry = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo, fed: true, berry })
+// marking it a feed for the counts, and the HP it gives back, as Shuckle's juice does
+export const fedOwed = (name, times = 1, upTo = null, berry = null, heal = 0) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo, fed: true, berry, heal })
 const GARDEN_FEED = 2
 
 // The buddies a berry is shared with: out, with no berry of their own, and not fainted
@@ -231,8 +231,8 @@ function stepFood() {
     // A full mon shares its berry all the same, the buddies filling as it doesn't
     const sharing = Boolean(S.food.fills || S.food.shareOnly) && berrySharers().length > 0
     if (S.tick - S.food.eatStart < (sharing ? EAT_TICKS / 2 : EAT_TICKS)) return
-    const times = S.food.grown ? GARDEN_FEED : berryWorth(S.food.berry)
-    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, times, S.food.upTo, S.food.berry.name))
+    const times = S.food.grown ? Math.max(GARDEN_FEED, berryWorth(S.food.berry)) : berryWorth(S.food.berry)
+    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, times, S.food.upTo, S.food.berry.name, S.food.berry.heal ?? 0))
     if (sharing) S.sharedBerry = { times, upTo: S.food.upTo, berry: S.food.berry }
     S.food = null
     S.yumUntil = S.tick + YUM_TICKS

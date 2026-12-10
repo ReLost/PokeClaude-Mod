@@ -3,7 +3,7 @@
 
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
-import { BERRY_ITEMS } from '../garden.js'
+import { FEED_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, itemNamed, itemUse, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS, withItem } from '../items.js'
 import { homeX } from '../layout.js'
@@ -32,7 +32,7 @@ export async function useCommand($, wanted) {
   const at = words.findLastIndex((_, i) => itemNamed(words.slice(0, i + 1).join(' ')))
   const item = at === -1 ? null : itemNamed(words.slice(0, at + 1).join(' '))
   if (!item) return { text: t('Use what? /pokemon bag lists your items.') }
-  if (BERRY_ITEMS.includes(item)) return { text: t("Your garden's berries go to the next feed: /pokemon feed.") }
+  if (FEED_ITEMS.includes(item)) return { text: t("Your garden's berries and Shuckle's juice go to the next feed: /pokemon feed.") }
   // A fossil waits for the Cinnabar Lab
   if (FOSSILS[item]) return { text: itemUse(item) + '.' }
   // The Poké Flute plays for whatever is near, never used up

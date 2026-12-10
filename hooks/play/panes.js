@@ -41,7 +41,7 @@ import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
 import { placeLine } from '../ahead.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, RANCH_BAND_ID, RANCH_PANE_ID, ROOM_PANE_ID, RUMOURS_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { ALPH_DIG_KEY, ALPH_NOTEBOOK_KEY, ALPH_ORNAMENTS_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, ALPH_WORDS_KEY, BAG_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PORYGON_TV_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, RUMOURS_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
+import { ALPH_DIG_KEY, ALPH_NOTEBOOK_KEY, ALPH_ORNAMENTS_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, ALPH_WORDS_KEY, BAG_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PORYGON_TV_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, RUMOURS_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -383,7 +383,7 @@ const TAB_KEYS = {
   [DEX_PANE_ID]: [DEX_KEY, ROUTE_KEY, TRIP_KEY, TOUR_KEY, STATS_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY, SPECIMENS_KEY],
   [BOX_PANE_ID]: [STATS_KEY, DEX_KEY, RELEASED_KEY, TRADES_OUT_KEY, BUDDIES_KEY, PARTY_PICKS_KEY, FAVORITE_KEY, BAG_KEY],
   [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY],
-  [BAG_PANE_ID]: [BAG_KEY, STATS_KEY, QUESTS_KEY],
+  [BAG_PANE_ID]: [BAG_KEY, BERRY_JUICE_KEY, STATS_KEY, QUESTS_KEY],
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
   // that looks different draws every tab, the room's bush too
   [GARDEN_PANE_ID]: [BAG_KEY],
@@ -459,7 +459,7 @@ export async function refreshTabs($) {
   const fronted = new Set([...behindSeen].filter((id) => S.openTabs.has(id) && !behind.has(id)))
   behindSeen = behind
   const [placesBefore, orderBefore] = [S.buttonPlaces, S.buttonOrder]
-  const keys = [...new Set([...openTabKeys(behind), BAG_KEY, BUDDY_BONDS_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY])]
+  const keys = [...new Set([...openTabKeys(behind), BAG_KEY, BERRY_JUICE_KEY, BUDDY_BONDS_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY])]
   const values = await Promise.all(keys.map((key) => $.store.get(key)))
   const valueOf = new Map(keys.map((key, i) => [key, JSON.stringify(values[i])]))
   // A setting, the tabs open, or the hour's turn draws every tab again; else the tabs whose
@@ -498,8 +498,9 @@ export async function refreshTabs($) {
   // The bonds as any session grew them, for the games picked and the Party tab
   const bonds = values[keys.indexOf(BUDDY_BONDS_KEY)]
   S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
-  // Another session's bag: the bag kept for drawing is read again, and the pane draws with it
-  const bag = valueOf.get(BAG_KEY)
+  // Another session's bag or Shuckle's juice: the bag kept for drawing is read again, and the pane
+  // draws with it
+  const bag = valueOf.get(BAG_KEY) + valueOf.get(BERRY_JUICE_KEY)
   const bagChanged = bagSeen !== null && bag !== bagSeen
   if (bagChanged) S.bagRead = null
   bagSeen = bag

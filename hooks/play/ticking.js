@@ -28,7 +28,7 @@ import { stepClients, tipButtons } from './buttons.js'
 import { stepDefense } from './defending.js'
 import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
-import { GARDEN_TICKS, stepGardenGuest, tendGarden } from './garden.js'
+import { GARDEN_TICKS, stepGardenGuest, stepShuckleJuice, tendGarden } from './garden.js'
 import { retireOakNews } from './guide.js'
 import { grantGymTms, resumeBattle, stepBattleBack, stepVisit, tellGymOpen } from './gyms.js'
 import { resumeWaiting } from './battlesave.js'
@@ -188,12 +188,14 @@ export function tick($) {
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
     // The dig's and the garden's helpers as what may help changes here, before the Ranch counts
-    // who's on it; a job shut holds none from the others; and the garden's visitor noted
+    // who's on it; a job shut holds none from the others; the garden's visitor noted, and
+    // Shuckle's juice made
     if (S.tick % SETTLE_DIG_TICKS === 0) {
       if (ruinsOpen()) guarded($, () => settleDigHelper())
       else releaseDigHelper()
       guarded($, () => settleGardenHelpers())
       single($, 'gardenGuest', () => stepGardenGuest($))
+      single($, 'shuckleJuice', () => stepShuckleJuice($))
     }
     guarded($, () => stepRanchTab($))
     guarded($, () => stepCozyRanch($))

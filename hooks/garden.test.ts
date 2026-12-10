@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { bedsOf, GARDEN_BERRIES, gardenOf, harvestMore, pickSeed, stageOf, toNextBed, WATER_UNITS, weatherMore, withWater } from './garden.js'
+import { bedsOf, GARDEN_BERRIES, gardenOf, harvestMore, juiceOf, pickSeed, stageOf, toNextBed, WATER_UNITS, weatherMore, withWater } from './garden.js'
 import { gardenMovingSvg, gardenRoom } from './garden-art.js'
 import { gardenWorkOf, ROLE_JOBS, ROLES, seedMore, twiceChance, waterMore } from './gardenwork.js'
 import { S } from './state.js'
@@ -9,7 +9,7 @@ import { digOf } from './ruinsdig.js'
 import { settleDigHelper } from './play/ruinsdig.js'
 import { settleGardenHelpers } from './play/gardenwork.js'
 import { HOUR, MINUTE, nodesOf, propsOf, working } from '../tests/helpers.ts'
-import { followerOf, GARDEN_GUESTS, GUEST_SLOT_MS, GUEST_STAY_MS, guestAt, guestOf, spearowSnatches } from './gardenguests.js'
+import { followerOf, GARDEN_GUESTS, GUEST_SLOT_MS, GUEST_STAY_MS, guestAt, guestOf, spearowRoll, spearowSnatches } from './gardenguests.js'
 import { dayKey } from './dates.js'
 import { textOf } from '../tests/desktop.ts'
 import { momCall } from './calls.js'
@@ -502,11 +502,18 @@ test('rain from failed calls waters the plots half again as fast, as the tab and
 
 test('in autumn each ripe plot gives a berry more', async ($, on) => {
   const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
-  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 0 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } }, new Date(2026, 9, 1, 12).getTime())
+  // Six plots, so a berry fewer would show in one of them all but once in 64
+  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: { plots: Array(6).fill(ripe), units: WATER_UNITS } }, new Date(2026, 9, 1, 12).getTime())
   await clock.advance(30000)
-  expect(saved.bag['Oran Berry']).toBeGreaterThanOrEqual(6)
-  expect(saved.bag['Oran Berry']).toBeLessThanOrEqual(8)
-  expect(toasts.filter((t) => t.startsWith('🧺 You picked')).every((t) => /^🧺 You picked [34] Oran Berries/.test(t))).toBe(true)
+  // As the Journal tells each plot's, a berry a Spearow snatched counted back
+  const notes = saved.journal.map((entry) => entry.text)
+  const picks = notes.filter((text) => text.startsWith('Picked ')).map((text) => Number(/Picked (\d+)/.exec(text)![1]))
+  const snatched = notes.filter((text) => text.includes('Spearow')).length
+  expect(picks).toHaveLength(6)
+  expect(picks.reduce((sum, n) => sum + n, 0) + snatched).toBeGreaterThanOrEqual(18)
+  expect(picks.every((n) => n >= 2 && n <= 4)).toBe(true)
+  expect(picks.some((n) => n === 2) && snatched === 0).toBe(false)
+  expect(saved.bag['Oran Berry']).toBe(picks.reduce((sum, n) => sum + n, 0))
   expect(await run($, 'garden')).toContain('🍂 Autumn: each ripe plot gives a berry more.')
 })
 
@@ -521,7 +528,7 @@ test('the winter slows a young garden, as the tab says, and the greenhouse of on
   for (let i = 0; i < 4; i++) await bash($, 'ok')
   await clock.advance(30000)
   expect(saved.gardenPlots.plots[0].water).toBe(3)
-  expect(await run($, 'garden')).toContain('❄️ Winter: the plots grow slower. A garden grown in full has its greenhouse.')
+  expect(await run($, 'garden')).toContain('❄️ Winter: the plots grow slower. Once grown in full, the garden keeps them warm in its greenhouse.')
 })
 
 test('a garden of four plots gets the scarecrow Mom sends, told once, and she asks of it on her next call', async ($, on) => {
@@ -583,6 +590,13 @@ test("the day's visitor to follow you is kept sound, and follows you on its day 
   expect(followerOf(guestOf({ day: '2026-07-01', mon: 'oddish', came: true }), '2026-07-01')).toBeNull()
   expect([0, 0.05, 0.1].map((random) => spearowSnatches(random, false))).toEqual([true, true, false])
   expect([0, 0.05].map((random) => spearowSnatches(random, true))).toEqual([true, false])
+  // One plot in about twelve picked, the same for a minute in every session
+  const rolls = Array.from({ length: 6000 }, (_, k) => spearowRoll(SUMMER + k * MINUTE, k % 6))
+  const share = rolls.filter((roll) => spearowSnatches(roll, false)).length / rolls.length
+  expect(share).toBeGreaterThan(0.07)
+  expect(share).toBeLessThan(0.1)
+  expect(new Set([0, 1, 2, 3, 4, 5].map((plot) => spearowRoll(SUMMER, plot))).size).toBe(6)
+  expect(spearowRoll(SUMMER + 59000, 2)).toBe(spearowRoll(SUMMER, 2))
 })
 
 test('a visitor at a plot in flower is named, seen in the Pokédex, and kept as the day’s to follow you', async ($, on) => {
@@ -610,9 +624,119 @@ test("the day's garden visitor comes as the next wild mon, once, told as it foll
   expect(saved.gardenWork.guest.came).toBe(true)
 })
 
+test("in Cozy mode the day's garden visitor never follows you, and is left for after", { timeoutMs: 120000 }, async ($, on) => {
+  // A box of mons, so Cozy mode has no starter to choose
+  const saved: Record<string, any> = { ...withMons('squirtle'), trainerLevel: 5, mode: 'cozy', wildAt: { at: HOUR - MINUTE, by: 'other' }, gardenWork: { picked: 0, guest: { day: dayKey(HOUR), mon: 'pidgey', came: false } } }
+  const { clock, toasts, read } = await working($, on, saved)
+  for (let k = 0; k < 6 && !toasts.some((t) => / appeared!/.test(t)); k++) {
+    await read()
+    await clock.advance(30000)
+  }
+  // A wild mon's gate came, and the visitor wasn't it
+  expect(saved.wildAt.by).not.toBe('other')
+  expect(toasts.some((t) => t.includes('from your garden followed you'))).toBe(false)
+  expect(saved.gardenWork.guest.came).toBe(false)
+})
+
+// The visitor claimed as the next wild mon, then, before it shows, Cozy mode on or the day's
+// visitor another as the day turned
+const CLAIMED_THEN: [string, ($, saved) => Promise<unknown>, string][] = [
+  ['Cozy mode came on', ($) => run($, 'mode cozy'), 'pidgey'],
+  ["another kind became the day's visitor", async (_, saved) => (saved.gardenWork = { ...saved.gardenWork, guest: { day: dayKey(HOUR), mon: 'oddish', came: false } }), 'oddish'],
+]
+for (const [what, change, left] of CLAIMED_THEN) {
+  test('a garden visitor claimed before ' + what + ' never shows, the day’s visitor left to follow you', { timeoutMs: 120000 }, async ($, on) => {
+    const saved: Record<string, any> = { ...withMons('squirtle'), trainerLevel: 5, wildAt: { at: HOUR - MINUTE, by: 'other' }, gardenWork: { picked: 0, guest: { day: dayKey(HOUR), mon: 'pidgey', came: false } } }
+    const { clock, toasts, read } = await working($, on, saved)
+    for (let k = 0; k < 40 && saved.wildAt.by === 'other'; k++) {
+      await read()
+      await clock.advance(1000)
+    }
+    expect(saved.wildAt.by).not.toBe('other')
+    expect(toasts.some((t) => / appeared!/.test(t))).toBe(false)
+    await change($, saved)
+    for (let k = 0; k < 4; k++) {
+      await read()
+      await clock.advance(30000)
+    }
+    expect(toasts.some((t) => t.includes('from your garden followed you'))).toBe(false)
+    expect(saved.gardenWork.guest).toEqual({ day: dayKey(HOUR), mon: left, came: false })
+  })
+}
+
 test('a Spearow snatching a berry circles the garden in its scene, and a visitor stands by its plant or hovers over it', () => {
   const svg = (scene: Record<string, unknown>) => gardenMovingSvg({ workers: {}, rain: false, ...scene })
   expect(svg({ spearow: true })).toContain('animateTransform')
   expect(svg({ guest: { mon: 'oddish', flies: false, bed: 0 } })).not.toBe(svg({ guest: { mon: 'oddish', flies: true, bed: 0 } }))
   expect(svg({ guest: { mon: 'oddish', flies: false, bed: 0 } })).not.toBe(svg({ guest: { mon: 'oddish', flies: false, bed: 3 } }))
+})
+
+test("Shuckle's juice as saved is kept sound, and the helpers' work keeps the fields a later version adds", () => {
+  expect(juiceOf(undefined)).toEqual({ count: 0, day: null, made: 0 })
+  expect(juiceOf({ count: 1, day: '2026-07-01', made: 3 })).toEqual({ count: 1, day: '2026-07-01', made: 3 })
+  expect(juiceOf({ count: -2, day: 7, made: 1.5 })).toEqual({ count: 0, day: null, made: 0 })
+  expect(gardenWorkOf({ picked: 3, later: { x: 1 } }, undefined).later).toEqual({ x: 1 })
+  expect(gardenWorkOf('garbage', undefined)).toEqual(NEW_WORK)
+})
+
+test('a Shuckle in the box makes Berry Juice from an Oran Berry once a day, kept apart from the bag, the first told with a toast and Oak’s word', async ($, on) => {
+  const lateEvening = new Date(2026, 6, 1, 23, 57).getTime()
+  const { saved, clock, toasts } = await startedWith($, on, { ...withMons('shuckle'), bag: { 'Oran Berry': 3, 'Mystery Mail': 2 } }, lateEvening)
+  await clock.advance(5000)
+  // The bag keeps an item a later version gave, unknown here
+  expect(saved.bag).toEqual({ 'Oran Berry': 2, 'Mystery Mail': 2 })
+  expect(saved.berryJuice).toEqual({ count: 1, day: dayKey(lateEvening), made: 1 })
+  expect(toasts).toContain('🧃 Shuckle made Berry Juice from an Oran Berry! The next feed reaches for it first.')
+  expect(saved.loreTold).toContain('berryJuice')
+  expect(await run($, 'bag')).toContain('Berry Juice')
+  // No more that day
+  await clock.advance(60000)
+  expect(saved.bag['Oran Berry']).toBe(2)
+  // The next day another, in the Journal alone
+  await clock.advance(2 * MINUTE)
+  expect(saved.bag['Oran Berry']).toBe(1)
+  expect(saved.berryJuice).toEqual({ count: 2, day: dayKey(lateEvening + 3 * MINUTE), made: 2 })
+  expect(toasts.filter((t) => t.startsWith('🧃'))).toHaveLength(1)
+})
+
+const NO_JUICE: [string, Record<string, unknown>][] = [
+  ['without a Shuckle', withMons('squirtle')],
+  ['with no Oran Berry', { ...withMons('shuckle'), bag: {} }],
+  ['with Shuckle run away', { partyPicks: [], stats: { ...structuredClone(STATS), shuckle: { xp: 1000, ...FED, ranAway: { at: SUMMER - HOUR, variant: 'default' } } } }],
+  ['while a restore lands', { ...withMons('shuckle'), restoredAt: { restoring: SUMMER, slot: 'recent-0' } }],
+]
+for (const [when, extra] of NO_JUICE) {
+  test('no juice ' + when + ', the bag never written', async ($, on) => {
+    const { saved, clock } = await startedWith($, on, { bag: { 'Oran Berry': 3 }, ...extra }, SUMMER)
+    const before = structuredClone(saved.bag)
+    await clock.advance(5000)
+    expect(saved.bag).toEqual(before)
+    expect(saved.berryJuice).toBeUndefined()
+  })
+}
+
+test('the day given back as no Oran Berry was left after all, no juice made', async ($, on) => {
+  const lateEvening = new Date(2026, 6, 1, 23, 57).getTime()
+  const today = { count: 0, day: dayKey(lateEvening), made: 1 }
+  const { saved, clock } = await startedWith($, on, { ...withMons('shuckle'), bag: { 'Oran Berry': 1 }, berryJuice: today }, lateEvening)
+  await clock.advance(5000)
+  // Taken in another session, as this one's bag may not show yet
+  saved.bag = {}
+  await clock.advance(3 * MINUTE)
+  expect(saved.bag).toEqual({})
+  expect(saved.berryJuice).toEqual(today)
+})
+
+test("a feed takes Shuckle's juice before any berry, filling three times as much and giving back HP", async ($, on) => {
+  const stats = { haunter: { ...STATS.haunter, food: { value: 10, at: SUMMER }, hp: { value: 5, at: SUMMER } }, shuckle: { xp: 1000, ...FED, nickname: 'Shelly' } }
+  const { saved, clock } = await startedWith($, on, { stats, bag: { 'Sitrus Berry': 1 }, berryJuice: { count: 1, day: null, made: 1 } }, SUMMER)
+  expect(await run($, 'feed')).toBe('You give Haunter the Berry Juice 🧃 Shelly made')
+  expect(saved.bag).toEqual({ 'Sitrus Berry': 1 })
+  expect(saved.berryJuice.count).toBe(0)
+  await clock.advance(10000)
+  expect(saved.stats.haunter.hp.value).toBeGreaterThanOrEqual(25)
+  // A berry from nowhere fills 15, the garden's 30, the juice 45
+  expect(saved.stats.haunter.food.value).toBeGreaterThan(10 + 30)
+  // The next takes the garden's berry
+  expect(await run($, 'feed')).toBe('You toss Haunter a sitrus berry 🍋 from your garden')
 })

@@ -8,7 +8,7 @@ import { boxOf } from '../card.js'
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpOf, maxHpOf } from '../hp.js'
 import { itemSize, itemSvg } from '../item-icons.js'
-import { BERRY_ITEMS } from '../garden.js'
+import { FEED_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, EVOLUTION_ITEMS, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES } from '../items.js'
 import { MAX_LEVEL } from '../levels.js'
@@ -67,7 +67,7 @@ function useButtons(item) {
 function itemCard(elements, item, count) {
   const { Box, Text } = elements
   const buttons = useButtons(item)
-  const use = BERRY_ITEMS.includes(item) ? []
+  const use = FEED_ITEMS.includes(item) ? []
     : buttons.length === 0
     ? [Text({ dimColor: true, children: [t('No mon in your box can use it now.')] })]
     : [...(buttons[0].plain ? [Text({ dimColor: true, children: [t('Use it on:')] })] : []), buttonsClient(elements, 'bag-use', buttons.map((b) => ({ ...b, frame: FRAME_GREY })))]

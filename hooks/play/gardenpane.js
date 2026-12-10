@@ -42,17 +42,16 @@ const guestLines = ({ guest }) => (guest ? ['🌼 ' + t('A wild {mon} visits you
 
 // What the season and the weather do to the garden now, a line each
 export function weatherLines({ weather, roles }) {
-  const { season, beds, rain, hot } = weather
-  const winter = season === 'winter'
+  const { season, beds, rain, snow, hot } = weather
   const seasonLine = {
     spring: t('🌸 Spring: the plots grow a little faster.'),
     autumn: t('🍂 Autumn: each ripe plot gives a berry more.'),
-    winter: greenhouseOn(beds) ? t('🏡 Winter: the greenhouse keeps your garden growing as ever.') : t('❄️ Winter: the plots grow slower. A garden grown in full has its greenhouse.'),
+    winter: greenhouseOn(beds) ? t('🏡 Winter: the greenhouse keeps your garden growing as ever.') : t('❄️ Winter: the plots grow slower. Once grown in full, the garden keeps them warm in its greenhouse.'),
   }[season]
   const waterer = roles.some((view) => view.role === 'water' && view.working)
   return [
     seasonLine,
-    rain && (winter ? t('🌨️ The snow melts into the plots: they grow faster.') : t('🌧️ The rain waters the plots: they grow faster.')),
+    rain && (snow ? t('🌨️ The snow melts into the plots: they grow faster.') : t('🌧️ The rain waters the plots: they grow faster.')),
     hot && (waterer ? t('🔥 A heat wave dries the soil: your waterer works twice as hard.') : t('🔥 A heat wave dries the soil: a waterer would work twice as hard.')),
   ].filter(Boolean)
 }
@@ -61,7 +60,7 @@ export function weatherLines({ weather, roles }) {
 // kept so while the same helpers work, so a redraw never starts its loop over
 function movingOf(data) {
   const workers = Object.fromEntries(data.roles.map((view) => [view.role, view.working]))
-  const scene = { workers, rain: data.weather.rain, snow: data.weather.season === 'winter', beds: data.garden.plots.length, bench: benchNow(), guest: data.guest, spearow: spearowNow() }
+  const scene = { workers, rain: data.weather.rain, snow: data.weather.snow, beds: data.garden.plots.length, bench: benchNow(), guest: data.guest, spearow: spearowNow() }
   const key = JSON.stringify(scene)
   if (S.gardenMovingDrawn?.key !== key) S.gardenMovingDrawn = { key, svg: gardenMovingSvg(scene, -((S.nowMs / 1000) % MOVE_LOOP_S).toFixed(2)) }
   return S.gardenMovingDrawn.svg

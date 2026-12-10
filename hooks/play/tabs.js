@@ -91,7 +91,7 @@ import { partyScreen, partyWork } from './partypane.js'
 import { partyText } from './teams.js'
 import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
-import { bagNow } from './bag.js'
+import { bagNow, shownBag } from './bag.js'
 import { cardScreen } from './cardpane.js'
 import { tabFold } from './folds.js'
 import { travelShut } from './routing.js'
@@ -1203,8 +1203,8 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
-    if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get(BAG_KEY)))] })
-    return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await $.store.get(BAG_KEY)))
+    if (e.surface !== 'desktop') return elements.Text({ children: [bagText(await shownBag($))] })
+    return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await shownBag($)))
   })
 
   // The journal pane: the latest entries by day, a page at a time, each with its mon's

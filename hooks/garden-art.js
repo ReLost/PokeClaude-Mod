@@ -335,12 +335,17 @@ function benchSvg({ name, variant, asleep }, begin) {
   const zs = [0, 4].map((frame) => twinkling(steps((i) => Math.floor(i / 4) % 2 === frame / 4), begin, paths(zsOver(left + rows[0].length - 2, SEAT[1] - height + 2, frame))))
   return mon + zs.join('')
 }
-// A wild visitor by the plant of the bed it visits, standing on the soil at its right, or one that
-// flies hovering over it, bobbing
-const GUEST_MOST = 24
+// A wild visitor by the plant of the bed it visits, standing on the soil at its right, at the
+// front bed's left, facing it, as the seed picker stands at its right, or one that flies hovering
+// over it, bobbing; each at its full size
+const GUEST_MOST = 30
+const GUEST_LEFT = [0]
 function guestSvg({ mon, flies, bed }, begin) {
   const [x, y] = plantAt(BEDS[bed])
-  const shown = flies ? monStamp(mon, x + PLOT_SIZE / 2, y + 3, { centred: true, most: GUEST_MOST }) : monStamp(mon, x + PLOT_SIZE - 3, y + PLOT_SIZE, { most: GUEST_MOST })
+  const width = shrunk(mon, 'default', GUEST_MOST).rows[0].length
+  const shown = flies ? monStamp(mon, x + PLOT_SIZE / 2, y + 3, { centred: true, most: GUEST_MOST })
+    : GUEST_LEFT.includes(bed) ? monStamp(mon, x + 3 - width, y + PLOT_SIZE, { most: GUEST_MOST, flip: true })
+    : monStamp(mon, x + PLOT_SIZE - 3, y + PLOT_SIZE, { most: GUEST_MOST })
   return moving(steps((i) => [0, flies ? Math.round(2 * Math.sin((i / MOVE_STEPS) * 4 * Math.PI)) : i % 12 === 7 ? -1 : 0]), begin, paths([shown]))
 }
 // The Spearow that snatched a berry, circling high over the garden

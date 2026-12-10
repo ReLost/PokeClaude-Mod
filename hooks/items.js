@@ -1,5 +1,5 @@
 import { DEX, inPokedex, JOHTO_DEX } from './dex.js'
-import { BERRY_ITEMS } from './garden.js'
+import { BERRY_ITEMS, FEED_ITEMS, JUICE_HEAL, JUICE_ITEM } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
 import { FOSSILS } from './errands.js'
 import { GYMS, otherTmItems, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
@@ -20,7 +20,7 @@ export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone
 export const TRADE_ITEMS = ["King's Rock", 'Metal Coat', 'Dragon Scale', 'Up-Grade']
 // The items used on a mon to evolve it
 export const EVOLUTION_ITEMS = [...STONES, 'Link Cable', ...TRADE_ITEMS]
-export const ITEMS = [...EVOLUTION_ITEMS, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
+export const ITEMS = [...EVOLUTION_ITEMS, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...FEED_ITEMS, ...TM_ITEMS]
 
 // The bag's kinds, each with its items in the order the bag shows them
 export const ITEM_KINDS = [
@@ -29,7 +29,7 @@ export const ITEM_KINDS = [
   { name: 'Training', items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell'] },
   { name: 'TMs', items: TM_ITEMS },
   { name: 'Key items', items: ['Poké Flute', ...Object.keys(FOSSILS)] },
-  { name: 'Berries', items: BERRY_ITEMS },
+  { name: 'Berries', items: FEED_ITEMS },
 ]
 
 // The HP each Potion gives back, and the share of its HP each Revive wakes a fainted mon with
@@ -70,6 +70,7 @@ export const itemUse = (item) =>
     Revive: t('Wakes a fainted mon at once with half its HP, no Pokémon Center needed'),
     'Max Revive': t('Wakes a fainted mon at once with all its HP'),
     ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, t('Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere')])),
+    [JUICE_ITEM]: t('Shuckle makes it from an Oran Berry once a day. The next feed reaches for it first: it fills three times as much as a berry tossed from nowhere and gives back {hp} HP', { hp: JUICE_HEAL }),
     ...Object.fromEntries([...GYMS, ...JOHTO_GYMS].map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
     ...Object.fromEntries(otherTmItems().map(({ item, from }) => [item, t("{from}'s TM. Teaches {move} to a mon that doesn't know it yet", { from, move: tmTeaches(item) })])),
   })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })
@@ -79,6 +80,10 @@ export function bagOf(saved) {
   if (!saved || typeof saved !== 'object') return {}
   return Object.fromEntries(ITEMS.filter((item) => Number.isInteger(saved[item]) && saved[item] > 0).map((item) => [item, saved[item]]))
 }
+
+// The items of a bag as saved this version doesn't know, as a later version's, each as saved
+export const unknownItems = (saved) =>
+  saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.fromEntries(Object.entries(saved).filter(([item, count]) => !ITEMS.includes(item) && Number.isInteger(count) && count > 0)) : {}
 
 // The bag with count more of item, or fewer, dropping it at 0
 export function withItem(bag, item, count = 1) {

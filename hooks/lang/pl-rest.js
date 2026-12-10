@@ -199,6 +199,8 @@ export const PL_REST = {
   'Wakes a fainted mon at once with all its HP': 'Od razu cuci zemdlałego mona z pełnym HP',
   'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere':
     'Wyhodowana w Twoim ogrodzie. Następne karmienie zużywa jedną, a syci dwa razy bardziej niż jagoda rzucona znikąd',
+  'Shuckle makes it from an Oran Berry once a day. The next feed reaches for it first: it fills three times as much as a berry tossed from nowhere and gives back {hp} HP':
+    'Shuckle robi go raz dziennie z Oran Berry. Następne karmienie sięga najpierw po niego: syci trzy razy bardziej niż jagoda rzucona znikąd i przywraca {hp} HP',
   "{from}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + (v.from === 'Mr. Psychic' ? 'Pana Psychica' : v.from) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
   "Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + ofWhom(leaderTitled(v.leader)) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
   'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.':

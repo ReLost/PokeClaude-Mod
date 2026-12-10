@@ -56,7 +56,17 @@ export const guestOf = (saved) =>
   saved && typeof saved === 'object' && typeof saved.day === 'string' && GARDEN_GUESTS.some((guest) => guest.mon === saved.mon) ? { day: saved.day, mon: saved.mon, came: saved.came === true } : null
 export const followerOf = (guest, day) => (guest && guest.day === day && !guest.came ? guest.mon : null)
 
-// Whether a Spearow snatches a berry from a ripe plot as it's picked, random a number from 0 to 1
+// Whether a Spearow snatches a berry from a ripe plot as it's picked, roll a number from 0 to 1
 const SPEAROW_ODDS = 1 / 12
 const SCARECROW_ODDS = 1 / 36
-export const spearowSnatches = (random, scarecrow) => random < (scarecrow ? SCARECROW_ODDS : SPEAROW_ODDS)
+export const spearowSnatches = (roll, scarecrow) => roll < (scarecrow ? SCARECROW_ODDS : SPEAROW_ODDS)
+// The roll for a plot picked at a time, the same for its minute in every session: the minute and
+// the plot's bits mixed, so neither the plots of one minute nor the minutes after it roll alike
+const SPEAROW_SEED = 4057
+const PLOTS_EACH = 8
+const mixed = (n) => {
+  const once = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+  const twice = Math.imul(once ^ (once >>> 16), 0x45d9f3b)
+  return ((twice ^ (twice >>> 16)) >>> 0) / 2 ** 32
+}
+export const spearowRoll = (ms, plot) => mixed(Math.floor(ms / 60000) * PLOTS_EACH + plot + SPEAROW_SEED)

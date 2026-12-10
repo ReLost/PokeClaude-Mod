@@ -260,6 +260,8 @@ export const PL_TOASTS = {
   'You plant {berry} seeds. Each tool call that works waters them.': 'Sadzisz nasiona {berry}. Każde udane wywołanie narzędzia je podlewa.',
   'Nothing is ripe yet.': 'Nic jeszcze nie dojrzało.',
   'Your berries are in the bag. The next feeds use them.': 'Twoje jagody są w Plecaku. Następne karmienia ich użyją.',
+  '{name} made Berry Juice from an Oran Berry': '{name} robi Berry Juice z Oran Berry',
+  'The next feed reaches for it first.': 'Następne karmienie sięgnie najpierw po niego.',
 
   // Presents and events
   '{A} came': (v) => 'Czeka na Ciebie ' + String(v.present)[0].toLowerCase() + String(v.present).slice(1),

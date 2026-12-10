@@ -7,7 +7,7 @@
 // there till the garden is first saved anew, they're taken that many times over, so each bed stays
 // as far along, and a session of such a version still open writes there, never over today's.
 
-import { BERRIES } from './art.js'
+import { BERRIES, BERRY_JUICE } from './art.js'
 import { t } from './i18n.js'
 import { GARDEN_KEY, GARDEN_PLOTS_KEY } from './storekeys.js'
 
@@ -25,6 +25,20 @@ export const GARDEN_BERRIES = {
   sitrus: { item: 'Sitrus Berry', water: 1000 * WATER_UNITS, weight: 10, harvest: [9, 11], ...kind('sitrus') },
 }
 export const BERRY_ITEMS = Object.values(GARDEN_BERRIES).map((b) => b.item)
+// The Berry Juice Shuckle makes from an Oran Berry once a day: the next feed takes it before any
+// berry, worth three, and it gives back JUICE_HEAL HP; with the garden's berries, the items that
+// go to a feed
+export const JUICE_ITEM = 'Berry Juice'
+export const JUICE_HEAL = 20
+export const GARDEN_JUICE = { item: JUICE_ITEM, heal: JUICE_HEAL, ...BERRY_JUICE }
+export const FEED_ITEMS = [...BERRY_ITEMS, JUICE_ITEM]
+// Shuckle's juice, kept under BERRY_JUICE_KEY apart from the bag, which a version before it would
+// drop the juice from, as { count, day, made }: the juice held, the day Shuckle last made one,
+// and how many it made in all; each sound, none at first
+const countOf = (n) => (Number.isInteger(n) && n > 0 ? n : 0)
+export const juiceOf = (saved) => ({ count: countOf(saved?.count), day: typeof saved?.day === 'string' ? saved.day : null, made: countOf(saved?.made) })
+// The bag as shown, with the juice held among its berries
+export const withJuice = (bag, juice) => (juice.count > 0 ? { ...bag, [JUICE_ITEM]: juice.count } : bag)
 // The beds: BEDS_START at first, a bed more once so many berries were picked, BEDS_MOST at the
 // last
 export const BEDS_START = 2

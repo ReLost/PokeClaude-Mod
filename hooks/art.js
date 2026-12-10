@@ -15,6 +15,12 @@ export const BERRIES = [
   { name: 'razz berry', emoji: '🍓', rows: ['.kkkk.', '.bBBb.', 'bBhBBb', 'bBBhBb', '.bBBb.', '..bb..'], colors: { k: LEAF_COLOR, b: 0x8e1240, B: 0xd81b60, h: 0xff7aa8 } },
   { name: 'sitrus berry', emoji: '🍋', rows: ['...k..', '.bbbb.', 'bhBbBb', 'bBBbBb', 'bBBbBb', '.bbbb.'], colors: { k: LEAF_COLOR, b: 0xc9a400, B: 0xfdd835, h: 0xfff59d } },
 ]
+// Shuckle's Berry Juice, a berry's size: a glass with a straw, worth three berries. k straw, b
+// glass, B juice, h its shine
+export const BERRY_JUICE = {
+  name: 'berry juice', emoji: '🧃', worth: 3, rows: ['....k.', '...k..', '.bbkb.', '.bhBb.', '.bBBb.', '..bb..'],
+  colors: { k: 0xe04848, b: 0xb8d0e0, B: 0xf0a030, h: 0xffe2a8 },
+}
 // Fat Thursday's pączek, tossed in place of every berry that day and filling twice as much as
 // one, worth two: a berry's size, its glaze and candied orange peel on top. k peel, b crust,
 // B dough, h glaze.

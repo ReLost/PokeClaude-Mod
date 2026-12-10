@@ -146,11 +146,13 @@ export const KNACK_NAMES = Object.fromEntries(Object.entries(GARDEN_BERRIES).map
 // The helpers' work as saved, each role sound, taking turns unless saved otherwise; the berries
 // picked, with none counted, as many as the garden as saved had to have its beds; Mom's
 // scarecrow, null till she sends it, 'sent', and 'told' once she asked of it on a call; and the
-// day's visitor to follow you, or null
+// day's visitor to follow you, or null. Fields it doesn't know, as a later version's, are kept as
+// saved, so this version writing the work back never drops them.
 const SCARECROW_STATES = ['sent', 'told']
 const roleOf = (job, saved) => ({ helper: typeof saved?.helper === 'string' ? saved.helper : null, auto: saved?.auto !== false, helpers: job.helpersOf(saved?.helpers) })
 export function gardenWorkOf(saved, garden) {
   const picked = Number.isFinite(saved?.picked) ? Math.max(0, Math.floor(saved.picked)) : pickedFor(bedsSaved(garden))
   const scarecrow = SCARECROW_STATES.includes(saved?.scarecrow) ? saved.scarecrow : null
-  return { picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest) }
+  const later = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest) }
 }

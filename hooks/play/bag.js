@@ -1,7 +1,8 @@
 // The bag in play: items given, with the toast and the journal's word, items taken, the bag as
 // the panes read it, and a turn of a bonus spent.
 
-import { bagOf, dropFor, withItem } from '../items.js'
+import { bagOf, dropFor, unknownItems, withItem } from '../items.js'
+import { juiceOf, withJuice } from '../garden.js'
 import { nameOf } from '../records.js'
 import { journeyDay, placeFind, placeNow } from '../routes.js'
 import { S } from '../state.js'
@@ -20,18 +21,20 @@ import { logOnce } from './errors.js'
 import { itemName, t } from '../i18n.js'
 import { withArticle } from '../names.js'
 import { dayKey } from '../dates.js'
-import { BAG_KEY, CUT_DAY_KEY, ITEMS_OWED_CLAIM_KEY, ITEMS_OWED_KEY } from '../storekeys.js'
+import { BAG_KEY, BERRY_JUICE_KEY, CUT_DAY_KEY, ITEMS_OWED_CLAIM_KEY, ITEMS_OWED_KEY } from '../storekeys.js'
 
 export { withArticle }
 
 // The bag changed by change, given it as last saved and answering it changed or null for no
 // change, one change at a time, so two of this session's never write over each other.
-// Answers what change answered.
+// Answers what change answered. Items this version doesn't know, as a later one's, are written
+// back as saved, never dropped.
 let bagWrites = Promise.resolve()
 export function changeBag($, change) {
   const run = bagWrites.then(async () => {
-    const changed = change(bagOf(await $.store.get(BAG_KEY)))
-    if (changed) await $.store.set(BAG_KEY, changed)
+    const saved = await $.store.get(BAG_KEY)
+    const changed = change(bagOf(saved))
+    if (changed) await $.store.set(BAG_KEY, { ...unknownItems(saved), ...changed })
     return changed
   })
   bagWrites = run.catch(() => null)
@@ -180,11 +183,15 @@ export async function cutBush($) {
   await oakExplains($, 'cut')
 }
 
-// The bag as last saved, read again only once what the panes show may have changed, so a
-// pane drawn every frame doesn't read it each time
+// The bag as last saved, Shuckle's juice among it, read again only once what the panes show may
+// have changed, so a pane drawn every frame doesn't read it each time
 export async function bagNow($) {
-  if (S.bagRead?.version !== S.paneVersion) S.bagRead = { version: S.paneVersion, bag: bagOf(await $.store.get(BAG_KEY)) }
+  if (S.bagRead?.version !== S.paneVersion) S.bagRead = { version: S.paneVersion, bag: await shownBag($) }
   return S.bagRead.bag
+}
+// The bag as last saved, with Shuckle's juice, kept apart from it, among its berries
+export async function shownBag($) {
+  return withJuice(bagOf(await $.store.get(BAG_KEY)), juiceOf(await $.store.get(BERRY_JUICE_KEY)))
 }
 
 // Take one of item from the bag, as last saved by any session; false with none in it

@@ -11,6 +11,7 @@ import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
 import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
 import { careOf, turnXp, xpAt } from '../levels.js'
 import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
+import { hpOf, withHp } from '../hp.js'
 import { andList, displayName } from '../names.js'
 import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
 import { journeyRegion, placeKey, realPlaceIndex } from '../routes.js'
@@ -217,11 +218,12 @@ async function payOwed($, gains) {
   const live = gains.filter((g) => kept(g.name))
   // A gain that fills no higher than upTo, as an auto's does, and finds its meter there already,
   // another session's auto having got to it first, gives nothing: no friendship either
-  const lands = new Set(live.filter(({ name, friendship, upTo, fed, berry, ...meters }) => upTo == null || Object.keys(meters).some((key) => statNow(name, key) < upTo)))
+  const lands = new Set(live.filter(({ name, friendship, upTo, fed, berry, heal, ...meters }) => upTo == null || Object.keys(meters).some((key) => statNow(name, key) < upTo)))
   for (const gain of live) {
-    const { name, friendship, upTo, fed, berry, ...meters } = gain
+    const { name, friendship, upTo, fed, berry, heal, ...meters } = gain
     for (const [key, amount] of Object.entries(meters)) bumpStat(key, upTo == null ? amount : Math.min(amount, Math.max(0, upTo - statNow(name, key))), name)
     if (friendship && lands.has(gain)) befriend($, name, friendship)
+    if (heal && S.stats[name]) S.stats[name] = withHp(name, hpOf(name) + heal)
   }
   const lovedGains = live.filter((g) => g.fed && lands.has(g) && g.berry === favoriteBerryOf(g.name))
   // A pet, and a favorite berry eaten, each a task of its kind's research

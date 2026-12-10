@@ -6,23 +6,25 @@
 // wild visitors, the day's first following you into the wild
 
 import { TICK_MS } from '../constants.js'
-import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
+import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, GARDEN_JUICE, JUICE_ITEM, juiceOf, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
 import { ROLE_JOBS, seedMore, twiceChance, waterMore } from '../gardenwork.js'
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
-import { changeBag, takeItem } from './bag.js'
-import { claimed } from './saving.js'
+import { bagNow, changeBag, takeItem } from './bag.js'
+import { claimed, claimedAsRead, restoreSettled } from './saving.js'
+import { isGone } from '../status.js'
 import { note } from './journaling.js'
 import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
 import { markDex } from './saving.js'
-import { guestSlot, spearowSnatches } from '../gardenguests.js'
+import { guestSlot, spearowRoll, spearowSnatches } from '../gardenguests.js'
 import { dayKey } from '../dates.js'
 import { smallToast, toast } from './toasts.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
-import { nameOf } from '../records.js'
+import { nameOf, ownsKind } from '../records.js'
+import { oakExplains } from './lore.js'
 import { GARDEN_PANE_ID } from './paneids.js'
-import { BAG_KEY, GARDEN_CLAIM_KEY, GARDEN_PLOTS_KEY } from '../storekeys.js'
+import { BAG_KEY, BERRY_JUICE_CLAIM_KEY, BERRY_JUICE_KEY, GARDEN_CLAIM_KEY, GARDEN_PLOTS_KEY } from '../storekeys.js'
 import { seasonOf } from '../weather.js'
 
 // Tended every half minute: a session's work waters it meanwhile, counted here, and its end
@@ -172,7 +174,7 @@ function picked(garden, work, workers, season) {
     const [least, most] = GARDEN_BERRIES[p.berry].harvest
     const count = least + Math.floor(Math.random() * (most - least + 1)) + harvestMore(season)
     const twice = Boolean(workers.bug) && Math.random() < twiceChance(work.roles.bug, workers.bug, p.berry)
-    const snatched = spearowSnatches(Math.random(), work.scarecrow !== null)
+    const snatched = spearowSnatches(spearowRoll(S.nowMs, plot), work.scarecrow !== null)
     picks.push({ plot, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0), twice, snatched })
     return { berry: null, water: 0 }
   })
@@ -210,7 +212,7 @@ async function bagPicks($, picks) {
   for (const { item, count, twice, snatched } of picks) {
     await changeBag($, (bag) => withItem(bag, item, count))
     const words = t('{count} {berries}', { count, berries: count === 1 ? item : item.slice(0, -1) + 'ies', item: itemName(item) })
-    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A Spearow snatched one on its way!') : ''))
+    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A passing Spearow snatched one!') : ''))
     note($, 'garden', t('Picked {picked} from the garden', { picked: words }))
     if (!snatched) continue
     note($, 'garden', t('A Spearow snatched a berry from your garden!'))
@@ -236,11 +238,78 @@ export async function seeGuest($, guest) {
   const visit = guestSlot(S.nowMs) + guest.mon
   if (S.gardenGuestSeen === visit) return
   S.gardenGuestSeen = visit
-  await markDex($, guest.mon, { seen: S.nowMs })
+  // Seen in your garden, no place of the journey's for it
+  await markDex($, guest.mon, { seen: S.nowMs, at: undefined })
 }
-// The day's visitor come to you in the wild, so no session brings it again today
-export async function guestFollowed($) {
-  await changeGardenWork($, (work) => (work.guest && !work.guest.came ? { ...work, guest: { ...work.guest, came: true } } : null))
+// The day's visitor marked come to you in the wild, so no session brings it again today: whether
+// this session marked it, one another marked first, or a claim lost, coming here none
+export async function guestFollowed($, mon, day) {
+  let marked = false
+  const work = await changeGardenWork($, (saved) => {
+    marked = saved.guest?.mon === mon && saved.guest.day === day && !saved.guest.came
+    return marked ? { ...saved, guest: { ...saved.guest, came: true } } : null
+  })
+  return marked && work !== null
+}
+
+// Shuckle's juice as saved, changed by change, given it sound and answering it changed or null for
+// no change: one change at a time in this session, claimed among the sessions, none while a
+// restore is landing. Answers the juice written, or null.
+const JUICE_TRIES = 3
+let juiceWrites = Promise.resolve()
+function changeJuice($, change) {
+  const run = juiceWrites.then(async () => {
+    for (let tries = 0; tries < JUICE_TRIES; tries++) {
+      if (!(await restoreSettled($))) return null
+      const raw = await $.store.get(BERRY_JUICE_KEY)
+      const next = change(juiceOf(raw))
+      if (!next) return null
+      if (await claimedAsRead($, BERRY_JUICE_CLAIM_KEY, BERRY_JUICE_KEY, raw)) {
+        // Fields a later version keeps in it stay as they were
+        await $.store.set(BERRY_JUICE_KEY, { ...(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}), ...next })
+        panesChanged()
+        return next
+      }
+    }
+    return null
+  })
+  juiceWrites = run.catch(() => null)
+  return run
+}
+
+// Shuckle with you, not run away, makes Berry Juice from an Oran Berry in the bag once a day while
+// the garden is open: the day claimed first, so the sessions that lose it never touch the bag,
+// then the berry taken, the day given back if none was left. Tried again a minute after a claim
+// lost or a restore landing. The first juice is told with a toast and Professor Oak's word, each
+// in the Journal.
+const JUICE_RETRY_MS = 60 * 1000
+export async function stepShuckleJuice($) {
+  const day = dayKey(S.nowMs)
+  if (!gardenOn() || S.juiceDay === day || S.nowMs - S.juiceTriedAt < JUICE_RETRY_MS) return
+  if (!ownsKind('shuckle') || isGone('shuckle') || !((await bagNow($))['Oran Berry'] > 0)) return
+  S.juiceTriedAt = S.nowMs
+  let found = null
+  const juice = await changeJuice($, (saved) => {
+    found = saved
+    return saved.day === day ? null : { count: saved.count + 1, day, made: saved.made + 1 }
+  })
+  if (found?.day === day) S.juiceDay = day
+  if (!juice) return
+  S.juiceDay = day
+  const before = found
+  // A restore landing since took the juice back with the bag, so the berry stays where it is
+  if (!(await restoreSettled($))) return
+  if (!(await changeBag($, (bag) => (bag['Oran Berry'] > 0 ? withItem(bag, 'Oran Berry', -1) : null)))) {
+    await changeJuice($, (saved) => (saved.day === day ? { count: Math.max(0, saved.count - 1), day: before.day, made: Math.max(0, saved.made - 1) } : null))
+    S.juiceDay = null
+    return
+  }
+  panesChanged()
+  const words = t('{name} made Berry Juice from an Oran Berry', { name: nameOf('shuckle') })
+  note($, 'garden', words)
+  if (juice.made > 1) return
+  toast($, '🧃 ' + words + '! ' + t('The next feed reaches for it first.'))
+  await oakExplains($, 'berryJuice')
 }
 
 // The Garden tab's presses: plant a berry in the first empty plot, or pick every ripe one, each
@@ -286,17 +355,21 @@ async function pickRipe($) {
   return { text: t('Your berries are in the bag. The next feeds use them.') }
 }
 
-// A berry from the garden for a feed, taken from the bag, the rarest first, or null with none
+// A berry from the garden for a feed: Shuckle's juice first, else one from the bag, the rarest
+// first, or null with none or in Cozy mode
 export async function takeGardenBerry($) {
+  if (S.cozy) return null
+  if (await changeJuice($, (juice) => (juice.count > 0 ? { ...juice, count: juice.count - 1 } : null))) return GARDEN_JUICE
   const berry = gardenBerryIn(bagOf(await $.store.get(BAG_KEY)))
   if (!berry || !(await takeItem($, berry.item))) return null
   return berry
 }
 
-// The garden berry the next feed takes from bag, the best one there, or null with none or in
-// Cozy mode, which sets the bag aside
+// The garden berry the next feed takes from bag, Shuckle's juice first, else the best one there,
+// or null with none or in Cozy mode, which sets the bag aside
 export function gardenBerryIn(bag) {
   if (S.cozy || !bag) return null
+  if (bag[JUICE_ITEM]) return GARDEN_JUICE
   const item = [...BERRY_ITEMS].reverse().find((i) => bag[i])
   return item ? Object.values(GARDEN_BERRIES).find((b) => b.item === item) : null
 }

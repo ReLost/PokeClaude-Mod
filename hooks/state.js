@@ -735,6 +735,10 @@ export const S = {
   gardenGuestNoted: '',
   gardenGuestSeen: '',
   gardenSpearowUntil: 0,
+  // The day Shuckle's juice was made, here or in another session, and when this session last
+  // tried to make it
+  juiceDay: null,
+  juiceTriedAt: -Infinity,
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴
   gardenResting: '',
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

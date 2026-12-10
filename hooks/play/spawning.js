@@ -43,7 +43,7 @@ import { focusOn } from '../focus.js'
 import { inPast } from '../past-art.js'
 import { givePresent, yearDone } from './presents.js'
 import { isChampion } from './league.js'
-import { freshen, saveRecords } from './saving.js'
+import { freshen, restoreSettled, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
 import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
@@ -128,7 +128,15 @@ export async function maybeSpawn($) {
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== spotOf(pick)) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
-    const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
+    // The garden's visitor comes out of Cozy mode only, and once a day: marked come as it shows,
+    // so one claimed here that never shows still follows you later
+    if (pick.follows && S.cozy) return
+    let visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
+    if (visit && pick.follows) {
+      if (!(await guestFollowed($, pick.mon, pick.follows))) return
+      // The band looked at again after the mark, which may have waited on other writes
+      visit = !stripTaken() && !isDown() && !S.cozy ? visitOf(pick) : null
+    }
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
     if (visit && pick.follows) smallToast($, '🌼 ' + t('The {mon} from your garden followed you!', { mon: displayName(pick.mon) }))
     return
@@ -210,14 +218,16 @@ export async function maybeSpawn($) {
   await $.store.set(WILD_AT_KEY, { at: now + nextWait(), by: me })
   next.claimedAt = now
   S.claimedPick = next
-  if (next.follows) await guestFollowed($)
 }
 
 // The day's first visitor to your garden, following you once into the wild, as it may come wild,
-// or null; Cozy mode, which sets the garden aside, has none
+// or null; Cozy mode, which sets the garden aside, has none. One too big for the band waits for
+// room, the day's other mons coming meanwhile.
 async function gardenFollower($, now, dex) {
-  const mon = S.cozy ? null : followerOf(gardenWorkOf(await $.store.get(GARDEN_WORK_KEY)).guest, dayKey(now))
-  return mon && comesWild(mon, dex) ? { ...encounterOf(mon), follows: true } : null
+  // None in a session that can't mark it come, as one whose reload after a restore failed
+  const mon = S.cozy || !(await restoreSettled($)) ? null : followerOf(gardenWorkOf(await $.store.get(GARDEN_WORK_KEY)).guest, dayKey(now))
+  const follower = mon && comesWild(mon, dex) ? { ...encounterOf(mon), follows: dayKey(now) } : null
+  return follower && visitOf(follower) ? follower : null
 }
 
 // A pick of the day's species while it's still to catch, however it came, is the mon of the

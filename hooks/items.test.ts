@@ -158,6 +158,8 @@ test('the Trainer Card shows the bag as chips, each item with its count, what it
   expect(bagged.indexOf('Fire Stone')).toBeLessThan(bagged.indexOf('Rare Candy'))
   expect(cardHtml({}, NOON)).toContain('No items yet.')
   expect(cardHtml({ bag: { 'Poké Flute': 1 } }, NOON)).toContain('background:#5a9ad8')
+  // Shuckle's juice, kept apart from the bag, among the items
+  expect(cardHtml({ berryJuice: { count: 2, day: null, made: 2 } }, NOON)).toContain('background:#f0a030')
 })
 
 test('every item is of one kind in the bag, so each has a tile under one heading', () => {

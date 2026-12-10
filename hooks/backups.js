@@ -5,7 +5,7 @@
 // over, as an engine before $.fs.remove can't delete one.
 
 import { compareVersions, isVersion } from './news.js'
-import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
+import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -450,9 +450,32 @@ const FURTHER_ALONG = {
   [OAK_SLIPS_KEY]: (slips) => setIn(slips) + Object.values(slips && typeof slips === 'object' ? slips : {}).filter((v) => v === 'sorry').length,
 }
 const backupAhead = (key, saved, backup) => Object.hasOwn(FURTHER_ALONG, key) && (saved == null || FURTHER_ALONG[key](backup) > FURTHER_ALONG[key](saved))
+// A few moments kept from the save within a key taken from the backup, or with none there, so
+// each comes once: Mom's scarecrow as far along as either has it, and Shuckle's juice made, the
+// first told and the day's made, though the juice held goes back with the backup
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const SCARECROW_ALONG = ['sent', 'told']
+const CARRIED_ON_RESTORE = {
+  [GARDEN_WORK_KEY]: (backup, saved) => {
+    const scarecrow = SCARECROW_ALONG.findLast((state) => state === saved?.scarecrow || state === backup?.scarecrow)
+    return scarecrow && scarecrow !== backup?.scarecrow ? { ...(isRecord(backup) ? backup : {}), scarecrow } : backup
+  },
+  [BERRY_JUICE_KEY]: (backup, saved) => {
+    const made = Math.max(Number(backup?.made) || 0, Number(saved?.made) || 0)
+    return made > 0 ? { ...(isRecord(backup) ? backup : {}), made, day: isRecord(saved) && typeof saved.day === 'string' ? saved.day : backup?.day } : backup
+  },
+}
+async function carried($, key, backup) {
+  return CARRIED_ON_RESTORE[key](backup, await $.store.get(key))
+}
 async function writeKeys($, data) {
-  for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key)) await $.store.delete(key)
-  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key) || backupAhead(key, await $.store.get(key), value)) await $.store.set(key, value)
+  const kept = {}
+  for (const key of Object.keys(CARRIED_ON_RESTORE)) kept[key] = await carried($, key, data[key])
+  for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key) && kept[key] === undefined) await $.store.delete(key)
+  for (const [key, value] of Object.entries({ ...data, ...kept })) {
+    if (value === undefined) continue
+    if (takenOnRestore(key) || backupAhead(key, await $.store.get(key), value)) await $.store.set(key, value)
+  }
 }
 async function writeBack($, slot) {
   // The backup put back read whole, the others only for when each was made

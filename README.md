@@ -289,6 +289,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
 - 🌦️ It lives with the year: blossom in spring, more berries in autumn, a slower winter till its greenhouse works, rain that waters it, Mom's scarecrow, and a bench where your mon sits.
 - 🌼 Wild mons visit its plots in flower, one a day following you out into the wild, and a Spearow eyes your berries.
+- 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling three times as much and healing 20 HP.
 
 ### Events and presents
 

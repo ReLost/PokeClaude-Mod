@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.2.3',
+    icon: '🧃',
+    title: "Shuckle's Berry Juice",
+    rank: 1,
+    items: ['🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. It fills three times as much as a berry.'],
+  },
+  {
     version: '1.2.2',
     icon: '🌼',
     title: 'Garden visitors',
@@ -26,7 +33,7 @@ export const NEWS = [
     rank: 1,
     items: [
       "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.",
-      '🏡 A garden grown in full gets its greenhouse, Mom sends something for it, and your mon has a bench out there.',
+      '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.',
     ],
   },
   {

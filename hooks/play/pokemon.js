@@ -58,7 +58,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, keepSake, takeBackCommand } from './releasing.js'
-import { bagNow, putBack } from './bag.js'
+import { bagNow, putBack, shownBag } from './bag.js'
 import { sendAsked } from './labwork.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { johtoCommand } from './departing.js'
@@ -530,7 +530,7 @@ async function answerCommand($, e) {
     return cheerCommand($, e.args.trim().slice('cheer'.length).trim())
   } else if (asked === 'bag') {
     if (S.bandSurface === 'desktop') await openBagPane($, true)
-    return { text: bagText(bagOf(await $.store.get(BAG_KEY))) }
+    return { text: bagText(await shownBag($)) }
   } else if (asked.startsWith('use ')) {
     return useCommand($, asked.slice('use'.length).trim())
   } else if (asked === 'year') {
@@ -733,8 +733,8 @@ export async function feedMon($, upTo = null) {
   const grown = full || upTo !== null || eventBerry() ? null : await takeGardenBerry($)
   const berry = feed(grown ?? undefined)
   const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
-  const tossing = grown ? 'You toss {name} {aBerry} {emoji} from your garden' : 'You toss {name} {aBerry} {emoji}'
-  const tossed = t(tossing, { name: nameOf(S.mon), aBerry: article + berry.name, berry: berry.name, emoji: berry.emoji })
+  const tossing = grown?.heal ? 'You give {name} the Berry Juice {emoji} {shuckle} made' : grown ? 'You toss {name} {aBerry} {emoji} from your garden' : 'You toss {name} {aBerry} {emoji}'
+  const tossed = t(tossing, { name: nameOf(S.mon), aBerry: article + berry.name, berry: berry.name, emoji: berry.emoji, shuckle: nameOf('shuckle') })
   if (berrySharers().length > 0) oakExplains($, 'buddyBerry').catch((err) => logOnce($, err))
   // Full, it nibbles half and drops the rest to its buddies out, or just nibbles it with none
   const sharers = full ? berrySharers() : []

@@ -14,7 +14,7 @@ import { claimedAsRead, restoreSettled } from './saving.js'
 import { GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY } from '../storekeys.js'
 import { savedGarden } from '../garden.js'
 import { isOpen } from '../trainerlevel.js'
-import { isHot, isRaining, seasonOf } from '../weather.js'
+import { isHot, isRaining, isSnowing, seasonOf } from '../weather.js'
 import { asleepAt } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { isOnStage } from '../wild.js'
@@ -40,7 +40,7 @@ export async function readGardenWork($) {
   return raw
 }
 // The season and the weather over a garden, as garden.js weighs them
-export const weatherNow = (garden) => ({ season: seasonOf(S.nowMs), beds: garden.plots.length, rain: isRaining(), hot: isHot() })
+export const weatherNow = (garden) => ({ season: seasonOf(S.nowMs), beds: garden.plots.length, rain: isRaining(), snow: isSnowing(S.nowMs), hot: isHot() })
 // The wild visitor at the garden now, of the kinds it may have, at its first bed in flower or ripe,
 // as { mon, flies, bed }, or null: none this while, or nothing in flower
 const mayVisit = (guest) => (!guest.johto || goldSilver()) && Boolean(SPRITES[guest.mon])
@@ -76,7 +76,7 @@ export function settleGardenHelpers() {
     setWorking(jobName(role), held ?? null)
     if (roles.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => ROLE_JOBS[role].isResting(state, name, S.nowMs)))
   }
-  const sky = JSON.stringify([isRaining(), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()])
+  const sky = JSON.stringify([isRaining(), isSnowing(S.nowMs), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()])
   const rested = resting.join()
   if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && sky === S.gardenSky && rested === S.gardenResting) return
   S.gardenWorking = working
@@ -89,9 +89,16 @@ export function settleGardenHelpers() {
 // work as the first saved it. change makes the work anew of the work as saved, saved under its claim
 // while still as read, and only if it differs; change's null leaves it as it is, but with none
 // saved yet the berries picked are written down at once, so the beds the garden has stay. Null
-// while a backup is being written back, or with the claim lost twice.
+// while a backup is being written back, or with the claim lost twice. This session's changes go
+// one at a time, as its own claim holds for each, so two at once never write over each other.
 const WORK_TRIES = 2
-export async function changeGardenWork($, change) {
+let workWrites = Promise.resolve()
+export function changeGardenWork($, change) {
+  const run = workWrites.then(() => changeWorkNow($, change))
+  workWrites = run.catch(() => null)
+  return run
+}
+async function changeWorkNow($, change) {
   if (!(await restoreSettled($))) return null
   for (let tries = 0; tries < WORK_TRIES; tries++) {
     const raw = await readGardenWork($)

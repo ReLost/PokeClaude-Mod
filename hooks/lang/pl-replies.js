@@ -114,7 +114,7 @@ export const PL_REPLIES = {
 
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
-  "Your garden's berries go to the next feed: /pokemon feed.": 'Jagody z ogrodu idą na następne karmienie: /pokemon feed.',
+  "Your garden's berries and Shuckle's juice go to the next feed: /pokemon feed.": 'Jagody z ogrodu i sok od Shuckle’a idą na następne karmienie: /pokemon feed.',
   'You have no {item}.': 'Nie masz: {item}.',
   'You have no {item}. /pokemon bag lists your items.': 'Nie masz: {item}. /pokemon bag wypisuje Twoje przedmioty.',
   'You play the Poké Flute. A lovely tune, but nothing near is asleep.': 'Grasz na Poké flecie. Piękna melodia, ale nic w pobliżu nie śpi.',
@@ -579,6 +579,7 @@ export const PL_REPLIES = {
   '{name} is already as happy as can be.': '{name} jest już szczęśliwy, jak tylko się da.',
   'Not now, {wild} is right there!': 'Nie teraz, {wild} jest tuż obok!',
   'You toss {name} {aBerry} {emoji} from your garden': '{name} dostaje od Ciebie {berry} {emoji} z Twojego ogrodu',
+  'You give {name} the Berry Juice {emoji} {shuckle} made': '{name} dostaje od Ciebie Berry Juice {emoji}, który zrobił {shuckle}',
   'You toss {name} {aBerry} {emoji}': '{name} dostaje od Ciebie {berry} {emoji}',
   '. {name} is already full, so it nibbles half and drops the rest to {buddies}.': '. {name} jest już najedzony, więc skubie połowę, a resztę zrzuca dla: {buddies}.',
   '. {name} is already full, so it just nibbles it.': '. {name} jest już najedzony, więc tylko ją skubie.',
