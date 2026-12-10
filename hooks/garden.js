@@ -1,48 +1,84 @@
-// The berry garden: plots that grow a berry each with the work you do, a tool call that works
-// watering every plot planted, and give a few berries once ripe. Kept in the store as
-// { plots: [{ berry, water }] }, berry a key of GARDEN_BERRIES or null for a plot empty.
+// The berry garden: beds that grow a berry each with the work you do, a tool call that works
+// watering every bed planted, and give a few berries once ripe. It begins with BEDS_START beds and
+// grows a bed at a time as its berries are picked, up to BEDS_MOST. Kept in the store under
+// GARDEN_PLOTS_KEY as { plots: [{ berry, water }], units }, berry a key of GARDEN_BERRIES or null
+// for a bed empty, and units the waterings' measure, WATER_UNITS. A version before it grew beds kept
+// its three under GARDEN_KEY with no units, its waterings a WATER_UNITSth of today's; read from
+// there till the garden is first saved anew, they're taken that many times over, so each bed stays
+// as far along, and a session of such a version still open writes there, never over today's.
 
 import { BERRIES } from './art.js'
 import { t } from './i18n.js'
+import { GARDEN_KEY, GARDEN_PLOTS_KEY } from './storekeys.js'
 
 // Each berry the garden grows: its bag item, the waterings it takes to ripen, how often auto
-// seeding picks it, and its colors, as the fed berries' art has them. A busy day's thousand
-// tool calls ripen a plot or two of each, some 15 berries, a lighter day's a few.
+// seeding picks it, the berries a ripe plot of it gives, from the first to the second, the rarer
+// more for their water, and its colors, as the fed berries' art has them. A busy day's thousand
+// tool calls give some 11 berries from the whole garden, some 16 with its three helpers at work,
+// a lighter day's a few, and fewer from a young garden.
+export const WATER_UNITS = 4
 const kind = (key) => BERRIES.find((b) => b.name === key + ' berry')
 export const GARDEN_BERRIES = {
-  oran: { item: 'Oran Berry', water: 400, weight: 35, ...kind('oran') },
-  pecha: { item: 'Pecha Berry', water: 400, weight: 35, ...kind('pecha') },
-  razz: { item: 'Razz Berry', water: 600, weight: 20, ...kind('razz') },
-  sitrus: { item: 'Sitrus Berry', water: 1000, weight: 10, ...kind('sitrus') },
+  oran: { item: 'Oran Berry', water: 400 * WATER_UNITS, weight: 35, harvest: [2, 3], ...kind('oran') },
+  pecha: { item: 'Pecha Berry', water: 400 * WATER_UNITS, weight: 35, harvest: [2, 3], ...kind('pecha') },
+  razz: { item: 'Razz Berry', water: 600 * WATER_UNITS, weight: 20, harvest: [5, 6], ...kind('razz') },
+  sitrus: { item: 'Sitrus Berry', water: 1000 * WATER_UNITS, weight: 10, harvest: [9, 11], ...kind('sitrus') },
 }
 export const BERRY_ITEMS = Object.values(GARDEN_BERRIES).map((b) => b.item)
-const PLOTS = 3
-// The berries a ripe plot gives, from the first to the second
-export const HARVEST = [2, 3]
-
-// The garden as saved, every plot there and each one sound
-export function gardenOf(saved) {
-  const plots = Array.isArray(saved?.plots) ? saved.plots : []
-  return {
-    plots: Array.from({ length: PLOTS }, (_, i) => {
-      const plot = plots[i]
-      return GARDEN_BERRIES[plot?.berry] ? { berry: plot.berry, water: Math.max(0, Math.min(GARDEN_BERRIES[plot.berry].water, Number(plot.water) || 0)) } : { berry: null, water: 0 }
-    }),
-  }
+// The beds: BEDS_START at first, a bed more once so many berries were picked, BEDS_MOST at the
+// last
+export const BEDS_START = 2
+export const BED_AT = [20, 60, 120, 200]
+export const BEDS_MOST = BEDS_START + BED_AT.length
+export const bedsOf = (picked) => BEDS_START + BED_AT.filter((at) => picked >= at).length
+// The berries picked before the next bed, or null with every bed there
+export const toNextBed = (picked) => (bedsOf(picked) < BEDS_MOST ? BED_AT[bedsOf(picked) - BEDS_START] - picked : null)
+// The berries picked a garden of so many beds has had, as one saved before they were counted
+export const pickedFor = (beds) => (beds > BEDS_START ? BED_AT[Math.min(beds, BEDS_MOST) - BEDS_START - 1] : 0)
+// The beds a garden as saved has: its plots, and a garden of a version before they grew, its three
+// plots a full garden's half, MIGRATED_BEDS, so it gives about what it gave before its beds grew
+export const MIGRATED_BEDS = 4
+export function bedsSaved(saved) {
+  const plots = Array.isArray(saved?.plots) ? saved.plots.length : 0
+  return plots > 0 && saved.units == null ? Math.max(plots, MIGRATED_BEDS) : plots
 }
 
+// The garden as saved, today's or, with none, the one a version before kept
+export async function savedGarden($) {
+  const plots = await $.store.get(GARDEN_PLOTS_KEY)
+  return plots == null ? $.store.get(GARDEN_KEY) : plots
+}
+
+// The garden as saved, as many beds as its berries picked have grown and never fewer than it has,
+// each one sound, its waterings in today's measure
+export function gardenOf(saved, picked = 0) {
+  const plots = Array.isArray(saved?.plots) ? saved.plots : []
+  const beds = Math.max(BEDS_START, Math.min(BEDS_MOST, Math.max(bedsOf(picked), plots.length)))
+  const units = Number.isInteger(saved?.units) && saved.units >= 1 && saved.units <= WATER_UNITS ? saved.units : 1
+  return {
+    plots: Array.from({ length: beds }, (_, i) => {
+      const plot = plots[i]
+      return GARDEN_BERRIES[plot?.berry] ? { berry: plot.berry, water: Math.max(0, Math.min(GARDEN_BERRIES[plot.berry].water, ((Number(plot.water) || 0) * WATER_UNITS) / units)) } : { berry: null, water: 0 }
+    }),
+    units: WATER_UNITS,
+  }
+}
 export const isRipe = (plot) => plot.berry !== null && plot.water >= GARDEN_BERRIES[plot.berry].water
 
-// Each plot planted and not ripe yet takes drops more water
-export const withWater = (garden, drops) => ({
-  plots: garden.plots.map((p) => (p.berry === null || isRipe(p) ? p : { ...p, water: Math.min(GARDEN_BERRIES[p.berry].water, p.water + drops) })),
+// Each plot planted and not ripe yet takes drops more water, or as many times more as more(berry)
+// has its berry's take
+export const withWater = (garden, drops, more = () => 1) => ({
+  ...garden,
+  plots: garden.plots.map((p) => (p.berry === null || isRipe(p) ? p : { ...p, water: Math.min(GARDEN_BERRIES[p.berry].water, p.water + drops * more(p.berry)) })),
 })
 
-// A berry to plant, by each one's weight, random a number from 0 to 1
-export function pickSeed(random) {
+// A berry to plant, by each one's weight, as many times more as more(berry) has it, random a
+// number from 0 to 1
+export function pickSeed(random, more = () => 1) {
   const keys = Object.keys(GARDEN_BERRIES)
-  let left = random * keys.reduce((sum, key) => sum + GARDEN_BERRIES[key].weight, 0)
-  return keys.find((key) => (left -= GARDEN_BERRIES[key].weight) < 0) ?? keys[0]
+  const weightOf = (key) => GARDEN_BERRIES[key].weight * more(key)
+  let left = random * keys.reduce((sum, key) => sum + weightOf(key), 0)
+  return keys.find((key) => (left -= weightOf(key)) < 0) ?? keys[0]
 }
 
 // How far a plot has grown: 0 bare soil, 1 a sprout, 2 a bush, 3 in flower, 4 ripe
@@ -54,9 +90,5 @@ export function stageOf(plot) {
 }
 
 // A plot in words, like "Oran Berry, 12/40 💧", "Sitrus Berry, ripe", or "Empty"
-export const plotText = (plot) => (plot.berry === null ? t('Empty') : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? t(', ripe') : ', ' + plot.water + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))
-
-// The garden as /pokemon garden says it in the terminal
-export const gardenText = (garden, auto) =>
-  t('Your garden:') + '\n' + garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })).join('\n') +
-  '\n' + t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.'))
+export const plotText = (plot) => (plot.berry === null ? t('Empty') : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? t(', ripe') : ', ' + Math.floor(plot.water) + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))
+

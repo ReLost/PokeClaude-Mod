@@ -111,6 +111,11 @@ export const FRIEND_VISITS_KEY = 'friendVisits'
 export const FULL_MOON_KEY = 'fullMoon'
 export const GARDEN_KEY = 'garden'
 export const GARDEN_CLAIM_KEY = 'gardenClaim'
+// The garden's plots in today's measure, hooks/garden.js; GARDEN_KEY keeps a version's before
+export const GARDEN_PLOTS_KEY = 'gardenPlots'
+// The garden's helpers at work and the berries it gave, hooks/gardenwork.js
+export const GARDEN_WORK_KEY = 'gardenWork'
+export const GARDEN_WORK_CLAIM_KEY = 'gardenWorkClaim'
 export const GATE_WAIT_KEY = 'gateWait'
 export const GIFT_CODE_KEY = 'giftCode'
 export const GIFT_OPENED_KEY = 'giftOpened'

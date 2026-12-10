@@ -119,6 +119,10 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.2.0
+  'Garden helpers': 'Pomocnicy w ogrodzie',
+  '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.': '🌱 Ogród rośnie teraz przed Twoim domem i przybywa w nim grządek, gdy zbierasz jagody, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej, a młody ogród daje w sumie mniej; ogród, który już masz, zaczyna od czterech.',
+  '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.': '🧑‍🌾 Pomagają w nim mony z Twojego Boxa: wodne podlewają, trawiaste dobierają nasiona, a robacze zapylają.',
   // 1.1.6
   'Up late': 'Do późna',
   '🌙 Working late into the night? Mom and Professor Oak notice.': '🌙 Pracujesz do późna w nocy? Mama i Profesor Oak to zauważą.',

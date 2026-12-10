@@ -14,8 +14,8 @@
 // helper's { dug, at, total }, the work it dug since it last rested, when it last dug, and all it
 // ever dug, mosaic the pieces uncovered, each { piece, at }, in the order they came; the ornaments
 // under alphOrnaments.
-import { dexKey } from './dex.js'
 import { rnd } from './effects/draw.js'
+import { GIFT_MOST, jobOf } from './jobs.js'
 import { weightedPick } from './weighted.js'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -144,84 +144,33 @@ export const DIGGERS = {
   pupitar: [2, 4, 1, 'stones'],
   tyranitar: [5, 5, 1, 'stones'],
 }
-export const GIFT_MOST = 5
-// A mon that can help, and its gifts
-export const canDig = (name) => Boolean(DIGGERS[dexKey(name)])
-export function giftsOf(name) {
-  const [power, stamina, rest, knack] = DIGGERS[dexKey(name)]
-  return { power, stamina, rest, knack }
-}
-
 // The ranks hours dug bring, each a little faster
 export const RANKS = [
   { name: 'Novice', at: 0, pace: 1 },
   { name: 'Digger', at: 20 * HOUR_MS, pace: 1.1 },
   { name: 'Archaeologist', at: 60 * HOUR_MS, pace: 1.2 },
 ]
-export const rankOf = (dig, name) => RANKS.filter((rank) => (dig.helpers[name]?.total ?? 0) >= rank.at).at(-1)
-
-// How much faster than you alone it digs, by its power and rank; how much of your work it digs
-// before it tires; and how long it rests from its last dig
-export const paceOf = (dig, name) => (1.25 + 0.15 * giftsOf(name).power) * rankOf(dig, name).pace
-export const staminaOf = (name) => (4 + 2 * giftsOf(name).stamina) * HOUR_MS
-export const restOf = (name) => (36 - 6 * giftsOf(name).rest) * HOUR_MS
-
-// A helper's work dug since it last rested, none once its rest has gone by since it last dug, or
-// once it last dug ahead of now, as a clock set wrong had it; spent, it rests till then
-const dugOf = (dig, name, now) => {
-  const helper = dig.helpers[name]
-  return helper && now >= helper.at && now - helper.at < restOf(name) ? helper.dug : 0
-}
-export const isResting = (dig, name, now) => dugOf(dig, name, now) >= staminaOf(name)
-export const strengthOf = (dig, name, now) => 1 - dugOf(dig, name, now) / staminaOf(name)
-
-// The helper that takes over: the fastest of those rested, then the one with the most strength left
-export function nextHelper(dig, diggers, now) {
-  const rested = diggers.filter((name) => !isResting(dig, name, now))
-  return rested.sort((a, b) => paceOf(dig, b) - paceOf(dig, a) || strengthOf(dig, b, now) - strengthOf(dig, a, now) || a.localeCompare(b))[0] ?? null
-}
-
-// The helpers taking turns: with none digging, none picked or the one picked resting or gone, the
-// next rested one steps in, the one picked staying while none is rested
-const canHelp = (dig, name, diggers, now) => Boolean(name) && diggers.includes(name) && !isResting(dig, name, now)
-export function rotated(dig, diggers, now) {
-  if (!dig.auto || canHelp(dig, dig.helper, diggers, now)) return dig
-  return { ...dig, helper: nextHelper(dig, diggers, now) ?? dig.helper }
-}
-// The one that digs a turn's work, the helpers having taken turns
-export function diggerOf(dig, diggers, now) {
-  const turned = rotated(dig, diggers, now)
-  return canHelp(turned, turned.helper, diggers, now) ? turned.helper : null
-}
+// How much faster than you alone a helper digs, by its power and rank; how much of your work it
+// digs before it tires; and how long it rests from its last dig
+const DIG = jobOf({
+  kinds: DIGGERS,
+  ranks: RANKS,
+  pace: (power) => 1.25 + 0.15 * power,
+  stamina: (stamina) => (4 + 2 * stamina) * HOUR_MS,
+  rest: (rest) => (36 - 6 * rest) * HOUR_MS,
+})
+export { GIFT_MOST }
+export const { can: canDig, giftsOf, rankOf, paceOf, staminaOf, restOf, isResting, strengthOf, nextHelper, rotated, workerOf: diggerOf } = DIG
 
 // A turn's work at the dig, those that may help given: dug at the helper's pace while it isn't
-// resting, as far as its strength lasts and the rest at your own, the helper tiring by it and its
-// hours growing, and with the helpers taking turns, the next stepping in before and after
+// resting, as far as its strength lasts and the rest at your own, and with the helpers taking turns
 export function digOn(dig, workMs, { diggers, now }) {
-  const turned = rotated(dig, diggers, now)
-  const helper = diggerOf(dig, diggers, now)
-  if (!helper) return { ...turned, worked: turned.worked + workMs }
-  const paced = Math.min(workMs, staminaOf(helper) - dugOf(turned, helper, now))
-  const worked = turned.worked + paced * paceOf(turned, helper) + (workMs - paced)
-  const dug = { dug: dugOf(turned, helper, now) + paced, at: now, total: (turned.helpers[helper]?.total ?? 0) + paced }
-  return rotated({ ...turned, worked, helpers: { ...turned.helpers, [helper]: dug } }, diggers, now)
+  const { state, done } = DIG.workOn(dig, workMs, { helping: diggers, now })
+  return { ...state, worked: dig.worked + done }
 }
 
 // The dig as saved, each part kept in range
 const findOf = (find) => Number.isFinite(find?.at) && (typeof find.item === 'string' || ORNAMENTS.includes(find.ornament) || (typeof find.letter === 'string' && find.letter.length === 1))
-const helperOf = (name, helper) => ({
-  dug: Math.min(staminaOf(name), Math.max(0, helper.dug)),
-  at: helper.at,
-  total: Number.isFinite(helper.total) ? Math.max(0, helper.total) : 0,
-})
-const helpersOf = (saved) =>
-  saved && typeof saved === 'object' && !Array.isArray(saved)
-    ? Object.fromEntries(
-        Object.entries(saved)
-          .filter(([name, helper]) => canDig(name) && Number.isFinite(helper?.dug) && Number.isFinite(helper?.at))
-          .map(([name, helper]) => [name, helperOf(name, helper)]),
-      )
-    : {}
 // The work past a find carried on to the next, a turn finding one at most; all it ever found, at
 // least the finds kept, as a dig saved before it was counted
 export function digOf(saved) {
@@ -232,7 +181,7 @@ export function digOf(saved) {
     finds,
     found: Number.isInteger(saved?.found) ? Math.max(finds.length, saved.found) : finds.length,
     auto: saved?.auto !== false,
-    helpers: helpersOf(saved?.helpers),
+    helpers: DIG.helpersOf(saved?.helpers),
     mosaic: mosaicOf(saved?.mosaic),
   }
 }

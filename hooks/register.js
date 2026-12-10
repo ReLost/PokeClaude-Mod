@@ -515,10 +515,10 @@ export function register(on) {
     // as no session plays it again and nothing later makes up for them
     if (S.saveLoaded && !goesOn && S.evolving?.items) await dropEvolution($)
     // What this session counted and hadn't saved yet goes in: the Egg's steps, the garden's
-    // water, and a pet whose hearts were still floating
+    // water and its helpers' work, and a pet whose hearts were still floating
     if (S.saveLoaded) {
       await saveEggSteps($).catch((err) => logOnce($, err))
-      await tendGarden($).catch((err) => logOnce($, err))
+      await tendGarden($, true).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
       await settleResearch($, true).catch((err) => logOnce($, err))
       // The journal's lines still being written, waited on for half of what the end has left, and

@@ -4,13 +4,13 @@
 // the last session left under seenAt, read before this one writes its own. Cozy mode has it too.
 
 import { focusOn } from '../focus.js'
-import { gardenOf, isRipe } from '../garden.js'
+import { gardenOf, isRipe, savedGarden } from '../garden.js'
 import { markActive } from '../status.js'
 import { S } from '../state.js'
 import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
 import { dayKey } from '../dates.js'
-import { AWAY_CLAIM_KEY, AWAY_TOLD_KEY, GARDEN_KEY, SEEN_AT_KEY } from '../storekeys.js'
+import { AWAY_CLAIM_KEY, AWAY_TOLD_KEY, SEEN_AT_KEY } from '../storekeys.js'
 
 // The days away that make a return worth saying anything about: a weekend and a day off are
 // not an absence, a week of them is
@@ -35,7 +35,7 @@ export async function welcomeBack($) {
   if ((await $.store.get(AWAY_TOLD_KEY)) === today || !(await claimed($, AWAY_CLAIM_KEY))) return
   await $.store.set(AWAY_TOLD_KEY, today)
   gladToSeeYou()
-  const ripe = gardenOf(await $.store.get(GARDEN_KEY)).plots.filter(isRipe).length
+  const ripe = gardenOf(await savedGarden($)).plots.filter(isRipe).length
   await oakTells($, AWAY_NEWS + days + ':' + ripe)
 }
 

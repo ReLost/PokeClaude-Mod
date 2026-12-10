@@ -83,7 +83,7 @@ test("the heavier periodic jobs each come on a tick of their own, never herded o
   for (at.step = 1; at.step <= 2400; at.step++) await clock.advance(TICK_MS)
   const stepsOf = (key: string) => [...(readAt[key] ?? [])].filter((step) => step > 0)
   const halfMinute = 30000 / TICK_MS
-  const [trainer, research, garden] = ['trainerLevel', 'research', 'garden'].map(stepsOf)
+  const [trainer, research, garden] = ['trainerLevel', 'research', 'gardenPlots'].map(stepsOf)
   expect(trainer.length).toBeGreaterThanOrEqual(4)
   expect(garden.length).toBeGreaterThanOrEqual(4)
   // None of them on the half minute's or the minute's own tick, where the lighter checks come

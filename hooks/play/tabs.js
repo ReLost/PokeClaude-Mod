@@ -28,11 +28,9 @@ import { labDataHeld, labData, labScreen, labText } from './labpane.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { ranchPerks } from '../ranchlevel.js'
 import { holdTab, oakNotesOf, roomUnderIntro } from './guide.js'
-import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
-import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { beforeAt, beforeLabel, groupsOf, headlineOf, NEWS, newsFitting, newsText, seriesUnder } from '../news.js'
 import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
 import { caughtShiny, GLYPHS, hasGlyph, isFull, LETTERS, letterName, lettersCaught, PANELS, reportGlyphs } from '../unown.js'
@@ -104,7 +102,8 @@ import { SIGNATURE_MOVES } from '../moves.js'
 import { cellsOf } from '../cells.js'
 import { dayKey, fullDate } from '../dates.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, RUMOURS_KEY, STATS_KEY } from '../storekeys.js'
+import { gardenData, gardenPane, gardenText } from './gardenpane.js'
+import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, RUMOURS_KEY, STATS_KEY } from '../storekeys.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -578,37 +577,19 @@ function habitatStrip({ Svg }, habitat, columns) {
 }
 
 export function registerTabs(on) {
-  // The berry garden: each plot's picture over its berry and how far it has grown, and with
-  // auto garden off, buttons to plant the empty plots and pick the ripe ones
+  // The berry garden: its scene, its plots, planting and picking with auto garden off, and its
+  // helpers, as play/gardenpane.js draws them
   on('ui.render', { component: 'Pane', requestId: GARDEN_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
-    const { Box, Text } = elements
+    const { Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('The garden and its berries').text] })
     // A redraw with nothing changed sent as it was, the garden not read
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const garden = gardenOf(await $.store.get(GARDEN_KEY))
-    if (e.surface !== 'desktop') return Text({ children: [gardenText(garden, S.autoGarden)] })
-    const plots = garden.plots.map((plot, i) => ({ key: String(i), alt: plotText(plot), svg: plotSvg(plot), lines: plotText(plot).split(', ') }))
-    const empty = garden.plots.some((p) => p.berry === null)
-    const ripe = garden.plots.some(isRipe)
-    const tending = S.autoGarden
-      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. Auto garden in Settings turns it off.')] }), buttonsClient(elements, 'garden-settings', [{ key: 'open-settings:Auto', label: t('⚙ Open Settings'), frame: FRAME_GREY }])]
-      : [
-          ...(empty ? [Text({ children: [t('Plant:')] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item, frame: FRAME_GREY })))] : []),
-          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: t('🧺 Pick the ripe berries'), variant: 'primary', frame: FRAME_GREY }])] : []),
-        ]
-    return holdTab(elements, e, Box({
-      flexDirection: 'column',
-      gap: 1,
-      paddingX: 1,
-      children: [
-        Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
-        pictureGrid(elements, plots, plots.length, 'garden'),
-        ...tending,
-      ],
-    }))
+    const data = await gardenData($)
+    if (e.surface !== 'desktop') return Text({ children: [gardenText(data, S.autoGarden)] })
+    return holdTab(elements, e, gardenPane(elements, data, e.props.bodyColumns - 2))
   })
 
   // The gyms of a region, Kanto's or Johto's as the switch on top picks once you set off for

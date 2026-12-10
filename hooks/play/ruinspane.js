@@ -21,7 +21,8 @@ import { hasGlyph, lettersCaught, panelOpen, reportGlyphs, SIGNS } from '../unow
 import { isRaining, skyOf } from '../weather.js'
 import { elmShows, readAlph, riddleDone, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
-import { COULD_HELP, digLines, digText, digView, helperLabel, helperLine, mosaicHead, REGISTER_SORTS, registerFull, registerHead, registerLines } from './ruinsdig.js'
+import { COULD_HELP, digLines, digText, digView, helperLine, mosaicHead, registerFull, registerHead, registerLines } from './ruinsdig.js'
+import { helperLabel, REGISTER_SORTS } from './jobs.js'
 import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
 import { boxSpot, frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
@@ -116,7 +117,7 @@ export function ruinsPicture(elements, data, columns) {
   const room = ruinsRoom(scene)
   S.ruinsSent = room
   const dig = digPicture(data)
-  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, dig }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots(scene) } })] })
+  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: dig }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots(scene) } })] })
 }
 
 // Under the scene: how far the Ruins are read, the chambers' buttons, each in its frame, the one

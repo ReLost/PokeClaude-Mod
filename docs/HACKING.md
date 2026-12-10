@@ -106,7 +106,9 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
-| `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |
+| `hooks/garden.js`, `hooks/garden-art.js`, `hooks/gardenwork.js` | The berry garden's plots and berries, its beds and how they grow, its scene in front of the house, and its helpers' three roles |
+| `hooks/play/garden.js`, `hooks/play/gardenwork.js`, `hooks/play/gardenpane.js` | The garden in play: its tending, its helpers as saved and settled, and the Garden tab and `/pokemon garden` |
+| `hooks/jobs.js`, `hooks/play/jobs.js` | What every job of the mons from your Box shares, the dig and the garden's roles: gifts, ranks, tiring and resting, taking turns, the register, and one job a mon at a time |
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
 | `hooks/trainer-art.js`, `hooks/trainerwalk.js`, `hooks/trainer-poses.js` | Your trainer in pixels, put together from parts, its walks onto the strip: a coffee, a torch, a high five, a ball raised, a hop, a cheer, a bicycle ride, a berry brought, and a fishing rod, with an umbrella in the rain, a bobble hat in Winter, a pączek on Fat Thursday, and Dyngus Day's splashes and bucket, and its gestures on the Trainer Card |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |

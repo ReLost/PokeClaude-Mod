@@ -342,9 +342,9 @@ export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, tou
   const layer = (source) => over(Svg({ source, alt, width, height }))
   const spots = touch && !clientsDown() ? [over(Client({ key: clientKey(touch.key), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: touch.spots, rows: height / DESKTOP_LINE_PX, columns: width / DESKTOP_CELL_PX } }))] : []
   const sized = touch ? { width: width / DESKTOP_CELL_PX } : {}
-  // A picture that moves on its own, as a helper digging at the Ruins of Alph, between the back and
-  // the front
-  const moving = room.dig ? [over(Svg({ source: room.dig, alt, width, height, isInteractive: true }))] : []
+  // A picture that moves on its own, as a helper digging at the Ruins of Alph or the garden's helpers
+  // at work, between the back and the front
+  const moving = room.moving ? [over(Svg({ source: room.moving, alt, width, height, isInteractive: true }))] : []
   return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), ...moving, layer(room.front), ...(room.light ? [layer(room.light)] : []), ...(room.glow ? [layer(room.glow)] : []), ...spots] })
 }
 

@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.2.0',
+    icon: '🧑‍🌾',
+    title: 'Garden helpers',
+    rank: 2,
+    items: [
+      '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.',
+      '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.',
+    ],
+  },
+  {
     version: '1.1.6',
     icon: '🌙',
     title: 'Up late',

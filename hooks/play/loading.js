@@ -60,6 +60,7 @@ import { FOLDED_AT_START, settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
 import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
+import { gardenOn, readGardenWork } from './gardenwork.js'
 import { seedOf } from '../ranchlayout.js'
 import { AGENT_TYPES_KEY, ASK_BIRTHDAY_KEY, AUTO_EVOLVE_KEY, AUTO_GARDEN_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, BUDDY_BONDS_KEY, BUGS_KEY, CAPSULE_TOPICS_KEY, CARD_OPEN_KEY, COZY_AUTOS_KEY, DEBUG_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, EMOJI_KEY, ERRANDS_KEY, EVENTS_KEY, FLASH_GIFT_KEY, FOCUS_KEY, GATE_WAIT_KEY, GUIDED_KEY, IMAGES_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEGEND_REST_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MON_KEY, MON_SIZE_KEY, MOTION_KEY, NEWS_BEFORE_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PANE_BUTTONS_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESEARCH_KEY, RESTED_KEY, RESTORED_AT_KEY, SETTINGS_FOLDED_KEY, SIZE_KEY, SOOTHE_KEY, SPECIMEN_ASK_KEY, SPECIMEN_KEY, STATS_KEY, STONE_BUTTON_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY, TUTORIAL_KEY, UPDATE_NOTES_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
@@ -295,6 +296,7 @@ export async function loadSave($) {
   // The dig at the Ruins of Alph and its helper, once the Box, the party, and the Ranch are read;
   // the buddies, read later, settle it again within a sync
   await readDig($).catch((err) => logOnce($, err))
+  if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
   await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : []), ...(labOpen() ? [LAB_OPTION] : [])])
 }

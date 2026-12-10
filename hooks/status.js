@@ -33,6 +33,8 @@ export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healin
 export const isAway = (name) => S.labAway === name && !S.cozy
 // A mon helping at the dig of the Ruins of Alph, while they're open
 export const atTheDig = (name) => S.digHelper === name && ruinsOpen()
+// The mon working at a job, or picked by hand for one and resting, the dig or a role in the garden
+export const atWork = (name) => atTheDig(name) || Object.values(S.jobWorkers).includes(name)
 // The shown mon is fainted, gone, or away at the Pokémon Center, so it stays still and
 // nothing it does runs
 export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon)
@@ -41,6 +43,8 @@ export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon
 // Trainer XP and the gyms among them, and Trainer mode doesn't show it
 export const isGuest = (name) => Boolean(S.stats[name]?.guest)
 export const inBox = (name) => Boolean(S.stats[name]) && typeof S.stats[name] === 'object' && !isGuest(name)
+// The mons in your Box, none gone
+export const boxNames = () => Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name))
 // Whether the box holds no mon, its guests aside, as a save yet to choose its partner
 export const boxEmpty = () => !Object.keys(S.stats).some(inBox)
 

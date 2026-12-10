@@ -194,7 +194,7 @@ test("the Ruins' tab picks how the helpers dig with radio buttons, each mon by h
 test('/pokemon dig tells the dig and picks a helper, or none', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { ...OPEN, ...GEODUDE })
   expect(await run($, 'dig')).toContain('0% of the way to the next find')
-  expect(await run($, 'dig pikachu')).toBe("pikachu can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, and not down.")
+  expect(await run($, 'dig pikachu')).toBe("pikachu can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, at no other job, and not down.")
   expect(await run($, 'dig Geodude')).toBe('Geodude helps at the dig now.')
   expect(saved.alphDig.helper).toBe('geodude')
   expect(await run($, 'dig')).toContain('⛏️ Digging now: Geodude ▰▰▰▰▰')
@@ -386,7 +386,7 @@ test("a mon away at Professor Oak's Lab never digs, nor can it be picked, and he
   await turn($)
   expect(away.saved.specimen.name).toBe('graveler')
   expect(away.saved.alphDig.helper).toBe('geodude')
-  expect(await run($, 'dig graveler')).toBe("graveler can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, and not down.")
+  expect(await run($, 'dig graveler')).toBe("graveler can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, at no other job, and not down.")
 })
 
 test('a mon Professor Oak asks for stays free to be sent, never taken to dig meanwhile', { timeoutMs: 60000 }, async ($, on) => {

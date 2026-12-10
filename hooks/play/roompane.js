@@ -21,7 +21,7 @@ import { displayName } from '../names.js'
 import { hashBy } from '../periods.js'
 import { beddings, isEarned, nextDecor, PLUSHES_SHOWN, POSTERS_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
 import { activeEvent } from '../events.js'
-import { GARDEN_BERRIES, gardenOf, stageOf } from '../garden.js'
+import { GARDEN_BERRIES, gardenOf, savedGarden, stageOf } from '../garden.js'
 import { DEX } from '../dex.js'
 import { MON_TYPES } from '../types.js'
 import { TYPE_COLORS } from '../trainer-art.js'
@@ -58,7 +58,7 @@ import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
 import { isWhole } from '../unown.js'
-import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -380,7 +380,7 @@ export async function roomData($) {
     binder: binderOf(await $.store.get(KADABRA_BINDER_KEY)),
     sandwich: sandwichOf(await $.store.get(MOM_SANDWICH_KEY)),
     caught: DEX.filter((key) => isCaught(dex[key])).length,
-    bush: bushOf(await $.store.get(GARDEN_KEY)),
+    bush: bushOf(await savedGarden($)),
     snackDay: await $.store.get(ROOM_SNACK_KEY),
     held: await boxesKept($),
     // The trophy case's lines, read only for the League's and the Battle Tower's sections

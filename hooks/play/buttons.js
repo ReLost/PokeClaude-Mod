@@ -102,7 +102,9 @@ import { closeJohtoBar } from './johtobar.js'
 import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
 import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
-import { DIG_MODES, pickHelper, REGISTER_SORTS, setMode } from './ruinsdig.js'
+import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
+import { isGardenPress, pressGardenTab } from './gardenpane.js'
+import { REGISTER_SORTS } from './jobs.js'
 import { DICTIONARY_FOLD, lastNotebookPage, NOTEBOOK_NEWER, NOTEBOOK_OLDER } from './ruinsnotes.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
@@ -1006,11 +1008,12 @@ async function pressGuide($, key) {
   }
 }
 
-// The garden's buttons, set aside in Cozy mode: a berry planted, the ripe ones picked
+// The garden's buttons, set aside in Cozy mode: a berry planted, the ripe ones picked, and its helpers
 async function pressGarden($, key) {
   if (S.cozy) replyToast($, cozyAside('The garden and its berries').text)
   else if (key.startsWith('garden-plant-')) replyToast($, (await plantBerry($, key.slice('garden-plant-'.length))).text)
   else if (key === 'garden-harvest') replyToast($, (await harvestGarden($)).text)
+  else if (isGardenPress(key)) await pressGardenTab($, key)
 }
 
 // The challenges' buttons, a rematch with a trainer and the Battle Tower's, as their commands

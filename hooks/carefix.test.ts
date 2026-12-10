@@ -1,7 +1,7 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { clickSpot, run, working } from '../tests/helpers.ts'
 import { mount, startedWith as onDesktop, textOf } from '../tests/desktop.ts'
-import { GARDEN_BERRIES } from './garden.js'
+import { GARDEN_BERRIES, WATER_UNITS } from './garden.js'
 import { kudosCode } from './kudos.js'
 import { xpAt } from './levels.js'
 import { dayNumber } from './mystery.js'
@@ -119,15 +119,15 @@ test("a mon in the box grown to its evolution's level owes the one of the time o
 
 test('the water of a tending lands on the garden as saved by then, never bringing back plots another session picked', async ($, on) => {
   const ripe = GARDEN_BERRIES.pecha.water
-  const saved: Record<string, any> = { mon: 'haunter', autoGarden: false, stats: { haunter: { xp: xpAt(30), caught: true, ...full() } }, garden: { plots: [{ berry: 'oran', water: 10 }, { berry: 'pecha', water: ripe }, { berry: null, water: 0 }] } }
+  const saved: Record<string, any> = { mon: 'haunter', autoGarden: false, stats: { haunter: { xp: xpAt(30), caught: true, ...full() } }, gardenWork: { picked: 20 }, gardenPlots: { plots: [{ berry: 'oran', water: 10 }, { berry: 'pecha', water: ripe }, { berry: null, water: 0 }], units: WATER_UNITS } }
   const { clock, read } = await session($, on, saved)
   await $.tool.call({ tool: 'Bash', command: 'ok' })
-  read(thenWritten('garden', () => {
-    saved.garden = { plots: [{ berry: 'oran', water: 10 }, { berry: null, water: 0 }, { berry: null, water: 0 }] }
+  read(thenWritten('gardenPlots', () => {
+    saved.gardenPlots = { plots: [{ berry: 'oran', water: 10 }, { berry: null, water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS }
     saved.bag = { 'Pecha Berry': 2 }
   }))
   await clock.advance(30000)
-  expect(saved.garden.plots).toEqual([{ berry: 'oran', water: 11 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
+  expect(saved.gardenPlots.plots).toEqual([{ berry: 'oran', water: 11 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
 })
 
 test('the ripe plots picked at a press wait while another session picks them', async ($, on) => {
@@ -176,7 +176,7 @@ test('the ripe plots picked at a press are saved empty before the berries go in 
   const { read } = await session($, on, saved)
   let atBag: any = null
   read((key, value) => {
-    if (key === 'bag' && !atBag) atBag = structuredClone(saved.garden)
+    if (key === 'bag' && !atBag) atBag = structuredClone(saved.gardenPlots)
     return value
   })
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: GARDEN_TAB })

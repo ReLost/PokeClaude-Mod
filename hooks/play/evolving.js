@@ -25,6 +25,7 @@ import { tip } from './tips.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { digMoved } from './ruinsdig.js'
+import { gardenMoved } from './gardenwork.js'
 import { BAG_KEY, BUDDY_BONDS_KEY, EVOLVED_KEY, EVOLVE_TOLD_KEY, FAVORITE_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY } from '../storekeys.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
@@ -94,8 +95,10 @@ async function moveRecord($, from, into) {
   if ((await $.store.get(FAVORITE_KEY)) === from) await $.store.set(FAVORITE_KEY, into)
   // A mon at Professor Oak's Lab, or asked for, stays so as what it became
   await renameSpecimen($, from, into)
-  // The dig's helper after it, so the Lab's mon is what it became when the helper is settled
+  // The dig's and the garden's helpers after it, so the Lab's mon is what it became when the
+  // helpers are settled
   await digMoved($, from, into)
+  await gardenMoved($, from, into)
   const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))
 }

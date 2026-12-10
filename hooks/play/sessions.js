@@ -6,6 +6,8 @@ import { seedOf } from '../ranchlayout.js'
 import { ruinsOpen } from '../ruins.js'
 import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
+import { readGardenWork } from './gardenwork.js'
+import { gardenOn } from './garden.js'
 import { readOpen } from './folds.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
@@ -383,6 +385,7 @@ async function syncBonuses($, settingsDue) {
   }
   // The dig's helper another session picked or turned to, so it's off the Ranch and the Lab here
   if (ruinsOpen()) await readDig($).catch((err) => logOnce($, err))
+  if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (settingsDue) await syncFolds($)
   await loadChain($)
   // A trip another session began or ended, and the places it worked a day at

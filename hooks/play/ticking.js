@@ -66,7 +66,8 @@ import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { tellLostSave } from './trainer.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
-import { settleDigHelper } from './ruinsdig.js'
+import { releaseDigHelper, settleDigHelper } from './ruinsdig.js'
+import { settleGardenHelpers } from './gardenwork.js'
 import { stepAlph } from './alph.js'
 import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 
@@ -186,8 +187,13 @@ export function tick($) {
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
-    // The dig's helper as what may help changes here, before the Ranch counts who's on it
-    if (S.tick % SETTLE_DIG_TICKS === 0 && ruinsOpen()) guarded($, () => settleDigHelper())
+    // The dig's and the garden's helpers as what may help changes here, before the Ranch counts
+    // who's on it; a job shut holds none from the others
+    if (S.tick % SETTLE_DIG_TICKS === 0) {
+      if (ruinsOpen()) guarded($, () => settleDigHelper())
+      else releaseDigHelper()
+      guarded($, () => settleGardenHelpers())
+    }
     guarded($, () => stepRanchTab($))
     guarded($, () => stepCozyRanch($))
     guarded($, () => stepEventDay($))

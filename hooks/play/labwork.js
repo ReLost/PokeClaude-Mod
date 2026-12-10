@@ -12,7 +12,7 @@ import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TUR
 import { nameOf } from '../records.js'
 import { researchFacts, researchFrom, researchOn, researchSaw } from '../research.js'
 import { S } from '../state.js'
-import { atTheDig, inBox, isFainted, isGone, isHealing } from '../status.js'
+import { atWork, boxNames, isFainted, isHealing } from '../status.js'
 import { bySurface } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { weightedPick } from '../weighted.js'
@@ -33,7 +33,7 @@ const oakGift = () => weightedPick(OAK_BAG, Math.random)
 const STUDIED_KEPT = 200
 
 // Your Box's mons about, and their kinds the research knows, each once, gen 2's babies left out
-export const boxNames = () => Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name))
+export { boxNames }
 const boxKinds = () => [...new Set(boxNames().map(dexKey))].filter((key) => DEX.includes(key))
 
 // The day's assignment as saved, picked anew once a day while the research shows
@@ -86,7 +86,7 @@ export const specimenOf = (saved) => ({
 // agent, kept on the Ranch, offered back to the team after a battle, or down; the party of the Box's highest level mons, which a mon away
 // leaves, keeps none from him
 const spare = (shownElsewhere) =>
-  boxNames().filter((name) => DEX.includes(dexKey(name)) && name !== S.mon && name !== shownElsewhere && !S.buddies.some((b) => b.name === name) && !S.crew.some((m) => m.mon === name) && !S.partyPicks?.includes(name) && !Object.values(S.partyAgents ?? {}).includes(name) && name !== S.ranchKept && !atTheDig(name) && name !== S.backOffer?.mon && !S.backOffer?.buddies?.includes(name) && !isFainted(name) && !isHealing(name) && SPRITES[name])
+  boxNames().filter((name) => DEX.includes(dexKey(name)) && name !== S.mon && name !== shownElsewhere && !S.buddies.some((b) => b.name === name) && !S.crew.some((m) => m.mon === name) && !S.partyPicks?.includes(name) && !Object.values(S.partyAgents ?? {}).includes(name) && name !== S.ranchKept && !atWork(name) && name !== S.backOffer?.mon && !S.backOffer?.buddies?.includes(name) && !isFainted(name) && !isHealing(name) && SPRITES[name])
 const daysSince = (from, to) => Math.round((new Date(to).setHours(12) - new Date(from + 'T12:00:00').getTime()) / SPECIMEN_MS)
 // The specimen as it stands in the save now, the same as read before, so of two sessions acting on
 // it at once one does

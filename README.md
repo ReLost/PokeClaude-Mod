@@ -283,9 +283,10 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### The berry garden
 
-![A garden plot, from a sprout to ripe](docs/garden.svg)
+![A young garden of two plots, and one grown to six with its three helpers at work](docs/garden.svg)
 
-- 🌱 Berries grow in three plots, watered by your work, and feed your mon better than any other.
+- 🌱 Berries grow in front of your house, watered by your work, in two plots at first and a plot more as you pick them, up to six, and feed your mon better than any other.
+- 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
 
 ### Events and presents
 
@@ -379,7 +380,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `bag` | Your items |
 | `use <item> [mon]` | Use an item, like `/pokemon use rare candy pidgey` |
-| `garden` | Your berry garden |
+| `garden [water\|grass\|bug ...]` | Your berry garden, and its helpers in each role |
 | `hatch`, `open` | Hatch the Egg once it's ready, or open a present |
 | `gift`, `redeem <code>` | Send a friend today's Mystery box, or open theirs |
 | `friend …` | Your friend code, or add or remove a friend |

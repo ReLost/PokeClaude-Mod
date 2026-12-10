@@ -8,43 +8,27 @@ import { lettersWanted } from '../alph.js'
 import { itemName, t } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { ruinsOpen } from '../ruins.js'
-import { dexKey } from '../dex.js'
 import { rnd } from '../effects/draw.js'
-import { canDig, DIG_FIND_MS, diggerOf, DIGGERS, digOf, digOn, findAt, FINDS_KEPT, GIFT_MOST, giftsOf, isMosaicWhole, isRareFind, isResting, KNACK_NAMES, LAYERS, layerOf, MOSAIC_LAYER, MOSAIC_PIECES, nextHelper, ORNAMENT_NAMES, ORNAMENTS, ornamentsOf, rankOf, rotated, strengthOf, withPiece } from '../ruinsdig.js'
+import { canDig, DIG_FIND_MS, diggerOf, DIGGERS, digOf, digOn, findAt, FINDS_KEPT, giftsOf, isMosaicWhole, isRareFind, isResting, KNACK_NAMES, layerOf, LAYERS, MOSAIC_LAYER, MOSAIC_PIECES, nextHelper, ORNAMENT_NAMES, ORNAMENTS, ornamentsOf, rankOf, rotated, strengthOf, withPiece } from '../ruinsdig.js'
 import { S } from '../state.js'
-import { isAway, isFainted, isHealing } from '../status.js'
-import { partyList } from '../team.js'
 import { isOpen } from '../trainerlevel.js'
 import { letterName } from '../unown.js'
 import { callUnown } from './alph.js'
 import { giveItem, slipIn } from './bag.js'
 import { note } from './journaling.js'
-import { boxNames } from './labwork.js'
+import { awayOf, dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, REGISTER_SORTS, registerJob, registerOf, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
 import { setDrawn, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID, ROOM_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, ALPH_DUE_KEY, ALPH_ORNAMENTS_KEY, MON_KEY } from '../storekeys.js'
 
-// The mons that may help: a Ground or Rock one in your Box, out of your party, off the show here
-// and in the session that picked last, no buddy, not kept on the Ranch, neither given to an agent
-// type nor out working for a subagent, neither fainted nor healing, and neither asked for nor away
-// at the Lab
-const mayDig = (name, party) => canDig(name) && !party.includes(name) && name !== S.mon && name !== S.shownLast && !S.buddies.some((b) => b.name === name) && name !== S.ranchKept && !Object.values(S.partyAgents).includes(name) && !S.crew.some((m) => m.mon === name) && !isFainted(name) && !isHealing(name) && name !== S.labAsking && !isAway(name)
-export function diggers() {
-  const party = partyList()
-  return boxNames()
-    .filter((name) => mayDig(name, party))
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)) || a.localeCompare(b))
-}
-// The helper picked while it may help; one gone to your party or the show helps again once back
-const pickedOf = (dig) => (dig.helper && boxNames().includes(dig.helper) && mayDig(dig.helper, partyList()) ? dig.helper : null)
-// The one digging now: the helper picked, but while it rests
-const helperOf = (dig) => (pickedOf(dig) && !isResting(dig, dig.helper, S.nowMs) ? dig.helper : null)
-// How the helpers are picked: taking turns by themselves, by hand, or none at all, as one picked
-// by hand that left your Box for good is none
-const modeOf = (dig) => (dig.auto ? 'auto' : dig.helper && boxNames().includes(dig.helper) ? 'manual' : 'none')
-export const DIG_MODES = ['auto', 'manual', 'none']
+// The dig as a job: its register's gifts and turns, and the mons that may help, a Ground or Rock one
+// in your Box, as play/jobs.js has them
+const JOB = 'dig'
+const DIG = { kinds: DIGGERS, can: canDig, giftsOf, rankOf, isResting, nextHelper, rotated }
+export const diggers = () => helpersOf(JOB, DIG)
+export const DIG_MODES = JOB_MODES
 
 // The mon on show in the session that picked last, while another session is open to show it
 async function readShownLast($) {
@@ -62,14 +46,20 @@ export async function readDig($) {
 // The helper digging as what may help changes here, kept on the Ranch, put in the party, or
 // shown, from the dig as last read, the Ruins' tab drawn again as it does, or as a helper rests or
 // is rested again, for its 😴
+registerJob(JOB, () => S.ruinsDig)
 export function settleDigHelper() {
-  const helper = S.ruinsDig ? helperOf(S.ruinsDig) : null
-  const resting = S.ruinsDig ? diggers().filter((name) => isResting(S.ruinsDig, name, S.nowMs)).join() : ''
+  const { working: helper = null, held = null } = S.ruinsDig ? standingOf(JOB, DIG, S.ruinsDig) : {}
+  const resting = S.ruinsDig ? Object.keys(S.ruinsDig.helpers).filter((name) => isResting(S.ruinsDig, name, S.nowMs)).join() : ''
+  // Held from the other jobs: the one digging, or one picked by hand while it rests too
+  setWorking(JOB, held)
   if (helper === S.digHelper && resting === S.digResting) return
   S.digHelper = helper
   S.digResting = resting
   tabChangedAlone(ELM_PANE_ID)
 }
+
+// With the Ruins shut, no mon held at the dig
+export const releaseDigHelper = () => setWorking(JOB, null)
 
 // The dig as the Ruins' tab shows it, each mon that may help with its strength and whether it rests
 export async function digView($) {
@@ -77,21 +67,9 @@ export async function digView($) {
   const dig = S.ruinsDig
   const helping = diggers()
   const helpers = helping.map((name) => ({ name, strength: strengthOf(dig, name, S.nowMs), resting: isResting(dig, name, S.nowMs) }))
-  // The one picked by hand that can't dig now, in your party, on show, at the Lab, kept on the
-  // Ranch, or down, to dig again once it can
-  const away = modeOf(dig) === 'manual' && !pickedOf(dig) ? dig.helper : null
+  const away = awayOf(JOB, DIG, dig)
   // The work carried past a find shown as no more than the way to the next
-  return { share: Math.min(1, dig.worked / DIG_FIND_MS), mode: modeOf(dig), picked: pickedOf(dig), away, helper: S.digHelper, helpers, register: registerOf(dig, helping), finds: dig.finds, found: dig.found, mosaic: dig.mosaic, ornaments: ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY)) }
-}
-
-// The register: each kind that digs in your Box, in the Pokédex's order, with its gifts, its rank,
-// and whether it digs, rests, or is away from the dig, in your party, on show, or at the Lab
-const KINDS = Object.keys(DIGGERS)
-function registerOf(dig, helping) {
-  return boxNames()
-    .filter(canDig)
-    .sort((a, b) => KINDS.indexOf(dexKey(a)) - KINDS.indexOf(dexKey(b)) || a.localeCompare(b))
-    .map((name) => ({ name, gifts: giftsOf(name), rank: rankOf(dig, name).name, total: dig.helpers[name]?.total ?? 0, digging: name === S.digHelper, resting: isResting(dig, name, S.nowMs), away: !helping.includes(name) }))
+  return { share: Math.min(1, dig.worked / DIG_FIND_MS), mode: modeOf(dig), picked: pickedOf(JOB, DIG, dig), away, helper: S.digHelper, helpers, register: registerOf(DIG, dig, helping, S.digHelper), finds: dig.finds, found: dig.found, mosaic: dig.mosaic, ornaments: ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY)) }
 }
 
 async function saveDig($, dig) {
@@ -118,12 +96,7 @@ async function changeDig($, change) {
 // already dug more on its own
 export async function digMoved($, from, into) {
   if (!(await restoreSettled($))) return
-  await changeDig($, (dig) => {
-    if (dig.helper !== from && !dig.helpers[from]) return null
-    const { [from]: moved, ...helpers } = dig.helpers
-    const stays = !moved || !canDig(into) || (helpers[into]?.total ?? 0) > moved.total
-    return { ...dig, helper: dig.helper === from ? into : dig.helper, helpers: stays ? helpers : { ...helpers, [into]: moved } }
-  })
+  await changeDig($, (dig) => movedOn(DIG, dig, from, into))
 }
 
 // A helper picked by hand, or none at all; one that can't help now, as a button drawn before it
@@ -133,7 +106,7 @@ export async function pickHelper($, name) {
   let may = false
   await changeDig($, (dig) => {
     may = !name || diggers().includes(name)
-    return may && (dig.helper !== name || dig.auto) ? { ...dig, helper: name, auto: false } : null
+    return withPick(dig, name, diggers())
   })
   return may ? name : null
 }
@@ -143,13 +116,7 @@ export async function pickHelper($, name) {
 export async function setMode($, mode) {
   if (mode === 'none') return pickHelper($, null)
   if (!(await restoreSettled($))) return
-  await changeDig($, (dig) => {
-    const helping = diggers()
-    if (mode === 'manual' && helping.length === 0) return null
-    const kept = modeOf(dig) === 'manual' ? dig.helper : pickedOf(dig)
-    const next = mode === 'auto' ? rotated({ ...dig, auto: true }, helping, S.nowMs) : { ...dig, auto: false, helper: kept ?? nextHelper(dig, helping, S.nowMs) ?? helping[0] ?? null }
-    return next.auto !== dig.auto || next.helper !== dig.helper ? next : null
-  })
+  await changeDig($, (dig) => withMode(JOB, DIG, dig, mode, diggers()))
 }
 
 // A turn's end, its work's time given: the dig goes on by it, faster with a helper, which tires,
@@ -245,11 +212,6 @@ export const digLines = (dig) => [
 
 // The helper digging with its strength as a short bar, the one picked resting or away, one to step
 // in, or every one resting
-const STRENGTH_BAR = 5
-const strengthBar = (share) => {
-  const full = Math.max(1, Math.ceil(share * STRENGTH_BAR))
-  return '▰'.repeat(full) + '▱'.repeat(STRENGTH_BAR - full)
-}
 export function helperLine(dig) {
   const helper = dig.helpers.find((h) => h.name === dig.picked)
   if (dig.away) return '🚶 ' + t('{name} is away from the dig; it helps again once it can.', { name: nameOf(dig.away) })
@@ -261,22 +223,16 @@ export function helperLine(dig) {
 }
 // The register in words: its head, what its marks mean, and each kind with its rank, what it
 // does now, and its gifts as dots; and how many kinds are still to find
-const dots = (n) => '▰'.repeat(n) + '▱'.repeat(GIFT_MOST - n)
-const kindsFound = (dig) => new Set(dig.register.map((entry) => dexKey(entry.name))).size
-export const registerFull = (dig) => kindsFound(dig) === KINDS.length
-export const registerHead = (dig) => t("📒 Diggers' register {n}/{all}", { n: kindsFound(dig), all: KINDS.length }) + (registerFull(dig) ? ' ✓' : '')
-const doing = (entry) => (entry.digging ? ' ⛏️' : entry.resting ? ' 😴' : entry.away ? ' · ' + t('away from the dig') : '')
-// The register sorted by a gift, best first, by knack, each knack's kinds together, or by hours
-// dug, most first; kinds alike, and the register unsorted, in the Pokédex's order
+const KINDS = Object.keys(DIGGERS)
+export const registerFull = (dig) => kindsFound(dig.register) === KINDS.length
+export const registerHead = (dig) => t("📒 Diggers' register {n}/{all}", { n: kindsFound(dig.register), all: KINDS.length }) + (registerFull(dig) ? ' ✓' : '')
+const doing = (entry) => (entry.working ? ' ⛏️' : entry.resting ? ' 😴' : entry.away ? ' · ' + t('away from the dig') : '')
 const KNACK_ORDER = Object.keys(KNACK_NAMES)
-const SORTS = { power: (entry) => -entry.gifts.power, stamina: (entry) => -entry.gifts.stamina, rest: (entry) => -entry.gifts.rest, knack: (entry) => KNACK_ORDER.indexOf(entry.gifts.knack), rank: (entry) => -entry.total }
-export const REGISTER_SORTS = ['dex', ...Object.keys(SORTS)]
-const sortedBy = (register, by) => (SORTS[by] ? [...register].sort((a, b) => SORTS[by](a) - SORTS[by](b)) : register)
 export function registerLines(dig, by = 'dex') {
-  const missing = KINDS.length - kindsFound(dig)
+  const missing = KINDS.length - kindsFound(dig.register)
   return [
     t('⛏️ power · 💪 stamina · 😴 rest · 🎯 knack'),
-    ...sortedBy(dig.register, by).flatMap((entry) => [
+    ...sortedBy(dig.register, by, KNACK_ORDER).flatMap((entry) => [
       nameOf(entry.name) + ' · ' + t(entry.rank) + doing(entry),
       '   ⛏️ ' + dots(entry.gifts.power) + '  💪 ' + dots(entry.gifts.stamina) + '  😴 ' + dots(entry.gifts.rest) + '  🎯 ' + t(KNACK_NAMES[entry.gifts.knack]),
     ]),
@@ -284,8 +240,6 @@ export function registerLines(dig, by = 'dex') {
   ]
 }
 
-// A helper as its radio button names it, 😴 while it rests
-export const helperLabel = (helper) => nameOf(helper.name) + (helper.resting ? ' 😴' : '')
 export const COULD_HELP = 'A Ground or Rock mon in your Box, out of your party, could help at the dig.'
 
 // The dig in words: how far, its helper and how the helpers are picked, or what could help, and
@@ -318,7 +272,7 @@ export async function digCommand($, typed) {
   }
   if (typed) {
     const name = typed.toLowerCase()
-    if (!(await pickHelper($, name))) return { text: t("{mon} can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, and not down.", { mon: typed }) }
+    if (!(await pickHelper($, name))) return { text: t("{mon} can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, at no other job, and not down.", { mon: typed }) }
     return { text: t('{name} helps at the dig now.', { name: nameOf(name) }) }
   }
   return { text: digText(await digView($)) }

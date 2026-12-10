@@ -8,6 +8,7 @@ import { ROOM, ROOM_SIZE, roomRows } from './rooms.js'
 import { detailLines, eatRoomSnack, pointAtRoomTip, pressRoom, ROOM_FRAME_TICKS, roomData, roomDataHeld, roomPhoto, roomScene, roomScreen, roomText, stepRoomTab, touchSpots } from './play/roompane.js'
 import { refreshTabs, setDrawn } from './play/panes.js'
 import { tendGarden } from './play/garden.js'
+import { WATER_UNITS } from './garden.js'
 import { wordsFor } from './surface.js'
 import { addNews } from './play/guide.js'
 import { loreOf } from './play/lore.js'
@@ -1077,12 +1078,12 @@ test("what a press here saved isn't drawn again as the refresh finds it; another
 
 test('a bush grown by another session draws the tabs, the room among them, though this one has no water to save', async () => {
   const { $, store } = fakeSession()
-  const plots = (water: number) => ({ plots: [0, 1, 2].map(() => ({ berry: 'oran', water })) })
+  const plots = (water: number) => ({ plots: [0, 1, 2].map(() => ({ berry: 'oran', water })), units: WATER_UNITS })
   await withS({ ...ROOM_S, trainerLevel: 99, garden: plots(0), gardenWater: 0, autoGarden: false, paneVersion: 1 }, async () => {
-    store.set('garden', plots(0))
+    store.set('gardenPlots', plots(0))
     await tendGarden($)
     expect(S.paneVersion).toBe(1)
-    store.set('garden', plots(1000))
+    store.set('gardenPlots', plots(1000))
     await tendGarden($)
     expect(S.paneVersion).toBe(2)
   })

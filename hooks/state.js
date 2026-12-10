@@ -607,6 +607,8 @@ export const S = {
   ruinsDrawnAt: null,
   // The helpers resting at the dig as last settled, for their 😴
   digResting: '',
+  // The mon working at each job now, the dig's and the garden roles', so it helps at one alone
+  jobWorkers: {},
   // When Professor Elm's tab was last drawn on the desktop, and told in words in a terminal
   ruinsShownMs: null,
   ruinsTextMs: null,
@@ -716,6 +718,25 @@ export const S = {
   beatAt: null,
   garden: null,
   gardenWater: 0,
+  // The garden's helpers as play/gardenwork.js last read or saved them, and the one working in each
+  // role, for the tab to draw again as they change
+  gardenWork: null,
+  gardenWorking: {},
+  // The Garden tab's role registers folded open and how each is sorted, and the helpers' moving
+  // picture as last drawn, kept while the same helpers work
+  gardenRegisterOpen: {},
+  gardenRegisterSort: {},
+  gardenMovingDrawn: null,
+  // Whether it rained over the Garden tab as last drawn, so its rain goes once it stops
+  gardenRain: false,
+  // The garden's helpers resting as the Garden tab was last drawn, for their 😴
+  gardenResting: '',
+  // Waterings the garden's helpers are yet to work through, saved together once enough come or a
+  // while passes, and when that last was
+  gardenWorkDue: 0,
+  gardenWorkSavedAt: -Infinity,
+  // Berries picked not yet counted toward the garden's next bed, as their count couldn't be saved
+  gardenPickedHeld: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets
   stoneButton: true,
   // The map of Kanto under the Pokédex tab, as /pokemon map on and off set
