@@ -127,7 +127,7 @@ export const PL_STORY = {
   'The Clefairy dance': 'Taniec Clefairy',
   'They say Clefairy come out to dance under a full moon! Will you keep an eye out?': 'Podobno przy pełni księżyca Clefairy wychodzą tańczyć! Będziesz wypatrywać?',
   'Be here around a full moon.': 'Bądź tu w czasie pełni.',
-  'Full moon tonight, and look: Clefairy, dancing! TRUE, stamped twice!': 'Dziś pełnia i patrz: Clefairy tańczą! PRAWDA, ostemplowana podwójnie!',
+  "The full moon's here, and look: Clefairy, dancing! TRUE, stamped twice!": 'Jest pełnia i patrz: Clefairy tańczą! PRAWDA, ostemplowana podwójnie!',
   'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.': 'W anime tańczą wokół Moon Stone na Mt. Moon, a w Gold i Silver zbierają się w poniedziałkowe noce na Mt. Moon Square. Clefairy miało być twarzą Pokémonów, zanim tę rolę dostał Pikachu.',
   'The man who became a Pokémon': 'Człowiek, który został Pokémonem',
   "A scientist past Nugget Bridge turned himself into a Pokémon! That can't be true... can it?": 'Pewien naukowiec za Nugget Bridge zamienił się w Pokémona! To nie może być prawda… prawda?',
@@ -167,6 +167,7 @@ export const PL_STORY = {
   "Only a rusty bolt? A myth, then... Stamped. But I'm keeping an eye on that truck.": 'Tylko zardzewiała śruba? Czyli mit… Ostemplowane. Ale będę mieć tę ciężarówkę na oku.',
   "In Red and Blue a truck stands by the S.S. Anne's pier, reached only with a trick. Word went round that Mew hid under it, and players tried to push it with Strength. Nothing was ever there.": 'W Red i Blue przy molo S.S. Anne stoi ciężarówka, do której da się dojść tylko sztuczką. Rozeszła się plotka, że ukrywa się pod nią Mew, i gracze próbowali przepchnąć ją ruchem Strength. Nigdy nic tam nie było.',
   "Mew, under the truck, really?! I'm crossing out MYTH: it's TRUE!": 'Mew pod ciężarówką, naprawdę?! Skreślam MIT: to PRAWDA!',
+  "Mew, under the truck, really?! Then it's TRUE, stamped!": 'Mew pod ciężarówką, naprawdę?! To PRAWDA, ostemplowana!',
   "Not in Red and Blue: there Mew came only from official events. Here the old rumour came true. Let's keep it between us.": 'W Red i Blue tak nie było: tam Mew rozdawano tylko na oficjalnych wydarzeniach. Tutaj stara plotka się spełniła. Niech to zostanie między nami.',
 
   // The postman's lost letter

@@ -144,8 +144,12 @@ export async function loadSave($) {
   S.cozyRanchTold = false
   // The words on the Ruins' walls read again from this save
   S.alphWords = null
-  // Counts gathered for the save before this one, if any, are not this one's
+  // Counts gathered for the save before this one, if any, are not this one's; nor the garden's
+  // water and picks counted for it, its berries gone with its bag
   forgetWaiting()
+  S.gardenWater = 0
+  S.gardenWorkDue = 0
+  S.gardenPicksHeld = []
   await loadCustom($).catch((err) => logOnce($, err))
   // Johto's mons the box holds listed before the partner, the party, and the buddies are read
   // from them, and the rest once the journey and the mode are read, if Johto is open

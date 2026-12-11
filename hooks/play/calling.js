@@ -8,7 +8,7 @@ import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isL
 import { CONTACTS, contactName, contactWords, dayPool, isContact, JOY_PORYGON, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
 import { binderOf, cardNews } from '../binder.js'
-import { sandwichNews, sandwichOf } from '../sandwich.js'
+import { askedAbout, sandwichOf, withAsked } from '../sandwich.js'
 import { partyList } from '../team.js'
 import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
@@ -32,7 +32,7 @@ import { bagNow, giveOrOwe, takeItem, withArticle } from './bag.js'
 import { seeOptions } from './newoptions.js'
 import { challengeRegion, nextFoe, visitBusy } from './gyms.js'
 import { hintWords, missingHint } from './oakreports.js'
-import { claimed } from './saving.js'
+import { claimed, claimedAsRead } from './saving.js'
 import { toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { celebiOf, kurtCallDue } from '../celebi.js'
@@ -41,7 +41,7 @@ import { isJohtoChampion } from './league.js'
 import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, GARDEN_WORK_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, MOM_SANDWICH_KEY, RESEARCH_KEY } from '../storekeys.js'
+import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, GARDEN_WORK_KEY, JOURNAL_KEY, KADABRA_BINDER_CLAIM_KEY, KADABRA_BINDER_KEY, MOM_PARCEL_CLAIM_KEY, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
@@ -123,7 +123,7 @@ async function dial($, who, random) {
   const berry = await berryToSend($, calls, now)
   if (parcel) await giveOrOwe($, parcel, t('from Mom'))
   onLine('mom', momCall(facts, random))
-  if (facts.cardNews) await $.store.set(KADABRA_BINDER_KEY, { ...binderOf(await $.store.get(KADABRA_BINDER_KEY)), told: true })
+  if (facts.cardNews) await cardAsked($)
   if (facts.sandwich) await sandwichAskedOf($, facts.sandwich)
   if (facts.scarecrow) await changeGardenWork($, (work) => (work.scarecrow === 'sent' ? { ...work, scarecrow: 'told' } : null))
   S.call = { ...S.call, berry }
@@ -257,13 +257,20 @@ function gymFact() {
 // mon you caught last today, the rain, the calendar's day and the month, the mons on your Ranch,
 // the berry you sent, still to thank you for, whether you have beaten your rival since her last
 // call, and your mon while it's about to be heard
-// Her word on the sandwich marked as said, for the one she asked of alone, as read again now
+// Her word on the sandwich marked as said, for the one she asked of alone, as read again now, by
+// one session, so a night's turn written meanwhile isn't written over
 async function sandwichAskedOf($, left) {
-  const sandwich = sandwichOf(await $.store.get(MOM_SANDWICH_KEY))
-  if (sandwich.left === left) await $.store.set(MOM_SANDWICH_KEY, { ...sandwich, told: true })
+  const saved = await $.store.get(MOM_SANDWICH_KEY)
+  const marked = withAsked(sandwichOf(saved), left)
+  if (marked && (await claimedAsRead($, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, saved))) await $.store.set(MOM_SANDWICH_KEY, marked)
+}
+// Her word on Kadabra's card marked as said, the same way
+async function cardAsked($) {
+  const saved = await $.store.get(KADABRA_BINDER_KEY)
+  if (await claimedAsRead($, KADABRA_BINDER_CLAIM_KEY, KADABRA_BINDER_KEY, saved)) await $.store.set(KADABRA_BINDER_KEY, { ...binderOf(saved), told: true })
 }
 // The sandwich Mom asks of, by when she left it, or null with none to ask of
-const sandwichAsked = (saved) => (!S.cozy && sandwichNews(sandwichOf(saved)) ? sandwichOf(saved).left : null)
+const sandwichAsked = (saved) => (S.cozy ? null : askedAbout(sandwichOf(saved)))
 async function momFacts($, now, parcel, calls) {
   const tally = tallyFor(await $.store.get(DAY_KEY), now)
   const date = new Date(now)

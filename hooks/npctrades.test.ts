@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, PANE, run, startedWith, toastsOf, working } from '../tests/helpers.ts'
 import { WILD } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
-import { ERRANDS, errandLines } from './errands.js'
+import { ERRANDS, errandLines, tradeHas, tradeReady } from './errands.js'
 import { bandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
 import { S } from './state.js'
 import { xpAt } from './levels.js'
@@ -43,6 +43,14 @@ test('a trade asks first, then your mon leaves the box and theirs joins at its l
   expect(saved.errands.tradeMime.given).toEqual(expect.any(Number))
   expect(toasts.some((t) => t.includes('Mr. Mime (Lv. 23) joined your box!'))).toBe(true)
   expect(await run($, 'pick abra')).toBe('Nobody is waiting on a pick of yours.')
+})
+
+test("a guest shown in Free or Cozy mode is none of yours to a Trader: neither the mon they want nor one like theirs", () => {
+  S.stats = { poliwhirl: { guest: true } }
+  expect(tradeReady('tradeJynx')).toBe(false)
+  S.stats = { poliwhirl: mon(25), jynx: { guest: true } }
+  expect(tradeHas('tradeJynx')).toBe(false)
+  expect(tradeReady('tradeJynx')).toBe(true)
 })
 
 test("a Trader's trade asked of has Cancel beside its Yes", () => {

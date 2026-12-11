@@ -5,6 +5,7 @@ import { binderDue, binderOf, binderPage, CARD_DAYS } from './binder.js'
 import { momCall } from './calls.js'
 import { RUMOURS, rumourNow, rumoursOf } from './rumours.js'
 import { bookRoom, roomPicture, roomSpots } from './room-art.js'
+import { detailLines } from './play/roompane.js'
 import { roomShows, roomDecor } from './roomdecor.js'
 import { labTrophies } from './labwork.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
@@ -25,6 +26,9 @@ test('the binder comes once a Kadabra is caught, and the card CARD_DAYS after it
   expect(binderDue(sent, true, (CARD_DAYS - 1) * DAY)).toBe(null)
   expect(binderDue(sent, true, CARD_DAYS * DAY)).toBe('card')
   expect(binderDue({ ...sent, card: CARD_DAYS * DAY }, true, 99 * DAY)).toBe(null)
+  // Dated over a day ahead, as a clock once set wrong leaves, it's dated anew from now
+  expect(binderDue({ ...none, sent: 5 * DAY }, true, 3 * DAY)).toBe('redate')
+  expect(binderDue({ ...none, sent: 3 * DAY + 1000 }, true, 3 * DAY)).toBe(null)
   expect(binderOf({ sent: 'x', card: NaN, told: 1 })).toEqual({ sent: null, card: null, told: false })
 })
 
@@ -70,7 +74,13 @@ test('the binder stands in the bookcase, the books stopping short of it, and a c
   expect(roomSpots({ ...scene, binder: true }).map((spot: { thing: string }) => spot.thing)).toContain('binder')
   expect(roomSpots(scene).map((spot: { thing: string }) => spot.thing)).not.toContain('binder')
   // Three books' room fewer with it
-  expect(bookRoom(true)).toBe(bookRoom(false) - 3)
+  expect(bookRoom(1)).toBe(bookRoom(0) - 3)
+  // The herbarium complete stands before it, or at the shelf's end with no binder, three books' room fewer again
+  const volumes = (more: Record<string, boolean>) => roomSpots({ ...scene, ...more }).filter((spot: { thing: string }) => ['binder', 'herbarium'].includes(spot.thing)).map((spot: { thing: string; box: number[] }) => [spot.thing, spot.box[0]])
+  expect(volumes({ binder: true, herbarium: true })).toEqual([['herbarium', 33], ['binder', 36]])
+  expect(volumes({ herbarium: true })).toEqual([['herbarium', 36]])
+  expect(roomPicture({ ...scene, binder: true, herbarium: true }).back).not.toBe(roomPicture({ ...scene, binder: true }).back)
+  expect(bookRoom(2)).toBe(bookRoom(0) - 6)
 })
 
 test('Mom asks after the card once it came, and with a Kadabra about, now and then her spoons are bent', () => {
@@ -94,4 +104,16 @@ test("Lenny's rumour of the card no one printed is TRUE once the card came", () 
   const visit = rumourNow(given, { now: 2, dex: {}, errands: {}, binder: binderOf({ sent: 1, card: 2 }) })
   expect(visit.rumour).toBe(rumour)
   expect(visit.settled.verdict).toBe('true')
+})
+
+test("the bookcase's tooltip says so where Mom's binder or the herbarium stands in some books' room", () => {
+  const gold = { first: 1, total: 100, best: 1 }
+  const herbarium = { oran: gold, pecha: gold, razz: gold, sitrus: gold }
+  const lines = (more: Record<string, unknown>) => detailLines({ caught: 176, binder: null, herbarium: {}, ...more }, 'dexshelf')
+  expect(lines({}).join(' ')).not.toContain('where some of your books did')
+  expect(lines({ binder: { sent: 0 } })).toContain("Mom's binder stands where some of your books did.")
+  expect(lines({ herbarium })).toContain('Your herbarium stands where some of your books did.')
+  expect(lines({ binder: { sent: 0 }, herbarium })).toContain("Mom's binder and your herbarium stand where some of your books did.")
+  // Room enough on the shelf, nothing said
+  expect(lines({ caught: 120, binder: { sent: 0 }, herbarium }).join(' ')).not.toContain('where some of your books did')
 })

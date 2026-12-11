@@ -462,6 +462,8 @@ export const PL_OAK = {
     'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. Jego karta pokazuje, ile mu brakuje, a gdy będzie gotowy, pod wskaźnikami pojawi się przycisk „✨ Ewoluuj”.',
   "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. /pokemon stats tells how far it is, and /pokemon evolve evolves it once it's ready.":
     'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. /pokemon stats pokazuje, ile mu brakuje, a gdy będzie gotowy, /pokemon evolve go ewoluuje.',
+  "Your herbarium is complete! A hundred of every berry, each pressed and dated. A true gardener's book: keep it on your shelf, and keep growing!":
+    'Twój zielnik jest kompletny! Po sto jagód każdego rodzaju, każda zasuszona i opatrzona datą. Prawdziwa księga ogrodnika: trzymaj ją na półce i dalej dbaj o ogród!',
   "Shuckle stores berries in its shell, and they ferment into Berry Juice! It makes one from an Oran Berry a day while it's with you. A feed reaches for the juice first: it fills three times as much and heals a little.":
     'Shuckle chowa jagody w skorupie, a te fermentują i zmieniają się w Berry Juice! Póki jest z Tobą, raz dziennie robi go z Oran Berry. Karmienie sięga najpierw po sok: syci trzy razy bardziej i trochę leczy.',
   'Your mon found its favorite berry! Each kind of mon has one, and it grows friendship twice as fast.': 'Twój mon znalazł ulubioną jagodę! Każdy gatunek ma swoją, a ona buduje przyjaźń dwa razy szybciej.',

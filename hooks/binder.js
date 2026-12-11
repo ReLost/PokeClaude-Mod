@@ -13,11 +13,15 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const timeOf = (n) => (Number.isFinite(n) ? n : null)
 export const binderOf = (saved) => ({ sent: timeOf(saved?.sent), card: timeOf(saved?.card), told: saved?.told === true })
 
-// What comes now, with a Kadabra caught or not: the binder, the card CARD_DAYS after it, or null
+// What comes now, with a Kadabra caught or not: the binder, the card CARD_DAYS after it, or null;
+// 'redate' for a binder dated over a day ahead, as a clock once set wrong leaves, its days counted
+// from now instead
 export function binderDue(binder, kadabra, now) {
   if (!kadabra) return null
   if (binder.sent === null) return 'binder'
-  return binder.card === null && now - binder.sent >= CARD_DAYS * DAY_MS ? 'card' : null
+  if (binder.card !== null) return null
+  if (binder.sent > now + DAY_MS) return 'redate'
+  return now - binder.sent >= CARD_DAYS * DAY_MS ? 'card' : null
 }
 
 // The card come and Mom not yet asked whether it reached you

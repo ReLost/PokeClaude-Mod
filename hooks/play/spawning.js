@@ -131,11 +131,15 @@ export async function maybeSpawn($) {
     // The garden's visitor comes out of Cozy mode only, and once a day: marked come as it shows,
     // so one claimed here that never shows still follows you later
     if (pick.follows && S.cozy) return
-    let visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
+    const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
     if (visit && pick.follows) {
       if (!(await guestFollowed($, pick.mon, pick.follows))) return
-      // The band looked at again after the mark, which may have waited on other writes
-      visit = !stripTaken() && !isDown() && !S.cozy ? visitOf(pick) : null
+      // The band looked at again after the mark, which may have waited on other writes; taken
+      // meanwhile, the mark is undone, so the visitor still follows you later today
+      if (stripTaken() || isDown() || S.cozy) {
+        await guestFollowed($, pick.mon, pick.follows, false)
+        return
+      }
     }
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
     if (visit && pick.follows) smallToast($, '🌼 ' + t('The {mon} from your garden followed you!', { mon: displayName(pick.mon) }))

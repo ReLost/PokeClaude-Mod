@@ -74,7 +74,7 @@ import {
   timeDrawFromNow,
   yearSave,
 } from './panes.js'
-import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
+import { lookedAt, ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, isJohtoChampion, loadLeague, rosterIn, teamFixes, teamRows, teamShortfall } from './league.js'
 import { redLine } from './red.js'
@@ -949,7 +949,11 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside(ROOM_ASIDE).text] })
-    if (e.surface !== 'desktop') return elements.Text({ children: [roomText(await roomData($))] })
+    if (e.surface !== 'desktop') {
+      const data = await roomData($)
+      lookedAt($, data)
+      return elements.Text({ children: [roomText(data)] })
+    }
     S.roomDrawnAt = S.tick
     const held = heldPane(e)
     if (held) return held
@@ -1233,7 +1237,8 @@ export function registerTabs(on) {
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
     // Lenny's notebook a button away once he has brought a rumour, its frame making the count's line taller
-    const notebookShown = givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0
+    // Lenny's notebook beside it, set aside in Cozy mode as its tab is
+    const notebookShown = !S.cozy && givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0
     const page = journalPage(journal, roomUnderIntro(e) - (notebookShown ? FRAME_ROWS : 0), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
     S.journalPage = page.page
     const row = (entry) => {

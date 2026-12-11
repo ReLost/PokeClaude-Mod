@@ -119,9 +119,13 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 1.2.4
+  "The gardener's herbarium": 'Zielnik ogrodnika',
+  '🌿 The Garden tab keeps a herbarium: a card for each kind of berry you pick, gold at 100. Fill it, and it joins your bookcase.': '🌿 Zakładka Ogród prowadzi zielnik: kartę dla każdego rodzaju zebranych jagód, złotą przy 100. Skompletuj go, a stanie na Twoim regale.',
   // 1.2.3
   "Shuckle's Berry Juice": 'Berry Juice od Shuckle’a',
-  '🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. It fills three times as much as a berry.': '🧃 Shuckle w Twoim Boxie raz dziennie robi Berry Juice z Oran Berry. Syci trzy razy bardziej niż jagoda.',
+  '🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. The next feed takes it first: it fills more than a garden berry and heals a little.':
+    '🧃 Shuckle w Twoim Boxie raz dziennie robi Berry Juice z Oran Berry. Następne karmienie sięga najpierw po niego: syci bardziej niż jagoda z ogrodu i trochę leczy.',
   // 1.2.2
   'Garden visitors': 'Goście w ogrodzie',
   '🌼 Wild mons drop by the plots in flower, the kinds the season and the hour bring, and one a day may follow you out.': '🌼 Do kwitnących grządek zaglądają dzikie mony, jakie przynosi pora roku i dnia, a jeden dziennie może pójść za Tobą.',
@@ -129,10 +133,11 @@ export const PL_NEWS = {
   // 1.2.1
   'A garden for every season': 'Ogród na każdą porę roku',
   "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.": '🌦️ Ogród żyje razem z rokiem: wiosną kwitnie, jesienią daje więcej, zimą zwalnia, a deszcz go podlewa.',
-  '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.': '🏡 Mama przysyła rosnącemu ogrodowi prezent, rozrośnięty w pełni ma działającą szklarnię, a Twój mon – ławkę.',
+  '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.': '🏡 Mama przysyła rosnącemu ogrodowi prezent, ogród rozrośnięty w pełni dostaje działającą szklarnię, a Twój mon – ławkę.',
   // 1.2.0
   'Garden helpers': 'Pomocnicy w ogrodzie',
-  '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.': '🌱 Ogród rośnie teraz przed Twoim domem i przybywa w nim grządek, gdy zbierasz jagody, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej, a młody ogród daje w sumie mniej; ogród, który już masz, zaczyna od czterech.',
+  '🌱 The garden grows in front of your house now: two plots at first, a plot more as you pick its berries, up to six. Each plot takes longer but gives more; a garden you already had starts with four.':
+    '🌱 Ogród rośnie teraz przed Twoim domem: na początku dwie grządki, a z każdym zbiorem przybywa kolejnych, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej; ogród, który już masz, zaczyna od czterech.',
   '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.': '🧑‍🌾 Pomagają w nim mony z Twojego Boxa: wodne podlewają, trawiaste dobierają nasiona, a robacze zapylają.',
   // 1.1.6
   'Up late': 'Do późna',
@@ -142,14 +147,14 @@ export const PL_NEWS = {
   '📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.': '📚 Od piątku, raz w tygodniu, Profesor Oak pyta o historię Pokémonów, a za dobrą odpowiedź daje jagodę.',
   // 1.1.4
   "Professor Oak's old notes": 'Stare notatki Profesora Oaka',
-  '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a Profesor Oak trochę się zapędzi.',
+  '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a Profesor Oak trochę się zagalopuje.',
   // 1.1.3
   'A binder from Mom': 'Segregator od Mamy',
-  '📒 Get a Kadabra, and Mom will have something for your bookcase.': '📒 Zdobądź Kadabrę, a Mama przyśle coś do Twojej biblioteczki.',
+  '📒 Get a Kadabra, and Mom will have something for your bookcase.': '📒 Zdobądź Kadabrę, a Mama przyśle coś na Twój regał.',
   // 1.1.2
   'Off the air': 'Poza anteną',
   '📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows: from Professor Oak, Lenny, Nurse Joy, and the TV in your room.':
-    '📺 Złap Porygona, a za nim przyjdzie łagodny kawałek telewizyjnej historii Pokémonów: od Profesora Oaka, Lenny’ego, Siostry Joy i telewizora w Twoim pokoju.',
+    '📺 Złap Porygona, a usłyszysz delikatnie opowiedziany fragment telewizyjnej historii Pokémonów: od Profesora Oaka, Lenny’ego, Siostry Joy i telewizora w Twoim pokoju.',
   '🌙 The TV in your room stays on in the evening, till bedtime.': '🌙 Telewizor w Twoim pokoju gra też wieczorem, aż do pory snu.',
   // 1.1.1
   'An old truck': 'Stara ciężarówka',
@@ -159,13 +164,13 @@ export const PL_NEWS = {
   'Rumours to check': 'Plotki do sprawdzenia',
   '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.':
     '📓 Lenny, fan legend, przynosi teraz plotki ze świata Pokémonów. Jego notes otwiera się z Dziennika albo komendą /pokemon rumours.',
-  'Look into each one: Lenny stamps it TRUE or MYTH, and Professor Oak tells what really happened in the games and the anime.':
-    'Sprawdź każdą: Lenny ostempluje ją jako PRAWDĘ albo MIT, a Profesor Oak opowie, jak było naprawdę w grach i w anime.',
+  'Look into each one: Lenny stamps it TRUE, MYTH, or UNSETTLED, and Professor Oak tells what really happened in the games and the anime.':
+    'Sprawdź każdą: Lenny ostempluje ją jako PRAWDĘ, MIT albo NIEROZSTRZYGNIĘTE, a Profesor Oak opowie, jak było naprawdę w grach i w anime.',
   // 1.0.1
   '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Make the trade button.':
     '🔁 Handlarz mówi, czego szuka, i pokazuje oba mony, tego, którego oddajesz, i tego, którego dostajesz, z jednym przyciskiem 🔁 Wymień się.',
-  "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.":
-    'U Handlarza, którego mona jeszcze nie masz, jest on szary i bez przycisku, a ten, którego mona już masz, mówi Ci o tym.',
+  "While you don't have the mon a Trader wants, it shows grey, with no button, and a Trader whose own mon you already have says so.":
+    'Dopóki nie masz mona, którego szuka Handlarz, jest on szary i bez przycisku, a Handlarz, którego mona już masz, mówi Ci o tym.',
   // 1.0.0
   '🪶 A session open alone checks the save less often and saves a little less, so the mod asks less of a busy computer. With several sessions open, everything is shared as fast as before.':
     '🪶 Sesja otwarta sama rzadziej zagląda do zapisu i nieco rzadziej zapisuje, więc mod mniej obciąża zajęty komputer. Przy kilku otwartych sesjach wszystko jest współdzielone tak szybko jak dotąd.',

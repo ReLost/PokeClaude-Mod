@@ -17,13 +17,14 @@ import { note } from './journaling.js'
 import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
 import { markDex } from './saving.js'
 import { guestSlot, spearowRoll, spearowSnatches } from '../gardenguests.js'
+import { HERBARIUM_GOLD, herbariumNews, withPicks } from '../herbarium.js'
 import { dayKey } from '../dates.js'
 import { smallToast, toast } from './toasts.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
 import { nameOf, ownsKind } from '../records.js'
 import { oakExplains } from './lore.js'
-import { GARDEN_PANE_ID } from './paneids.js'
+import { GARDEN_PANE_ID, ROOM_PANE_ID } from './paneids.js'
 import { BAG_KEY, BERRY_JUICE_CLAIM_KEY, BERRY_JUICE_KEY, GARDEN_CLAIM_KEY, GARDEN_PLOTS_KEY } from '../storekeys.js'
 import { seasonOf } from '../weather.js'
 
@@ -53,17 +54,48 @@ export function tendGarden($, last = false) {
 }
 async function tendNow($, last) {
   if (!gardenOn()) return
-  const seen = S.garden
   // The waterings since the last tending, for the plots, and the helpers' share of them, due till
-  // they work them through; put back for the next tending if the plots couldn't take them, and
-  // taken from those due, so the helpers work them through once
+  // they work them through; put back for the next tending if the plots couldn't take them, a
+  // restore landing or a hitch along the way, and taken from those due, so the helpers work them
+  // through once
   const drops = S.gardenWater
   S.gardenWater = 0
   S.gardenWorkDue += drops
+  let spent = false
   const putBack = () => {
+    if (spent) return
+    spent = true
     S.gardenWater += drops
     S.gardenWorkDue -= drops
   }
+  try {
+    await tendWith($, last, drops, putBack)
+    spent = true
+  } catch (err) {
+    putBack()
+    throw err
+  }
+}
+// The plots as written, a restore landing first: none goes in over a save a restore writes back,
+// or one it brought back since. Answers whether they were.
+async function plotsSaved($, garden) {
+  if (!(await restoreSettled($))) return false
+  S.garden = garden
+  await $.store.set(GARDEN_PLOTS_KEY, garden)
+  return true
+}
+// A plot planted or picked draws every tab, the Today strip and the Bag among them; one grown a
+// stage the Garden tab, your room, and the Today strip; water alone the Garden tab
+const planted = (garden) => garden.plots.map((p) => p.berry).join()
+function gardenRedrawn(was, garden) {
+  if (planted(garden) !== planted(was)) panesChanged()
+  else if (looks(garden) !== looks(was)) tabsChanged([GARDEN_PANE_ID, ROOM_PANE_ID])
+  else tabsChanged([GARDEN_PANE_ID])
+}
+async function tendWith($, last, drops, putBack) {
+  const seen = S.garden
+  // Nothing tended while a restore lands, the water waiting for the save it brings back
+  if (!(await restoreSettled($))) return putBack()
   const helped = await helpersWorked($, last)
   if (!helped) return putBack()
   const { work: before, workers } = helped
@@ -76,40 +108,43 @@ async function tendNow($, last) {
   let watered = drops > 0 ? withWater(saved, drops, more) : saved
   // Ripe plots are picked by one of the open sessions: another picking them now, this one's
   // water waits for its next tending, the garden left as that session writes it; held, it's read
-  // again, so a plot another session picked meanwhile isn't picked twice
-  if (S.autoGarden && watered.plots.some(isRipe)) {
-    if (!(await claimed($, GARDEN_CLAIM_KEY))) return putBack()
-    saved = await read()
-    watered = drops > 0 ? withWater(saved, drops, more) : saved
+  // again, so a plot another session picked meanwhile isn't picked twice. At the session's last
+  // tending its water goes in still, nothing picked, as no later one comes to take it.
+  let picking = S.autoGarden
+  if (picking && watered.plots.some(isRipe)) {
+    if (await claimed($, GARDEN_CLAIM_KEY)) {
+      saved = await read()
+      watered = drops > 0 ? withWater(saved, drops, more) : saved
+    } else if (last) picking = false
+    else return putBack()
   }
   let garden = watered
   let picks = []
-  if (S.autoGarden) {
+  if (picking) {
     ;({ garden, picks } = picked(garden, before, workers, seasonOf(S.nowMs)))
     const seeds = workers.grass ? seedMore(before.roles.grass, workers.grass) : undefined
     garden = { ...garden, plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random(), seeds), water: 0 } : p)) }
   }
-  S.garden = garden
   if (JSON.stringify(garden) === JSON.stringify(saved)) {
+    S.garden = garden
     await grown($, [])
-    if (seen && looks(garden) !== looks(seen)) panesChanged()
+    if (seen && looks(garden) !== looks(seen)) gardenRedrawn(seen, garden)
     return
   }
   // Onto the garden as saved by now: the plots auto garden picked or planted where they're still as
   // it found them, the others taking only the water; one another session picked, planted, or grew
   // meanwhile stays as it wrote it, its berries not picked here too
   const now = withWater(await read(), drops, more)
-  const tended = (i) => S.autoGarden && i < watered.plots.length && (isRipe(watered.plots[i]) || watered.plots[i].berry === null) && asFound(now.plots[i], watered.plots[i])
+  const tended = (i) => picking && i < watered.plots.length && (isRipe(watered.plots[i]) || watered.plots[i].berry === null) && asFound(now.plots[i], watered.plots[i])
   garden = { ...now, plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
   picks = picks.filter((pick) => tended(pick.plot))
-  S.garden = garden
-  await $.store.set(GARDEN_PLOTS_KEY, garden)
+  if (!(await plotsSaved($, garden))) return putBack()
+  // A restore landing since the plots went in takes the bag back too, so the berries stay out of it
+  if (picks.length > 0 && !(await restoreSettled($))) return
   await bagPicks($, picks)
   await grown($, picks)
-  // A plot grown to look different draws every tab, the Today strip and the Bag among them;
-  // water alone draws the Garden tab, its drops counted as they come
-  if (looks(garden) !== looks(seen ?? saved)) panesChanged()
-  else tabsChanged([GARDEN_PANE_ID])
+  // The drops counted as they come show with the Garden tab's draw
+  gardenRedrawn(seen ?? saved, garden)
 }
 const asFound = (now, found) => Boolean(now) && now.berry === found.berry && isRipe(now) === isRipe(found)
 
@@ -122,7 +157,7 @@ async function sendScarecrow($, work) {
     return sent ? { ...latest, scarecrow: 'sent' } : null
   })
   if (!sent || S.gardenWork?.scarecrow !== 'sent') return
-  const words = t('Mom sent a scarecrow for your garden! It stands by the beds now.')
+  const words = t('Mom sent a scarecrow for your garden! It stands by the plots now.')
   toast($, '🧺 ' + words)
   note($, 'garden', words)
   panesChanged()
@@ -130,9 +165,10 @@ async function sendScarecrow($, work) {
 
 // The helpers' work and the one working in each role: the waterings due worked through and saved
 // once WORK_BATCH have come, or any have and WORK_WAIT_MS passed since they last were, so a busy
-// session doesn't write it at every tending; else the work as saved, read again, the helpers taking
-// turns as it stands, with those due still to come; at the session's last tending, every one due. A helper risen in rank is told in the
-// Journal. Null with neither to go by.
+// session doesn't write it at every tending; else the work as this session last read it, the
+// helpers taking turns as it stands, with those due still to come; at the session's last tending,
+// every one due. A helper risen in rank is told in the Journal. Null with neither to go by, or the
+// work's save refused.
 const WORK_BATCH = 10
 const WORK_WAIT_MS = 5 * 60 * 1000
 async function helpersWorked($, last) {
@@ -146,13 +182,15 @@ async function helpersWorked($, last) {
       rose = risen(latest, worked.work)
       return worked.work
     })
-    if (work) {
-      S.gardenWorkDue -= due
-      S.gardenWorkSavedAt = S.nowMs
-      for (const { name, rank } of rose) note($, 'garden', '🌱 ' + t('{name} rises to {rank} in the garden!', { name: nameOf(name), rank: t(rank) }))
-      return { work, workers }
-    }
-  } else await readGardenWork($)
+    // Refused, a restore landing or the claim lost, the tending waits for the next
+    if (!work) return null
+    S.gardenWorkDue -= due
+    S.gardenWorkSavedAt = S.nowMs
+    for (const { name, rank } of rose) note($, 'garden', '🌱 ' + t('{name} rises to {rank} in the garden!', { name: nameOf(name), rank: t(rank) }))
+    return { work, workers }
+  }
+  // As this session last read it, the sync reading it again every few seconds
+  if (!S.gardenWork) await readGardenWork($)
   return S.gardenWork ? { work: S.gardenWork, workers: workedThrough(S.gardenWork, 0, S.nowMs).workers } : null
 }
 // The helpers whose work raised them a rank, each with the rank it reached
@@ -175,36 +213,58 @@ function picked(garden, work, workers, season) {
     const count = least + Math.floor(Math.random() * (most - least + 1)) + harvestMore(season)
     const twice = Boolean(workers.bug) && Math.random() < twiceChance(work.roles.bug, workers.bug, p.berry)
     const snatched = spearowSnatches(spearowRoll(S.nowMs, plot), work.scarecrow !== null)
-    picks.push({ plot, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0), twice, snatched })
+    picks.push({ plot, at: S.nowMs, berry: p.berry, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0), twice, snatched })
     return { berry: null, water: 0 }
   })
   return { garden: { ...garden, plots }, picks }
 }
-// The berries picked counted toward the garden's next bed, with any whose count couldn't be saved
-// before, kept to count at the next; a bed it grew told by the session whose pick grew it, the
-// garden saved with the bed, empty, once it's there
+// The berries picked counted toward the garden's next bed and into the herbarium, with any that
+// couldn't be saved before, kept to count at the next; what they brought the herbarium told, and a
+// bed they grew, by the session whose pick grew it, the garden saved with the bed, empty, once
+// it's there
 async function grown($, picks) {
-  const count = picks.reduce((sum, pick) => sum + pick.count, 0) + S.gardenPickedHeld
+  const all = [...S.gardenPicksHeld, ...picks]
+  const count = all.reduce((sum, pick) => sum + pick.count, 0)
   if (count === 0) return
-  S.gardenPickedHeld = 0
+  S.gardenPicksHeld = []
   let before = null
   const work = await changeGardenWork($, (latest) => {
-    before = bedsOf(latest.picked)
-    return { ...latest, picked: latest.picked + count }
+    before = latest
+    return { ...latest, picked: latest.picked + count, herbarium: withPicks(latest.herbarium, all, S.nowMs) }
   })
   if (!work || before === null) {
-    S.gardenPickedHeld += count
+    S.gardenPicksHeld = all
     return
   }
-  if (bedsOf(work.picked) <= before) return
+  if (bedsOf(work.picked) > bedsOf(before.picked)) await grewBed($, work)
+  await herbariumTold($, herbariumNews(before.herbarium, work.herbarium))
+}
+async function grewBed($, work) {
   const beds = bedsOf(work.picked)
-  S.garden = gardenOf(await savedGarden($), work.picked)
-  await $.store.set(GARDEN_PLOTS_KEY, S.garden)
+  if (!(await plotsSaved($, gardenOf(await savedGarden($), work.picked)))) return
   const words = t('Your garden grew a new plot: {n} of {all} now!', { n: beds, all: BEDS_MOST })
   toast($, '🌱 ' + words)
   note($, 'garden', words)
   panesChanged()
 }
+// What a pick brought the herbarium: a berry's first card stamped in the Journal, one gone gold
+// with a small toast too, unless the herbarium is complete with it, told with a toast and
+// Professor Oak's word, there on your bookcase from then on
+async function herbariumTold($, { stamped, gold, complete }) {
+  for (const berry of stamped) note($, 'garden', t('Pressed the first {berry} in your herbarium', { berry: itemName(GARDEN_BERRIES[berry].item) }))
+  for (const berry of gold) {
+    const words = t('{berry} went gold in your herbarium: {n} picked!', { berry: itemName(GARDEN_BERRIES[berry].item), n: HERBARIUM_GOLD })
+    if (!complete) smallToast($, '🌿 ' + words)
+    note($, 'garden', words)
+  }
+  if (!complete) return
+  const words = t('Your herbarium is complete, every card gold! It stands on your bookcase now.')
+  toast($, '📗 ' + words)
+  note($, 'garden', words)
+  panesChanged()
+  await oakExplains($, 'herbarium')
+}
+
 // The berries picked into the bag, each told, and a Spearow that snatched one circling the garden
 // a while
 const SPEAROW_MS = 2 * 60 * 1000
@@ -242,12 +302,13 @@ export async function seeGuest($, guest) {
   await markDex($, guest.mon, { seen: S.nowMs, at: undefined })
 }
 // The day's visitor marked come to you in the wild, so no session brings it again today: whether
-// this session marked it, one another marked first, or a claim lost, coming here none
-export async function guestFollowed($, mon, day) {
+// this session marked it, one another marked first, or a claim lost, coming here none. With came
+// false, the mark undone, as one marked that couldn't show after all.
+export async function guestFollowed($, mon, day, came = true) {
   let marked = false
   const work = await changeGardenWork($, (saved) => {
-    marked = saved.guest?.mon === mon && saved.guest.day === day && !saved.guest.came
-    return marked ? { ...saved, guest: { ...saved.guest, came: true } } : null
+    marked = saved.guest?.mon === mon && saved.guest.day === day && saved.guest.came !== came
+    return marked ? { ...saved, guest: { ...saved.guest, came } } : null
   })
   return marked && work !== null
 }
@@ -286,8 +347,9 @@ const JUICE_RETRY_MS = 60 * 1000
 export async function stepShuckleJuice($) {
   const day = dayKey(S.nowMs)
   if (!gardenOn() || S.juiceDay === day || S.nowMs - S.juiceTriedAt < JUICE_RETRY_MS) return
-  if (!ownsKind('shuckle') || isGone('shuckle') || !((await bagNow($))['Oran Berry'] > 0)) return
+  // Looked at once a minute, an Oran Berry in the bag or not
   S.juiceTriedAt = S.nowMs
+  if (!ownsKind('shuckle') || isGone('shuckle') || !((await bagNow($))['Oran Berry'] > 0)) return
   let found = null
   const juice = await changeJuice($, (saved) => {
     found = saved
@@ -325,8 +387,7 @@ async function plantNow($, berry) {
   const garden = gardenOf(await savedGarden($), work.picked)
   const empty = garden.plots.findIndex((p) => p.berry === null)
   if (!GARDEN_BERRIES[berry] || empty === -1) return { text: t('Every plot is planted.') }
-  S.garden = { ...garden, plots: garden.plots.map((p, i) => (i === empty ? { berry, water: 0 } : p)) }
-  await $.store.set(GARDEN_PLOTS_KEY, S.garden)
+  if (!(await plotsSaved($, { ...garden, plots: garden.plots.map((p, i) => (i === empty ? { berry, water: 0 } : p)) }))) return { text: t('Another session is tending your garden now.') }
   panesChanged()
   return { text: t('You plant {berry} seeds. Each tool call that works waters them.', { berry: GARDEN_BERRIES[berry].item }) }
 }
@@ -347,8 +408,7 @@ async function pickRipe($) {
   const ripe = gardenOf(await savedGarden($), work.picked)
   if (!ripe.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   const { garden, picks } = picked(ripe, work, workedThrough(work, 0, S.nowMs).workers, seasonOf(S.nowMs))
-  S.garden = garden
-  await $.store.set(GARDEN_PLOTS_KEY, garden)
+  if (!(await plotsSaved($, garden)) || !(await restoreSettled($))) return { text: t('Another session is picking your berries now.') }
   await bagPicks($, picks)
   await grown($, picks)
   panesChanged()
@@ -359,7 +419,8 @@ async function pickRipe($) {
 // first, or null with none or in Cozy mode
 export async function takeGardenBerry($) {
   if (S.cozy) return null
-  if (await changeJuice($, (juice) => (juice.count > 0 ? { ...juice, count: juice.count - 1 } : null))) return GARDEN_JUICE
+  // The juice's save looked at only with some in the bag as last read
+  if ((await bagNow($))[JUICE_ITEM] > 0 && (await changeJuice($, (juice) => (juice.count > 0 ? { ...juice, count: juice.count - 1 } : null)))) return GARDEN_JUICE
   const berry = gardenBerryIn(bagOf(await $.store.get(BAG_KEY)))
   if (!berry || !(await takeItem($, berry.item))) return null
   return berry

@@ -746,7 +746,7 @@ export const S = {
   gardenWorkDue: 0,
   gardenWorkSavedAt: -Infinity,
   // Berries picked not yet counted toward the garden's next bed, as their count couldn't be saved
-  gardenPickedHeld: 0,
+  gardenPicksHeld: [],
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets
   stoneButton: true,
   // The map of Kanto under the Pokédex tab, as /pokemon map on and off set

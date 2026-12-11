@@ -191,7 +191,8 @@ test('before the first wild catch a new MCP tool brings no Porygon yet, the firs
     await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
     await clock.advance(MINUTE)
   }
-  expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A wild (Pidgey|Rattata) \(Lv\. \d+\) appeared!$/)])
+  // Shiny now and then, as any wild mon may be
+  expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A (shiny )?wild (Pidgey|Rattata) \(Lv\. \d+\) appeared!$/)])
 })
 
 test("a moment's mon held back before the first catch waits for the usual pace after it, none walking in over Lv. 2", { timeoutMs: 60000 }, async ($, hooks) => {

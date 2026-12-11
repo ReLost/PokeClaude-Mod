@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
-import { run, startedWith } from '../tests/helpers.ts'
+import { run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith as startedOnDesktop, textOf } from '../tests/desktop.ts'
-import { nightTurned, onDesk, sandwichNews, sandwichOf } from './sandwich.js'
+import { askedAbout, nightTurned, onDesk, sandwichNews, sandwichOf, withAsked } from './sandwich.js'
 import { DAWN_NEWS, dawnNewsOf, dawnNow, dawnOf } from './dawn.js'
 import { momCall } from './calls.js'
 import { roomPicture, roomSpots } from './room-art.js'
@@ -46,25 +46,39 @@ test("a night's third turn has Mom leave the sandwich, once; it waits uneaten th
   expect(sandwichNews(eaten)).toBe(true)
   // A new night counts afresh, the one eaten kept for her question
   const next = nightTurned(eaten, at(11, 1))!.record
-  expect(next).toEqual({ night: dayKey(at(11, 1)), turns: 1, left: at(10, 3), eaten: at(10, 8), told: false })
+  expect(next).toEqual({ night: dayKey(at(11, 1)), turns: 1, left: at(10, 3), eaten: at(10, 8), told: false, earlier: null })
   expect(sandwichNews(next)).toBe(true)
   // Asked of, a new night starts with an empty plate
-  expect(nightTurned({ ...eaten, told: true }, at(11, 1))?.record).toEqual({ night: dayKey(at(11, 1)), turns: 1, left: null, eaten: null, told: false })
-  // The new night's third turn leaves a new one, on the desk, her question waiting for it to be eaten
+  expect(nightTurned({ ...eaten, told: true }, at(11, 1))?.record).toEqual({ night: dayKey(at(11, 1)), turns: 1, left: null, eaten: null, told: false, earlier: null })
+  // The new night's third turn leaves a new one, on the desk, her question on the one before kept
   let night = next
   for (const hour of [2, 3]) night = nightTurned(night, at(11, hour))!.record
-  expect(night).toEqual({ night: dayKey(at(11, 1)), turns: 3, left: at(11, 3), eaten: null, told: false })
-  expect(sandwichOf({ night: 3, turns: -1, left: 'x', told: 'yes' })).toEqual({ night: null, turns: 0, left: null, eaten: null, told: false })
+  expect(night).toEqual({ night: dayKey(at(11, 1)), turns: 3, left: at(11, 3), eaten: null, told: false, earlier: at(10, 3) })
+  expect(askedAbout(night)).toBe(at(10, 3))
+  // Asked of, the earlier one goes, the one on the desk still to be asked of once eaten
+  const asked = withAsked(night, at(10, 3))!
+  expect(asked).toEqual({ ...night, earlier: null })
+  expect(askedAbout(asked)).toBe(null)
+  expect(askedAbout({ ...asked, eaten: at(11, 8) })).toBe(at(11, 3))
+  expect(withAsked(asked, at(9, 3))).toBe(null)
+  expect(sandwichOf({ night: 3, turns: -1, left: 'x', told: 'yes', earlier: 'y' })).toEqual({ night: null, turns: 0, left: null, eaten: null, told: false, earlier: null })
 })
 
-test('Oak asks at dawn only after a turn in the small hours, once a day', () => {
+test('Oak asks at dawn only after the night worked through, past midnight and in the small hours, once a day, by noon', () => {
   const dawn = dawnOf(undefined)
-  expect(dawnNow(dawn, at(10, 2))).toBe(null)
+  const day = dayKey(at(10, 4))
+  expect(dawnNow(dawn, at(10, 2))).toBe('late')
+  expect(dawnNow({ ...dawn, late: day }, at(10, 2))).toBe(null)
   expect(dawnNow(dawn, at(10, 4))).toBe('early')
-  expect(dawnNow({ ...dawn, early: dayKey(at(10, 4)) }, at(10, 5))).toBe(null)
-  expect(dawnNow({ ...dawn, early: dayKey(at(10, 4)) }, at(10, 7))).toBe('tell')
-  expect(dawnNow({ early: dayKey(at(10, 4)), told: dayKey(at(10, 7)) }, at(10, 9))).toBe(null)
-  expect(dawnNow({ ...dawn, early: dayKey(at(9, 4)) }, at(10, 7))).toBe(null)
+  expect(dawnNow({ ...dawn, early: day }, at(10, 5))).toBe(null)
+  const night = { ...dawn, late: day, early: day }
+  expect(dawnNow(night, at(10, 7))).toBe('tell')
+  expect(dawnNow({ ...night, told: day }, at(10, 9))).toBe(null)
+  // Up early, with no turn past midnight, or asleep till noon, he says nothing
+  expect(dawnNow({ ...dawn, early: day }, at(10, 7))).toBe(null)
+  expect(dawnNow(night, at(10, 12))).toBe(null)
+  expect(dawnNow({ ...night, late: dayKey(at(9, 2)), early: dayKey(at(9, 4)) }, at(10, 7))).toBe(null)
+  expect(dawnOf({ late: 3, early: day, told: null })).toEqual({ late: null, early: day, told: null })
   expect(dawnNewsOf(DAWN_NEWS + '2026-12-10')?.says).toContain('have you been here since yesterday?!')
   expect(dawnNewsOf('lorequiz:x:0,1,2')).toBe(null)
 })
@@ -95,6 +109,35 @@ test("the first look at your room from six finds it eaten, once, and Mom's call 
   expect(momCall(facts, always(0.9))).not.toContain('sandwich')
 })
 
+test('with the sign on your door, Mom leaves the sandwich by it', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = saveWith({ roomQuiet: true })
+  const { clock } = await startedWith($, on, saved, at(10, 1))
+  await turns($, clock, 3)
+  expect(Number.isFinite(saved.momSandwich.left)).toBe(true)
+  await clock.advance(60000)
+  expect(toasts.some((text) => text.includes('Mom saw the sign, and left a sandwich and a note by your door.'))).toBe(true)
+})
+
+test('the Room tab in a terminal by day finds the sandwich eaten too', { timeoutMs: 60000 }, async ($, on) => {
+  const night = dayKey(at(15, 1))
+  const saved: Record<string, any> = saveWith({ trainerLevel: 1, showAll: false, momSandwich: { night, turns: 3, left: at(15, 1) } })
+  const { clock } = await startedWith($, on, saved, at(15, 9))
+  await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'room', props: { title: 'Your room', isFocused: false, bodyColumns: 80, placement: 'tab', scroll: { offset: 0, bodyRows: 24 }, view: {} } })
+  await clock.advance(1000)
+  expect(saved.momSandwich.eaten).toBe(at(15, 9))
+})
+
+test("Mom's call asks of an earlier sandwich still unasked, the one on the desk left for later", { timeoutMs: 60000 }, async ($, on) => {
+  const night = dayKey(at(16, 1))
+  const { saved } = await startedOnDesktop($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', momSandwich: { night, turns: 3, left: at(16, 1), earlier: at(15, 1) } }, {}, { now: at(16, 4) })
+  expect(await run($, 'call mom')).toContain('Did you find the sandwich I left on your desk?')
+  expect(saved.momSandwich.earlier).toBeNull()
+  expect(saved.momSandwich.told).toBe(false)
+  expect(saved.momSandwich.left).toBe(at(16, 1))
+})
+
 test('in Cozy mode no sandwich comes', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const saved: Record<string, any> = saveWith({ mode: 'cozy' })
@@ -108,16 +151,35 @@ test('a turn in the small hours is marked for his word at dawn', { timeoutMs: 60
   const early: Record<string, any> = saveWith({})
   const night = await startedWith($, on, early, at(12, 4))
   await turns($, night.clock, 1)
-  expect(early.oakDawn).toEqual({ early: dayKey(at(12, 4)), told: null })
+  expect(early.oakDawn).toEqual({ late: null, early: dayKey(at(12, 4)), told: null })
 })
 
-test('after six with a turn in the small hours marked, his word and a Journal line come once', { timeoutMs: 60000 }, async ($, on) => {
+test('a turn past midnight is marked too, for the night worked through', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = saveWith({})
+  const { clock } = await startedWith($, on, saved, at(12, 1))
+  await turns($, clock, 1)
+  expect(saved.oakDawn).toEqual({ late: dayKey(at(12, 1)), early: null, told: null })
+})
+
+test('up early, with no turn past midnight, Oak says nothing at dawn', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const day = dayKey(at(13, 4))
   const saved: Record<string, any> = saveWith({ oakDawn: { early: day } })
   const { clock } = await startedWith($, on, saved, at(13, 7))
   await turns($, clock, 1)
-  expect(saved.oakNews).toContain(DAWN_NEWS + day)
+  expect(JSON.stringify(saved.oakNews ?? [])).not.toContain(DAWN_NEWS)
+  expect(saved.oakDawn.told ?? null).toBeNull()
+})
+
+test('after six with a turn in the small hours marked, his word and a Journal line come once', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const day = dayKey(at(13, 4))
+  // Yesterday's word still unread gives way to today's
+  const saved: Record<string, any> = saveWith({ oakDawn: { late: day, early: day }, oakNews: [DAWN_NEWS + dayKey(at(12, 4))] })
+  const { clock } = await startedWith($, on, saved, at(13, 7))
+  await turns($, clock, 1)
+  expect(saved.oakNews).toEqual([DAWN_NEWS + day])
   expect(saved.oakDawn.told).toBe(day)
   expect(saved.journal.map((e) => e.text)).toContain('Worked through the night, and Professor Oak noticed at dawn')
   saved.oakNews = []
@@ -192,7 +254,7 @@ test('while the sandwich is still on the desk, her call says nothing of it yet',
 test('in Cozy mode Oak says nothing at dawn', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const day = dayKey(at(17, 4))
-  const saved: Record<string, any> = saveWith({ mode: 'cozy', oakDawn: { early: day } })
+  const saved: Record<string, any> = saveWith({ mode: 'cozy', oakDawn: { late: day, early: day } })
   const { clock } = await startedWith($, on, saved, at(17, 7))
   await turns($, clock, 1)
   expect(JSON.stringify(saved.oakNews ?? [])).not.toContain(DAWN_NEWS)

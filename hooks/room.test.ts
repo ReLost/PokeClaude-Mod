@@ -1076,16 +1076,17 @@ test("what a press here saved isn't drawn again as the refresh finds it; another
   })
 })
 
-test('a bush grown by another session draws the tabs, the room among them, though this one has no water to save', async () => {
+test('a bush grown by another session draws the Garden tab and the room, though this one has no water to save, not every tab', async () => {
   const { $, store } = fakeSession()
   const plots = (water: number) => ({ plots: [0, 1, 2].map(() => ({ berry: 'oran', water })), units: WATER_UNITS })
   await withS({ ...ROOM_S, trainerLevel: 99, garden: plots(0), gardenWater: 0, autoGarden: false, paneVersion: 1 }, async () => {
     store.set('gardenPlots', plots(0))
     await tendGarden($)
-    expect(S.paneVersion).toBe(1)
+    const room = S.tabDraws.get('room') ?? 0
     store.set('gardenPlots', plots(1000))
     await tendGarden($)
-    expect(S.paneVersion).toBe(2)
+    expect(S.tabDraws.get('room')).toBe(room + 1)
+    expect(S.paneVersion).toBe(1)
   })
 })
 

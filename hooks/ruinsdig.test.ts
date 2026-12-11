@@ -8,6 +8,8 @@ import { MOSAIC_PIECE, MOSAIC_SIZE, ruinsRoom } from './ruins-art.js'
 import { diggers, digLines, digView, pickHelper, readDig, registerLines, setMode, settleDigHelper } from './play/ruinsdig.js'
 import { ELM_PANE_ID } from './play/paneids.js'
 import { ruinsPicture } from './play/ruinspane.js'
+import { gardenWorkOf } from './gardenwork.js'
+import { settleGardenHelpers } from './play/gardenwork.js'
 import { canDig, DIG_FIND_MS, digOf, digOn, findAt, isMosaicWhole, isRareFind, isResting, KNACKS, LAYERS, layerOf, MOSAIC_LAYER, MOSAIC_PIECES, nextHelper, ORNAMENTS, ornamentsOf, paceOf, pickFind, rankOf, restOf, staminaOf, strengthOf, withPiece } from './ruinsdig.js'
 
 // The dig at the Ruins of Alph: dug by your work, a find about every three days of it, half again
@@ -753,4 +755,24 @@ test('the whole mosaic gets its ✓ and a gold frame, and the scene shows the pi
   expect(JSON.stringify(frame)).toContain('🧩 Ancient mosaic 12/12 ✓')
   const room = (pieces: number[]) => ruinsRoom({ sky: 'day', rain: false, frame: 0, chambers: {}, letters: [], layer: 3, mosaic: pieces }).back
   expect(new Set([room([]), room([0]), room([1]), room([0, 1])]).size).toBe(4)
+})
+
+test('of two jobs wanting one mon, the one that picked it by hand keeps it over one it took turns at, whichever settles first', () => {
+  const keys = ['jobWorkers', 'stats', 'mon', 'buddies', 'partyPicks', 'ruinsDig', 'gardenWork', 'nowMs', 'cozy', 'trainerLevel', 'gardenWorking'] as const
+  const before = Object.fromEntries(keys.map((key) => [key, S[key]]))
+  try {
+    const fed = { food: { value: 100, at: 3000 }, happiness: { value: 100, at: 3000 } }
+    Object.assign(S, { stats: { haunter: STATS.haunter, wooper: { xp: 1000, caught: true, ...fed } }, mon: 'haunter', buddies: [], partyPicks: [], nowMs: 3000, cozy: false, trainerLevel: null, gardenWorking: {} })
+    // Picked by hand at the dig, never worked there yet; the garden's waterer by turns, worked there last
+    S.ruinsDig = digOf({ worked: 0, finds: [], helper: 'wooper', auto: false, helpers: {} })
+    S.gardenWork = gardenWorkOf({ picked: 0, roles: { water: { helper: 'wooper', auto: true, helpers: { wooper: { at: 2000, total: 5 } } } } }, null)
+    for (const order of [[settleDigHelper, settleGardenHelpers], [settleGardenHelpers, settleDigHelper]]) {
+      S.jobWorkers = {}
+      for (const settle of [...order, ...order]) settle()
+      expect(S.jobWorkers).toMatchObject({ dig: 'wooper' })
+      expect(S.jobWorkers['garden-water']).not.toBe('wooper')
+    }
+  } finally {
+    Object.assign(S, before)
+  }
 })

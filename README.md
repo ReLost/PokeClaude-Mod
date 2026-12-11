@@ -216,7 +216,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎁 They thank you with a fossil to revive or a mon of their own.
 - 🔄 Traders swap a mon of theirs for one of yours, as in Red and Blue.
 - 📬 Some come to you: Lenny writing his book on legends, a postman who loses letters, and an elderly couple on Grandparents' Day.
-- 📓 Lenny brings rumours about the Pokémon world too. Look into them, and his notebook in the Journal stamps each TRUE or MYTH, with Professor Oak's note on what really happened.
+- 📓 Lenny brings rumours about the Pokémon world too. Look into them, and Lenny stamps each in his notebook in the Journal, TRUE, MYTH, or UNSETTLED, with Professor Oak's note on what really happened.
 - 🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.
 - 📒 Get a Kadabra, and Mom sends a card binder for your bookcase, with a story behind its empty pocket.
 - 📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows, with nothing on screen ever flashing.
@@ -289,7 +289,8 @@ nothing: what one mode sets aside waits for you in the others.
 - 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
 - 🌦️ It lives with the year: blossom in spring, more berries in autumn, a slower winter till its greenhouse works, rain that waters it, Mom's scarecrow, and a bench where your mon sits.
 - 🌼 Wild mons visit its plots in flower, one a day following you out into the wild, and a Spearow eyes your berries.
-- 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling three times as much and healing 20 HP.
+- 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling more than a garden berry and healing 20 HP.
+- 🌿 A herbarium keeps a card for each kind of berry you pick, gold at 100 picked; fill it, and it stands on your bookcase.
 
 ### Events and presents
 

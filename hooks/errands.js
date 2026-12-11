@@ -189,17 +189,17 @@ export const errandWantsCatch = (errands, mon) =>
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
 
 // Whether you have a mon of the kind a trade gives, one that ran away included, as it would
-// only come back, so the trade waits. Read off the records as status.js reads them, which
-// errands.js can't import without a cycle back to it.
+// only come back, so the trade waits; a guest shown in Free or Cozy mode isn't yours. Read off
+// the records as status.js reads them, which errands.js can't import without a cycle back to it.
 export function tradeHas(key) {
   const held = S.stats[ERRANDS[key].trade.gives]
-  return Boolean(held) && !held.dead
+  return Boolean(held) && !held.dead && !held.guest
 }
 
 // A trade you can make now: the mon it wants in your box, and none of the kind it gives
 export function tradeReady(key) {
   const sent = S.stats[ERRANDS[key].trade.wants]
-  return Boolean(sent) && !sent.dead && !sent.ranAway && !tradeHas(key)
+  return Boolean(sent) && !sent.dead && !sent.ranAway && !sent.guest && !tradeHas(key)
 }
 
 // The running errands to tell of, a trade only once you can make it, so the ones waiting on a

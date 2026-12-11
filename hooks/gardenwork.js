@@ -4,12 +4,14 @@
 // seeds auto garden plants, its knack's berry twice as often and the rarer ones more often by its
 // power; and a Bug mon pollinating, a ripe plot giving twice its berries now and then, its knack's
 // berry more often. Kept in the store apart from the plots, under gardenWork, as { picked, roles,
-// scarecrow, guest }, picked the berries ever picked, which grow the garden its beds, roles each
-// role's { helper, auto, helpers }, scarecrow how far Mom's scarecrow has come, and guest the
-// day's visitor to follow you, as gardenguests.js has it.
+// scarecrow, guest, herbarium }, picked the berries ever picked, which grow the garden its beds,
+// roles each role's { helper, auto, helpers }, scarecrow how far Mom's scarecrow has come, guest
+// the day's visitor to follow you, as gardenguests.js has it, and herbarium the gardener's cards
+// of the berries picked, as herbarium.js has it.
 import { bedsSaved, GARDEN_BERRIES, pickedFor } from './garden.js'
 import { jobOf } from './jobs.js'
 import { guestOf } from './gardenguests.js'
+import { herbariumOf } from './herbarium.js'
 
 const HOUR_MS = 60 * 60 * 1000
 export const ROLES = ['water', 'grass', 'bug']
@@ -146,7 +148,7 @@ export const KNACK_NAMES = Object.fromEntries(Object.entries(GARDEN_BERRIES).map
 // The helpers' work as saved, each role sound, taking turns unless saved otherwise; the berries
 // picked, with none counted, as many as the garden as saved had to have its beds; Mom's
 // scarecrow, null till she sends it, 'sent', and 'told' once she asked of it on a call; and the
-// day's visitor to follow you, or null. Fields it doesn't know, as a later version's, are kept as
+// day's visitor to follow you, or null; and the herbarium. Fields it doesn't know, as a later version's, are kept as
 // saved, so this version writing the work back never drops them.
 const SCARECROW_STATES = ['sent', 'told']
 const roleOf = (job, saved) => ({ helper: typeof saved?.helper === 'string' ? saved.helper : null, auto: saved?.auto !== false, helpers: job.helpersOf(saved?.helpers) })
@@ -154,5 +156,5 @@ export function gardenWorkOf(saved, garden) {
   const picked = Number.isFinite(saved?.picked) ? Math.max(0, Math.floor(saved.picked)) : pickedFor(bedsSaved(garden))
   const scarecrow = SCARECROW_STATES.includes(saved?.scarecrow) ? saved.scarecrow : null
   const later = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
-  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest) }
+  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest), herbarium: herbariumOf(saved?.herbarium) }
 }

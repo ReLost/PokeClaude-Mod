@@ -2,15 +2,18 @@
 // it has grown and each plant as far as it has, dressed for the season and the weather, your mon on
 // its bench, a wild visitor at a plot in flower, the Spearow that snatched a berry; under it how
 // many plots it has and the berries to its next, what the season and the weather do, the visitor,
-// each plot in words, planting and picking by hand with auto garden off, and the helpers
-// in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
+// each plot in words, planting and picking by hand with auto garden off, the herbarium's cards
+// folded under its head, and the helpers in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
 import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
 import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
-import { t } from '../i18n.js'
+import { cardLines, herbariumHead, herbariumLines, isComplete, isGold } from '../herbarium.js'
+import { itemSize, itemSvg } from '../item-icons.js'
+import { dexGrid } from '../pokedex.js'
+import { itemName, t } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { displayName } from '../names.js'
 import { seeGuest } from './garden.js'
@@ -18,16 +21,16 @@ import { S } from '../state.js'
 import { skyOf } from '../weather.js'
 import { benchNow, guestNow, spearowNow, couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode, weatherNow } from './gardenwork.js'
 import { helperLabel, REGISTER_SORTS } from './jobs.js'
-import { roomLayers, tabChangedAlone } from './panes.js'
+import { pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 
 // The garden and its helpers as the tab and the command show them, read from the save, with the
 // season and the weather over it, and whether Mom's scarecrow came
 export async function gardenData($) {
   const roles = await gardenRoles($)
-  const { picked, scarecrow } = S.gardenWork
+  const { picked, scarecrow, herbarium } = S.gardenWork
   const garden = gardenOf(await savedGarden($), picked)
-  return { garden, picked, roles, weather: weatherNow(garden), scarecrow: scarecrow !== null, guest: guestNow(garden) }
+  return { garden, picked, roles, weather: weatherNow(garden), scarecrow: scarecrow !== null, guest: guestNow(garden), herbarium }
 }
 
 // How many plots the garden has, and the berries to the next
@@ -56,6 +59,31 @@ export function weatherLines({ weather, roles }) {
   ].filter(Boolean)
 }
 
+// The herbarium in a frame of its own, folded under its head, gold once complete: a card for each
+// berry, its picture over its words, framed grey till picked, green once stamped, gold once
+// HERBARIUM_GOLD are picked
+export const HERBARIUM_FOLD = 'herbarium'
+const CARD_PX = 2
+// A card pressed, not gold yet; the section's frame and padding, its cards' room the less by them
+const FRAME_PRESSED = 'success'
+const SECTION_EDGES = 4
+function herbariumSection(elements, herbarium, columns) {
+  const open = Boolean(S.gardenRegisterOpen[HERBARIUM_FOLD])
+  const fold = buttonsClient(elements, 'garden-herbarium-fold', [{ key: FOLD_PRESS + HERBARIUM_FOLD, label: (open ? '▾ ' : '▸ ') + herbariumHead(herbarium), plain: true, bold: true }])
+  const berries = Object.entries(GARDEN_BERRIES)
+  const card = ([key, berry]) => ({
+    key,
+    alt: itemName(berry.item),
+    svg: itemSvg(berry.item),
+    size: itemSize(berry.item).map((n) => n * CARD_PX),
+    off: true,
+    frame: herbarium[key] ? (isGold(herbarium[key]) ? FRAME_GOLD : FRAME_PRESSED) : FRAME_GREY,
+    lines: [itemName(berry.item), ...cardLines(herbarium[key])],
+  })
+  const cards = open ? [pictureGrid(elements, berries.map(card), Math.min(berries.length, dexGrid(columns - SECTION_EDGES, 0).across), 'garden-herbarium')] : []
+  return elements.Box({ flexDirection: 'column', borderStyle: 'round', borderColor: isComplete(herbarium) ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...cards] })
+}
+
 // The scene, its helpers' moving picture begun where the clock has it as the tab's data is read, and
 // kept so while the same helpers work, so a redraw never starts its loop over
 function movingOf(data) {
@@ -75,7 +103,7 @@ function gardenPicture(elements, data, columns) {
 // one that may help, the one working now, or what could help; and its register in a frame of its own
 // within, folded under its head, sorted as picked, that frame gold once every kind is in it
 const MODE_LABELS = { auto: '🔄 Take turns by themselves', manual: '✋ Picked by hand', none: '🚫 No helper' }
-const SORT_LABELS = { dex: '📖 Pokédex', rest: '😴 Rest', knack: '🎯 Favourite', rank: '🏅 Rank' }
+const SORT_LABELS = { dex: '📖 Pokédex', rest: '😴 Rest', knack: '🎯 Favorite', rank: '🏅 Rank' }
 export const MODE_PRESS = 'garden-mode:'
 export const HELP_PRESS = 'garden-help:'
 export const FOLD_PRESS = 'garden-register-fold:'
@@ -128,6 +156,7 @@ export function gardenPane(elements, data, columns) {
       gardenPicture(elements, data, columns),
       Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...[...weatherLines(data), ...guestLines(data)].map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
       ...tending,
+      herbariumSection(elements, data.herbarium, columns),
       Text({ bold: true, children: [t('🧑‍🌾 Helpers from your Box')] }),
       ...data.roles.map((view) => roleSection(elements, view)),
     ],
@@ -151,6 +180,7 @@ export const gardenText = (data, auto) =>
     ...weatherLines(data),
     ...guestLines(data),
     ...data.garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })),
+    ...herbariumLines(data.herbarium),
     t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')),
     ...data.roles.flatMap(roleWords),
   ].join('\n')
@@ -186,7 +216,8 @@ export async function gardenCommand($, typed) {
   return { text: roleWords((await gardenData($)).roles.find((v) => v.role === role)).join('\n') }
 }
 
-// The tab's own presses: a role's helpers picked so, one picked, its register folded or sorted
+// The tab's own presses: a role's helpers picked so, one picked, its register or the herbarium
+// folded, or a register sorted
 export async function pressGardenTab($, key) {
   if (key.startsWith(MODE_PRESS)) {
     const [role, mode] = key.slice(MODE_PRESS.length).split(':')

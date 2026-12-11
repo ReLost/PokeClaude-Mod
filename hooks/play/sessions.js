@@ -452,7 +452,9 @@ async function syncBonuses($, settingsDue) {
   }
   // Someone sent off till tomorrow in another session, gone here too
   await loadHidden($)
-  await readTruck($)
+  // The truck only while it may stand, in another session too: not in Cozy, nor before Lt.
+  // Surge's badge, nor once Mew is found
+  if (!S.cozy && S.gyms.surge && S.truck.found === null) await readTruck($)
   // A Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallsUsed + ' ' + S.streakBest
   // One thrown here and still shaking is spent, though the store hears of it only once it holds

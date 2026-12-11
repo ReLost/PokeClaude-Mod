@@ -21,10 +21,12 @@ export const OPEN_AT_MOST = 2
 export const STAMPS = { open: '❓ To check', true: '🟢 TRUE', myth: '🔴 MYTH', unsettled: '🟡 UNSETTLED' }
 
 // Each in the order he brings them, its picture a mon's, in shade while it waits; checks says,
-// from what you have done, whether it's been looked into
+// from what you have done, whether it's been looked into. One Professor Oak slips over, as
+// play/mixups.js has him, waits for his apology, so Lenny's stamp doesn't give the slip away.
+const ownedUp = (slips, key) => slips?.[key] === 'sorry'
 export const RUMOURS = [
   {
-    key: 'gorochu', mon: 'raichu', verdict: 'myth', checks: ({ dex }) => isCaught(dex?.raichu),
+    key: 'gorochu', mon: 'raichu', verdict: 'myth', oakSlips: true, checks: ({ dex, slips }) => isCaught(dex?.raichu) && ownedUp(slips, 'gorochu'),
     title: "Raichu's third stage",
     tells: 'They say Raichu evolves once more, into a huge Pokémon called Gorochu! Will you catch a Raichu and see?',
     hint: 'Catch a Raichu, or evolve a Pikachu.',
@@ -50,6 +52,8 @@ export const RUMOURS = [
     then: {
       verdict: 'true', checks: ({ truck }) => Number.isFinite(truck?.found),
       stamped: "Mew, under the truck, really?! I'm crossing out MYTH: it's TRUE!",
+      // Stamped at once, with no MYTH to cross out
+      direct: "Mew, under the truck, really?! Then it's TRUE, stamped!",
       oak: "Not in Red and Blue: there Mew came only from official events. Here the old rumour came true. Let's keep it between us.",
     },
   },
@@ -58,7 +62,7 @@ export const RUMOURS = [
     title: 'The Clefairy dance',
     tells: 'They say Clefairy come out to dance under a full moon! Will you keep an eye out?',
     hint: 'Be here around a full moon.',
-    stamped: 'Full moon tonight, and look: Clefairy, dancing! TRUE, stamped twice!',
+    stamped: "The full moon's here, and look: Clefairy, dancing! TRUE, stamped twice!",
     oak: 'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.',
   },
   {
@@ -97,7 +101,7 @@ export const RUMOURS = [
     oak: 'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2003 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.',
   },
   {
-    key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, checks: ({ dex }) => isCaught(dex?.marill),
+    key: 'pikablu', mon: 'marill', verdict: 'myth', johto: true, oakSlips: true, checks: ({ dex, slips }) => isCaught(dex?.marill) && ownedUp(slips, 'pikablu'),
     title: "Pikachu's blue cousin",
     tells: 'A blue Pikachu, called Pikablu! I\'ve seen a blurry photo. Will you find it for me?',
     hint: 'It\'s said to live by the water in Johto. Catch one and look closely.',
@@ -167,7 +171,8 @@ export function rumoursText(rumours) {
 
 // What Lenny comes about now, or null: a rumour you have looked into, stamped, or stamped again
 // as it turned out otherwise; his first two; or, a week on, one more while fewer than two wait.
-// One that has turned out otherwise already by its look he stamps at once as it stands. facts
+// One that has turned out otherwise already by its look he stamps at once as it stands, in its
+// then's direct words, as no stamp of the first verdict stood to cross out. facts
 // carries the Pokédex and the errands only while one waits, and the truck while he watches one,
 // as nothing else needs them. settled has the stamp: the rumour's own, or its then's; again, a
 // stamp crossed out for it.
@@ -175,7 +180,7 @@ export function rumourNow(rumours, facts) {
   const checked = openRumours(rumours).find((r) => r.checks(facts))
   if (checked?.then?.checks(facts)) {
     const stamps = { checked: { ...rumours.checked, [checked.key]: facts.now }, restamped: { ...rumours.restamped, [checked.key]: facts.now } }
-    return { rumours: { ...rumours, ...stamps }, settled: checked.then, rumour: checked }
+    return { rumours: { ...rumours, ...stamps }, settled: { ...checked.then, stamped: checked.then.direct ?? checked.then.stamped }, rumour: checked }
   }
   if (checked) return { rumours: { ...rumours, checked: { ...rumours.checked, [checked.key]: facts.now } }, settled: checked, rumour: checked }
   const turned = RUMOURS.find((r) => turnsLater(rumours, r) && r.then.checks(facts))

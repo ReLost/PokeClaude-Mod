@@ -46,11 +46,14 @@ export function registerRumours(on) {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside("Lenny's rumours").text] })
+    // A desktop tab drawn already is drawn again as it was, the notebook not read for it
+    const desktop = e.surface === 'desktop'
+    const held = desktop ? heldPane(e) : null
+    if (held) return held
     const rumours = rumoursOf(await $.store.get(RUMOURS_KEY))
     const given = givenRumours(rumours)
-    if (e.surface !== 'desktop' || given.length === 0) return Text({ children: [rumoursText(rumours)] })
-    const held = heldPane(e)
-    if (held) return held
+    if (!desktop) return Text({ children: [rumoursText(rumours)] })
+    if (given.length === 0) return holdTab(elements, e, Text({ children: [rumoursText(rumours)] }))
     const [width, height] = NPC_SIZE
     const head = Box({
       flexDirection: 'row',

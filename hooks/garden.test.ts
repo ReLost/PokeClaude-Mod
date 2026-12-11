@@ -8,12 +8,15 @@ import { ranchCandidates } from './ranch.js'
 import { digOf } from './ruinsdig.js'
 import { settleDigHelper } from './play/ruinsdig.js'
 import { settleGardenHelpers } from './play/gardenwork.js'
-import { HOUR, MINUTE, nodesOf, propsOf, working } from '../tests/helpers.ts'
+import { ANSWERED, HOUR, MINUTE, nodesOf, propsOf, working } from '../tests/helpers.ts'
 import { followerOf, GARDEN_GUESTS, GUEST_SLOT_MS, GUEST_STAY_MS, guestAt, guestOf, spearowRoll, spearowSnatches } from './gardenguests.js'
 import { dayKey } from './dates.js'
 import { textOf } from '../tests/desktop.ts'
 import { momCall } from './calls.js'
 import { seasonOf } from './weather.js'
+import { furtherHerbarium, herbariumNews, herbariumOf, withPicks } from './herbarium.js'
+import { cardHtml } from './card.js'
+import { detailLines } from './play/roompane.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 50, at: 0 }, happiness: { value: 90, at: 0 } } }
 const TAB = { title: 'Garden', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} }
@@ -104,6 +107,8 @@ test('with auto garden off, the Garden tab plants a berry and picks the ripe one
   expect(saved.gardenPlots.plots[0]).toEqual({ berry: 'razz', water: 0 })
   await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
   expect(saved.bag['Pecha Berry']).toBeGreaterThanOrEqual(2)
+  // Pressed in the herbarium as auto garden's picks are
+  expect(saved.gardenWork.herbarium.pecha.total).toBe(saved.bag['Pecha Berry'])
   expect(saved.gardenPlots.plots[1]).toEqual({ berry: null, water: 0 })
   expect(await run($, 'garden')).toContain(`Plot 1: Razz Berry, 0/${GARDEN_BERRIES.razz.water} 💧`)
   expect(await run($, 'autogarden')).toMatch(/^Auto garden is on/)
@@ -151,7 +156,7 @@ test('the berries picked grow the garden a plot at a time, from two to six', () 
   expect([0, 25, 199, 200].map(toNextBed)).toEqual([20, 35, 1, null])
   // The helpers' work as saved: every role taking turns with none picked yet, nothing picked, and with
   // none saved, counted as the berries the garden's plots take
-  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])), scarecrow: null, guest: null })
+  expect(NEW_WORK).toEqual({ picked: 0, roles: Object.fromEntries(ROLES.map((role) => [role, { helper: null, auto: true, helpers: {} }])), scarecrow: null, guest: null, herbarium: {} })
   const empty = { berry: null, water: 0 }
   // A version before's three plots count as four's berries, so its garden gives about what it gave
   expect(gardenWorkOf('garbage', { plots: [empty, empty, empty] }).picked).toBe(60)
@@ -164,7 +169,7 @@ test('the berries picked grow the garden a plot at a time, from two to six', () 
 
 test('each role does its part by its helper: water a plot takes faster, rarer seeds, ripe plots giving twice', () => {
   const { water, grass, bug } = NEW_WORK.roles
-  // Squirtle waters faster, Oran Berries, its favourite, a quarter faster still
+  // Squirtle waters faster, Oran Berries, its favorite, a quarter faster still
   expect(near(waterMore(water, 'squirtle')('pecha'))).toBe(1.14)
   expect(near(waterMore(water, 'squirtle')('oran'))).toBe(1.39)
   // Bulbasaur picks Oran Berries twice as often, the rarer ones by its power
@@ -172,7 +177,7 @@ test('each role does its part by its helper: water a plot takes faster, rarer se
   expect(seedMore(grass, 'bulbasaur')('pecha')).toBe(1)
   expect(near(seedMore(grass, 'bulbasaur')('razz'))).toBe(1.3)
   expect(pickSeed(0.999, seedMore(grass, 'venusaur'))).toBe('sitrus')
-  // Butterfree has a ripe plot give twice now and then, Pecha Berries, its favourite, more often
+  // Butterfree has a ripe plot give twice now and then, Pecha Berries, its favorite, more often
   expect(near(twiceChance(bug, 'butterfree', 'oran'))).toBe(0.18)
   expect(near(twiceChance(bug, 'butterfree', 'pecha'))).toBe(0.27)
 })
@@ -206,7 +211,7 @@ test('the berries picked grow a new plot, told, and the garden saved with it emp
   expect(saved.journal.some((entry) => JSON.stringify(entry).includes('Your garden grew a new plot: 3 of 6 now!'))).toBe(true)
 })
 
-test('a Water mon from the Box steps in by itself and waters faster, its favourite berry faster still', async ($, on) => {
+test('a Water mon from the Box steps in by itself and waters faster, its favorite berry faster still', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { ...withMons('squirtle'), autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: { plots: [{ berry: 'oran', water: 0 }, { berry: 'pecha', water: 0 }], units: WATER_UNITS } }, SUMMER)
   await bash($, 'ok')
   await bash($, 'ok')
@@ -224,7 +229,7 @@ test('a Bug mon pollinating has a ripe plot give twice its berries now and then'
   const { saved, toasts, clock } = await startedWith($, on, { ...withMons('butterfree'), autoGarden: false, gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } })
   await clock.advance(30000)
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
-  // Its favourite's two ripe plots picked over and over, more than a chance in three each of giving twice
+  // Its favorite's two ripe plots picked over and over, more than a chance in three each of giving twice
   const twice = () => toasts.find((line) => line.includes('Pollinated'))
   for (let i = 0; i < 30 && !twice(); i++) {
     await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
@@ -238,7 +243,7 @@ test("the Garden tab picks each role's helpers with radio buttons, draws them at
   await clock.advance(30000)
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
   const drawn = await tab.drawn()
-  expect(textOf(drawn)).toContain("💧 Watering · The plots grow faster, the helper's favourite berry faster still.")
+  expect(textOf(drawn)).toContain("💧 Watering · The plots grow faster, the helper's favorite berry faster still.")
   expect(textOf(drawn)).toContain('A Bug mon in your Box, out of your party, could pollinate the garden.')
   expect(buttonsOf(drawn, 'garden-mode:water:').map((b) => b.label)).toEqual(['● 🔄 Take turns by themselves', '○ ✋ Picked by hand', '○ 🚫 No helper'])
   expect(buttonsOf(drawn, 'garden-mode:bug:')).toEqual([])
@@ -258,10 +263,10 @@ test("the Garden tab picks each role's helpers with radio buttons, draws them at
   await tab.press({ key: 'garden-register-fold:water', in: 'garden-register-fold-water' })
   await clock.advance(100)
   const open = textOf(await tab.drawn())
-  expect(open).toContain('💧 watering power · 🪣 water supply · 😴 rest · 🎯 favourite')
+  expect(open).toContain('💧 watering power · 🪣 water supply · 😴 rest · 🎯 favorite')
   expect(open).toMatch(/Squirtle · Novice 💧\n {3}💧 [▰▱]{5} {2}🪣 [▰▱]{5} {2}😴 [▰▱]{5} {2}🎯 Oran Berry/)
-  expect(buttonsOf(await tab.drawn(), 'garden-register-sort:water:').map((b) => b.label)).toEqual(['● 📖 Pokédex', '○ 💧 Watering power', '○ 🪣 Water supply', '○ 😴 Rest', '○ 🎯 Favourite', '○ 🏅 Rank'])
-  expect(await run($, 'garden bug list')).toContain('🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favourite')
+  expect(buttonsOf(await tab.drawn(), 'garden-register-sort:water:').map((b) => b.label)).toEqual(['● 📖 Pokédex', '○ 💧 Watering power', '○ 🪣 Water supply', '○ 😴 Rest', '○ 🎯 Favorite', '○ 🏅 Rank'])
+  expect(await run($, 'garden bug list')).toContain('🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favorite')
   expect(open).toContain('48 more Water kinds still to find for the register.')
   await tab.press({ key: 'garden-mode:water:none', in: 'garden-mode-water' })
   await clock.advance(100)
@@ -538,7 +543,7 @@ test('a garden of four plots gets the scarecrow Mom sends, told once, and she as
   await bash($, 'ok')
   await clock.advance(30000)
   expect(saved.gardenWork.scarecrow).toBe('sent')
-  expect(toasts.filter((t) => t.includes('Mom sent a scarecrow'))).toEqual(['🧺 Mom sent a scarecrow for your garden! It stands by the beds now.'])
+  expect(toasts.filter((t) => t.includes('Mom sent a scarecrow'))).toEqual(['🧺 Mom sent a scarecrow for your garden! It stands by the plots now.'])
   expect(saved.journal.some((entry) => JSON.stringify(entry).includes('Mom sent a scarecrow'))).toBe(true)
   const facts = { wins: {}, hour: 12, month: 5, weekday: 2 }
   expect(momCall({ ...facts, scarecrow: true }, () => 0.9)).toContain('Did the scarecrow reach you?')
@@ -579,6 +584,40 @@ test('wild mons visit the garden one quarter of an hour in three, for its first 
   const winter = Array.from({ length: 96 }, (_, k) => guestAt(new Date(2026, 0, 10).getTime() + k * GUEST_SLOT_MS, kanto)).filter(Boolean)
   expect(new Set(winter.map((guest) => guest.mon))).toEqual(new Set(['pidgey']))
   expect(GARDEN_GUESTS.every((guest) => guest.seasons.length > 0)).toBe(true)
+  // The kinds in no set turn: over a week of days, one kind is followed by more than one other
+  const week = Array.from({ length: 7 * 96 }, (_, k) => guestAt(day + k * GUEST_SLOT_MS, kanto)).filter(Boolean)
+  const next = new Map<string, Set<string>>()
+  week.slice(1).forEach((guest, i) => next.set(week[i].mon, new Set([...(next.get(week[i].mon) ?? []), guest.mon])))
+  expect([...next.values()].some((after) => after.size > 1)).toBe(true)
+})
+
+test('nothing in the garden is written while a restore lands, the plots and the bag waiting for the save it brings back', async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  const plots = { plots: [ripe, ripe], units: WATER_UNITS }
+  const { saved, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: structuredClone(plots), restoredAt: { restoring: SUMMER, slot: 'recent-0' } }, SUMMER)
+  await bash($, 'true')
+  await clock.advance(30000)
+  expect(saved.gardenPlots).toEqual(plots)
+  expect(saved.bag).toBeUndefined()
+  expect(saved.gardenWork).toEqual({ picked: 200 })
+  // Its berries picked once it has landed, the water counted meanwhile with them
+  delete saved.restoredAt
+  await clock.advance(30000)
+  expect(saved.bag['Oran Berry']).toBeGreaterThanOrEqual(4)
+  expect(saved.gardenWork.picked).toBe(200 + saved.bag['Oran Berry'])
+})
+
+test('a pick by hand while a restore lands picks nothing', async ($, on) => {
+  const ripe = { berry: 'pecha', water: GARDEN_BERRIES.pecha.water }
+  const plots = { plots: [ripe, { berry: null, water: 0 }], units: WATER_UNITS }
+  const { saved, clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 0 }, gardenPlots: structuredClone(plots) }, SUMMER)
+  await clock.advance(30000)
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
+  saved.restoredAt = { restoring: SUMMER + 30000, slot: 'recent-0' }
+  await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
+  await tab.press({ key: 'garden-plant-razz', in: 'garden-plant' })
+  expect(saved.gardenPlots).toEqual(plots)
+  expect(saved.bag).toBeUndefined()
 })
 
 test("the day's visitor to follow you is kept sound, and follows you on its day till it came", () => {
@@ -739,4 +778,145 @@ test("a feed takes Shuckle's juice before any berry, filling three times as much
   expect(saved.stats.haunter.food.value).toBeGreaterThan(10 + 30)
   // The next takes the garden's berry
   expect(await run($, 'feed')).toBe('You toss Haunter a sitrus berry 🍋 from your garden')
+})
+
+test('the herbarium as saved is kept sound, counts its picks, and tells a first card, a gold one, and the whole', () => {
+  expect(herbariumOf(undefined)).toEqual({})
+  // A card with no first pick is none; a later version's berry kept as saved
+  expect(herbariumOf({ oran: { first: 5, total: -1, best: 2.5 }, pecha: { total: 3 }, cheri: { first: 1 } })).toEqual({ cheri: { first: 1 }, oran: { first: 5, total: 0, best: 0 } })
+  const one = withPicks({}, [{ berry: 'oran', count: 3 }, { berry: 'oran', count: 2 }, { berry: 'nope', count: 9 }], 7)
+  expect(one).toEqual({ oran: { first: 7, total: 5, best: 3 } })
+  expect(herbariumNews({}, one)).toEqual({ stamped: ['oran'], gold: [], complete: false })
+  const card = (total: number) => ({ first: 1, total, best: 3 })
+  const almost = { oran: card(100), pecha: card(100), razz: card(100), sitrus: card(97) }
+  const full = withPicks(almost, [{ berry: 'sitrus', count: 10 }], 9)
+  expect(full.sitrus).toEqual({ first: 1, total: 107, best: 10 })
+  expect(herbariumNews(almost, full)).toEqual({ stamped: [], gold: ['sitrus'], complete: true })
+  expect(herbariumNews(full, withPicks(full, [{ berry: 'oran', count: 2 }], 10))).toEqual({ stamped: [], gold: [], complete: false })
+  // A pick held back is dated by when it was made
+  expect(withPicks({}, [{ berry: 'oran', count: 2, at: 3 }], 7)).toEqual({ oran: { first: 3, total: 2, best: 2 } })
+  // A restore: the backup's, each berry's card the save's where that one has more picked, from the earlier first
+  expect(furtherHerbarium(almost, one)).toBe(almost)
+  expect(furtherHerbarium(one, almost)).toEqual(almost)
+  expect(furtherHerbarium({ oran: card(40), sitrus: { first: 0, total: 150, best: 9 } }, { oran: { first: 5, total: 100, best: 4 } })).toEqual({ oran: { first: 1, total: 100, best: 4 }, sitrus: { first: 0, total: 150, best: 9 } })
+  expect(furtherHerbarium(undefined, undefined)).toBeUndefined()
+})
+
+test("picking the garden stamps a berry's first card in the herbarium, in the Journal alone, and the command shows it", async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } }, SUMMER)
+  await clock.advance(30000)
+  const card = saved.gardenWork.herbarium.oran
+  expect(card.total).toBe(saved.bag['Oran Berry'])
+  expect(card.first).toBeGreaterThanOrEqual(SUMMER)
+  expect(card.best).toBeGreaterThanOrEqual(Math.ceil(card.total / 2))
+  expect(saved.journal.filter((entry) => entry.text === 'Pressed the first Oran Berry in your herbarium')).toHaveLength(1)
+  // None, the toasts queued behind the session's first ones shown by now
+  await clock.advance(60000)
+  expect(toasts.some((text) => text.startsWith('🧺 You picked'))).toBe(true)
+  expect(toasts.some((text) => text.includes('herbarium'))).toBe(false)
+  const text = await run($, 'garden')
+  expect(text).toContain('🌿 Herbarium · 0/4 gold')
+  expect(text).toContain('  Oran Berry: ' + card.total + '/100 picked · Best: ' + card.best + ' at once · First: Jul 1, 2026')
+  expect(text).toContain('  Razz Berry: Not picked yet')
+})
+
+const BOTANIST = (value: number) => new RegExp('<b>Botanist</b><span>[^<]*</span><meter min="0" max="4" value="' + value + '">')
+
+test("a card gone gold is told with a small toast", async ($, on) => {
+  const ripe = { berry: 'sitrus', water: GARDEN_BERRIES.sitrus.water }
+  const herbarium = { sitrus: { first: SUMMER - HOUR, total: 99, best: 10 } }
+  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 200, herbarium }, gardenPlots: { plots: [ripe], units: WATER_UNITS } }, SUMMER)
+  await clock.advance(30000)
+  // The toasts queued behind the session's first ones
+  await clock.advance(60000)
+  expect(toasts).toContain('🌿 Sitrus Berry went gold in your herbarium: 100 picked!')
+  expect(saved.journal.map((entry) => entry.text)).toContain('Sitrus Berry went gold in your herbarium: 100 picked!')
+  expect(toasts.some((text) => text.includes('complete'))).toBe(false)
+})
+
+test("the herbarium complete is told with a toast and Oak's word, its last card's gold in the Journal alone, on the bookcase and the Trainer Card from then on", async ($, on) => {
+  const gold = { first: SUMMER - HOUR, total: 100, best: 3 }
+  const ripe = { berry: 'sitrus', water: GARDEN_BERRIES.sitrus.water }
+  const herbarium = { oran: gold, pecha: gold, razz: gold, sitrus: { first: SUMMER - HOUR, total: 99, best: 10 } }
+  const { saved, toasts, clock } = await startedWith($, on, { gardenWork: { picked: 200, herbarium }, gardenPlots: { plots: [ripe], units: WATER_UNITS }, unlocked: [] }, SUMMER)
+  expect(cardHtml({ gardenWork: saved.gardenWork }, SUMMER)).toMatch(BOTANIST(3))
+  await clock.advance(30000)
+  // The toasts queued behind the session's first ones
+  await clock.advance(60000)
+  expect(toasts.some((text) => text.includes('went gold'))).toBe(false)
+  expect(toasts).toContain('📗 Your herbarium is complete, every card gold! It stands on your bookcase now.')
+  expect(saved.journal.map((entry) => entry.text)).toEqual(expect.arrayContaining(['Sitrus Berry went gold in your herbarium: 100 picked!', 'Your herbarium is complete, every card gold! It stands on your bookcase now.']))
+  expect(saved.loreTold).toContain('herbarium')
+  // On the bookcase: its volume, its tooltip, its cards under the title, and the room in words
+  const room = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'room', props: TAB })
+  await clock.advance(100)
+  expect(JSON.stringify(await room.drawn())).toMatch(/"press":"room-thing:herbarium"[^}]*"card":\["📗 Your herbarium"\]/)
+  expect(detailLines({ herbarium: saved.gardenWork.herbarium }, 'herbarium')[0]).toMatch(/^  Oran Berry: 100 picked ✓ · /)
+  expect(await run($, 'room')).toContain('🌿 Herbarium · 4/4 gold')
+  // On the Trainer Card, as saved, and unlocked as the turn ends
+  expect(cardHtml({ gardenWork: saved.gardenWork }, SUMMER)).toMatch(BOTANIST(4))
+  await $.turn.complete(ANSWERED)
+  expect(saved.unlocked).toContain('Botanist')
+  // Told with the herbarium already, its unlock goes into the Journal alone
+  await clock.advance(60000)
+  expect(toasts.some((text) => text.startsWith('Unlocked on your Trainer Card:') && text.includes('Botanist'))).toBe(false)
+  expect(saved.journal.map((entry) => entry.text)).toContain('Unlocked Botanist')
+})
+
+test('picks whose count another session held off are counted with the next, once, dated when they were picked', async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  const { saved, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } }, SUMMER)
+  // Another session holds the garden helpers' work a while
+  let held = true
+  let claim = saved.gardenWorkClaim
+  Object.defineProperty(saved, 'gardenWorkClaim', { enumerable: true, configurable: true, get: () => (held ? { by: 'another', at: SUMMER } : claim), set: (value) => (claim = value) })
+  await clock.advance(30000)
+  const heldBack = saved.bag['Oran Berry']
+  expect(heldBack).toBeGreaterThanOrEqual(4)
+  expect(saved.gardenWork).toEqual({ picked: 200 })
+  const pickedAt = SUMMER + 30000
+  held = false
+  saved.gardenPlots = { plots: [ripe, { berry: null, water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS }
+  await clock.advance(60000)
+  const card = saved.gardenWork.herbarium.oran
+  expect(card.total).toBe(saved.bag['Oran Berry'])
+  expect(card.total).toBeGreaterThan(heldBack)
+  expect(saved.gardenWork.picked).toBe(200 + card.total)
+  expect(card.first).toBeLessThanOrEqual(pickedAt)
+  expect(saved.journal.filter((entry) => entry.text === 'Pressed the first Oran Berry in your herbarium')).toHaveLength(1)
+})
+
+test("the Garden tab folds the herbarium under its head, a card for each berry, framed grey once stamped and gold at 100, the frame gold once complete", async ($, on) => {
+  const herbarium = { oran: { first: SUMMER - HOUR, total: 100, best: 4 }, razz: { first: SUMMER - HOUR, total: 12, best: 6 } }
+  const { clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 0, herbarium } }, SUMMER)
+  await clock.advance(30000)
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
+  expect(buttonsOf(await tab.drawn(), 'garden-register-fold:herbarium').map((b) => b.label)).toEqual(['▸ 🌿 Herbarium · 1/4 gold'])
+  expect(textOf(await tab.drawn())).not.toContain('Not picked yet')
+  await tab.press({ key: 'garden-register-fold:herbarium', in: 'garden-herbarium-fold' })
+  await clock.advance(100)
+  const drawn = await tab.drawn()
+  const text = textOf(drawn)
+  // Past gold, the count alone, ticked
+  expect(text).toContain('100 picked ✓')
+  expect(text).toContain('12/100 picked')
+  expect(text).toContain('Best: 6 at once')
+  expect(text.match(/Not picked yet/g)).toHaveLength(2)
+  expect(nodesOf(drawn).some((n) => propsOf(n).borderColor === 'warning' && JSON.stringify(n).includes('garden-herbarium-fold'))).toBe(false)
+  // Oran gold, Razz pressed, the two not picked and the section's own frame grey
+  const frames = nodesOf(drawn).filter((n) => propsOf(n).borderStyle === 'round' && ['warning', 'success', 'inactive'].includes(propsOf(n).borderColor)).map((n) => propsOf(n).borderColor)
+  expect(frames.filter((color) => color === 'warning')).toHaveLength(1)
+  expect(frames.filter((color) => color === 'success')).toHaveLength(1)
+  expect(frames.filter((color) => color === 'inactive').length).toBeGreaterThanOrEqual(3)
+  // No touch layer over cards nothing is pressed on
+  expect(JSON.stringify(drawn)).not.toContain('garden-herbarium-row-')
+})
+
+test('the Garden tab frames the herbarium gold once complete', async ($, on) => {
+  const gold = { first: SUMMER - HOUR, total: 100, best: 3 }
+  const { clock } = await startedWith($, on, { autoGarden: false, gardenWork: { picked: 0, herbarium: { oran: gold, pecha: gold, razz: gold, sitrus: gold } } }, SUMMER)
+  await clock.advance(30000)
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
+  expect(nodesOf(await tab.drawn()).some((n) => propsOf(n).borderColor === 'warning' && JSON.stringify(n).includes('garden-herbarium-fold'))).toBe(true)
 })

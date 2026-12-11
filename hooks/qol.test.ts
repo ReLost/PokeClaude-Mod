@@ -529,7 +529,7 @@ test("the Trainer Card tab folds the achievements, ribbons, and Type Medals, eac
   const tab = await $.ui.mount({ ...PANE, requestId: 'card', surface: 'desktop' })
   await clock.advance(100)
   let drawn = JSON.stringify(await tab.drawn())
-  expect(drawn).toContain('"label":"▸ 🏅 Achievements · 0 / 10"')
+  expect(drawn).toContain('"label":"▸ 🏅 Achievements · 0 / 11"')
   expect(drawn).toContain('"label":"▸ 🎀 Ribbons · ')
   expect(drawn).toMatch(/"label":"▸ 🎖 Type Medals · \d bronze"/)
   expect(drawn).not.toContain('Fix 25 Bugs')
@@ -538,7 +538,7 @@ test("the Trainer Card tab folds the achievements, ribbons, and Type Medals, eac
   expect(saved.cardOpen).toEqual(['achievements', 'medals'])
   await clock.advance(100)
   drawn = JSON.stringify(await tab.drawn())
-  expect(drawn).toContain('"label":"▾ 🏅 Achievements · 0 / 10"')
+  expect(drawn).toContain('"label":"▾ 🏅 Achievements · 0 / 11"')
   expect(drawn).toContain('· Bug Fixer · Fix 25 Bugs · 0 / 25')
   expect(drawn).toContain('🥉 Water · 1 / ')
   // Every ribbon, earned or not, waits folded still

@@ -3,7 +3,6 @@
 // in every session, as the quarter of an hour picks it. And the Spearow that snatches a berry from
 // a ripe plot now and then as it's picked, less often with Mom's scarecrow standing.
 
-import { hashBy } from './periods.js'
 import { seasonOf } from './weather.js'
 
 // Each visitor: its kind, the seasons it comes in, by day, by night, or either, whether it hovers
@@ -27,7 +26,7 @@ export const GARDEN_GUESTS = [
   { mon: 'sneasel', seasons: ['winter'], hours: 'night', johto: true },
 ]
 
-// A visitor comes in one quarter of an hour in GUEST_EVERY, staying its first GUEST_STAY_MS; by
+// A visitor comes in about one quarter of an hour in GUEST_EVERY, staying its first GUEST_STAY_MS; by
 // night from 20:00 to 6:00
 export const GUEST_SLOT_MS = 15 * 60 * 1000
 export const GUEST_STAY_MS = 6 * 60 * 1000
@@ -40,7 +39,8 @@ const isNight = (hour) => hour < 6 || hour >= 20
 export function guestAt(ms, may = () => true) {
   const slot = Math.floor(ms / GUEST_SLOT_MS)
   if (ms - slot * GUEST_SLOT_MS >= GUEST_STAY_MS) return null
-  const roll = hashBy(String(slot), GUEST_SEED)
+  // The quarter's bits mixed, so the kinds come in no set turn
+  const roll = Math.floor(mixed(slot + GUEST_SEED) * 2 ** 32)
   if (roll % GUEST_EVERY !== 0) return null
   const season = seasonOf(ms)
   const night = isNight(new Date(ms).getHours())

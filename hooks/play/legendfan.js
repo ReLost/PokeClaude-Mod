@@ -17,7 +17,7 @@ import { claimedAsRead } from './saving.js'
 import { t } from '../i18n.js'
 import { openRumours, rumourNow, rumoursOf, STAMPS, watchedRumours } from '../rumours.js'
 import { binderOf } from '../binder.js'
-import { DEX_KEY, KADABRA_BINDER_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, RUMOURS_KEY } from '../storekeys.js'
+import { DEX_KEY, KADABRA_BINDER_KEY, LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY, OAK_SLIPS_KEY, RUMOURS_KEY } from '../storekeys.js'
 
 const FAN = { title: 'Legend fan', leader: 'Lenny', portraits: ['nerd'], type: null, key: 'legend-fan', team: [] }
 const FAN_MS = 14000
@@ -70,7 +70,7 @@ async function dexForRumours($) {
 
 // A rumour looked into, stamped, or a new one brought, as rumourNow has it. The errands and the
 // truck are as this session keeps them in step with the save; Mom's binder is read only while
-// Kadabra's rumour waits on it.
+// Kadabra's rumour waits on it, and Professor Oak's slips while one he slips over does.
 async function rumourVisit($) {
   const saved = await $.store.get(RUMOURS_KEY)
   const rumours = rumoursOf(saved)
@@ -81,6 +81,7 @@ async function rumourVisit($) {
     now: S.nowMs,
     ...(waiting ? { dex: await dexForRumours($), errands: S.errands } : {}),
     ...(open.some((r) => r.key === 'kadabra') ? { binder: binderOf(await $.store.get(KADABRA_BINDER_KEY)) } : {}),
+    ...(open.some((r) => r.oakSlips) ? { slips: await $.store.get(OAK_SLIPS_KEY) } : {}),
     ...(watched ? { truck: S.truck } : {}),
   }
   const visit = rumourNow(rumours, facts)

@@ -171,6 +171,30 @@ test('with a Mew of your own, the one under the truck plays with your mon and le
   expect(saved.stats.mew.xp).toBe(xpAt(40))
 })
 
+test('a Mew only shown as a guest in Free mode is none of yours: the one under the truck joins your box', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved = saveAt(VERMILION, { truck: { looked: 1, from: 0 }, turnsTotal: 1600 })
+  saved.stats.mew = { guest: true }
+  const { clock } = await startedWith($, on, saved, HOUR)
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.turn.complete(ANSWERED)
+  await clock.advance(1000)
+  await pane.press({ key: 'truck-look', in: 'truck' })
+  await clock.advance(1000)
+  expect(saved.stats.mew.guest).toBeFalsy()
+  expect(saved.stats.mew.xp).toBe(xpAt(30))
+  expect(saved.bag?.['Rare Candy']).toBeUndefined()
+  expect(saved.truck.found).toBeGreaterThan(0)
+})
+
+test('a look with no count of turns, as a broken save holds, counts them from the save\'s own as it loads: no Mew at once', { timeoutMs: 60000 }, async ($, on) => {
+  const saved = saveAt(VERMILION, { truck: { looked: 1, from: null }, turnsTotal: 1600 })
+  await startedWith($, on, saved, HOUR)
+  expect(saved.truck).toEqual({ looked: 1, from: 1600, found: null })
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(JSON.stringify(await pane.drawn())).not.toContain('truck-look')
+})
+
 test("the truck's photo goes up in your room once Mew is found, and is no secret told before", () => {
   const facts = { dex: {}, champion: false, bestRun: 0, trainerLevel: 1, toured: 0, visited: [], garden: false, towerBest: 0 }
   expect(roomDecor(facts).some((one) => one.key === 'poster-truck')).toBe(false)
@@ -208,6 +232,9 @@ test("Lenny's truck rumour waits for Surge, is stamped a myth at the bolt, then 
   // Mew found before Lenny stamped the bolt: TRUE at once, in one stamp
   const both = rumourNow(given, { now: 7, dex: {}, errands: {}, truck: { looked: 5, found: 6 } })
   expect(both.settled.verdict).toBe('true')
+  // No MYTH stood to cross out
+  expect(both.settled.stamped).toBe("Mew, under the truck, really?! Then it's TRUE, stamped!")
+  expect(later.settled.stamped).toContain('crossing out MYTH')
   expect(both.again).toBeUndefined()
   expect(both.rumours.checked.truck).toBe(7)
   expect(both.rumours.restamped).toEqual({ truck: 7 })

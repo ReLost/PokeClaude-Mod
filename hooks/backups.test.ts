@@ -495,7 +495,8 @@ test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the 
     porygonTv: { card: '2026-11-30', caption: '2026-11-30' },
     oakSlips: { pikablu: 'sorry' },
   }
-  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, turnsTotal: 200, ...further }
+  // A Mew of yours in the box put back, so the truck's Mew found stays found
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 }, mew: { xp: 27000 } }, turnsTotal: 200, ...further }
   const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
   // Begun anew after the save was lost
   Object.assign(saved, { rumours: { given: { magikarp: NOON - HOUR }, checked: {}, at: NOON - HOUR }, loreQuizShelf: [], kadabraBinder: null, oakSlips: { pikablu: 'slip' } })
@@ -508,6 +509,48 @@ test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the 
   saved.truck = ahead
   await run($, 'restore recent-1')
   expect(saved.truck).toEqual(ahead)
+})
+
+test('/pokemon restore of a box with no Mew of yours brings back the truck as the backup had it, so Mew can be found again', async ($, on) => {
+  const truck = { looked: NOON - 9 * HOUR, from: 100, found: null }
+  const none = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, turnsTotal: 200, truck }
+  const guest = { mon: 'dratini', stats: { dratini: { xp: 3375 }, mew: { guest: true } }, turnsTotal: 200 }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, none), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, guest) } })
+  saved.truck = { ...truck, found: NOON - HOUR }
+  await run($, 'restore recent-0')
+  expect(saved.truck).toEqual(truck)
+  // A Mew shown only as a guest is none of yours: the backup had no truck, so none
+  saved.truck = { ...truck, found: NOON - HOUR }
+  await run($, 'restore recent-1')
+  expect(saved.truck).toBeUndefined()
+})
+
+test("/pokemon restore after the file was lost brings back the quizzes asked, Oak's word at dawn, Mom's sandwich and the unlocks, and Lenny as far as he got; the save's own kept", async ($, on) => {
+  const once = { loreQuiz: { week: '2026-W43' }, oakQuiz: { week: '2026-W43' }, typeQuiz: { week: '2026-W43' }, oakDawn: { day: '2026-10-26' }, momSandwich: { day: '2026-10-26' }, unlocked: ['First Catch Ribbon'] }
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, ...once, legendFan: { met: true, told: ['mew'], done: false } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
+  for (const key of Object.keys(once)) delete saved[key]
+  saved.legendFan = { met: false, told: [] }
+  await run($, 'restore recent-0')
+  expect(saved).toMatchObject({ ...once, legendFan: older.legendFan })
+  // The save's own, as it has them, stay
+  const own = { loreQuiz: { week: '2026-W44' }, oakDawn: { day: '2026-10-27' }, momSandwich: { day: '2026-10-27' }, unlocked: ['First Catch Ribbon', 'Builder Ribbon'] }
+  Object.assign(saved, own)
+  await run($, 'restore recent-1')
+  expect(saved).toMatchObject(own)
+})
+
+test("/pokemon restore keeps the garden's visitor of the later day, followed you already if it did, and leaves out Oak's slip he has owned up to since", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, guest: { day: '2026-10-27', mon: 'pidgey', came: false } }, oakNews: ['mixup:pikablu', 3] }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
+  Object.assign(saved, { gardenWork: { picked: 40, guest: { day: '2026-10-27', mon: 'pidgey', came: true } }, oakSlips: { pikablu: 'sorry' } })
+  await run($, 'restore recent-0')
+  expect(saved.gardenWork).toEqual({ picked: 30, guest: { day: '2026-10-27', mon: 'pidgey', came: true } })
+  expect(saved.oakNews).toEqual([3])
+  // The backup's of a later day than the save's stays as it is
+  saved.gardenWork = { picked: 40, guest: { day: '2026-10-26', mon: 'oddish', came: true } }
+  await run($, 'restore recent-1')
+  expect(saved.gardenWork).toEqual(older.gardenWork)
 })
 
 test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the juice held going back with the backup", async ($, on) => {
@@ -525,6 +568,23 @@ test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the jui
   // One the backup has less far along, Mom asked of it already, isn't asked of again
   await run($, 'restore recent-2')
   expect(saved.gardenWork).toEqual({ picked: 30, scarecrow: 'told' })
+})
+
+test("/pokemon restore keeps each herbarium card further along, by the berries picked", async ($, on) => {
+  const card = (total: number) => ({ first: NOON - 9 * HOUR, total, best: 3 })
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, herbarium: { oran: card(10) } } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
+  saved.gardenWork = { picked: 70, herbarium: { oran: card(40), pecha: card(5) } }
+  await run($, 'restore recent-0')
+  expect(saved.gardenWork).toEqual({ picked: 30, herbarium: { oran: card(40), pecha: card(5) } })
+  // The backup's further along, as one begun anew after the save was lost
+  saved.gardenWork = { picked: 2, herbarium: { oran: card(2) } }
+  await run($, 'restore recent-1')
+  expect(saved.gardenWork).toEqual(older.gardenWork)
+  // Card by card: the backup's Oran, the save's Sitrus
+  saved.gardenWork = { picked: 160, herbarium: { oran: card(2), sitrus: card(150) } }
+  await run($, 'restore recent-0')
+  expect(saved.gardenWork).toEqual({ picked: 30, herbarium: { oran: card(10), sitrus: card(150) } })
 })
 
 test('a newest backup dated ahead of the clock, as a clock once set wrong leaves, holds no backup back', async ($, on) => {

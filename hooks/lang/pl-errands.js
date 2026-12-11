@@ -166,6 +166,7 @@ export const PL_ERRANDS = {
   'Mew played with {mon} under the truck at Vermilion Harbor': 'Pod ciężarówką w Vermilion Harbor {mon} i Mew bawiły się razem',
   'where Mew played': 'tam, gdzie bawił się Mew',
   'Someone just looked under the truck.': 'Ktoś właśnie zajrzał pod ciężarówkę.',
+  'Your save is being restored: look again in a moment.': 'Twój zapis jest właśnie przywracany: zajrzyj ponownie za chwilę.',
   '✨ Something pink was under the truck: Mew!': '✨ Pod ciężarówką było coś różowego: Mew!',
   'No truck to look under at Vermilion Harbor today.': 'Dziś w Vermilion Harbor nie ma ciężarówki, pod którą można zajrzeć.',
   'The truck at Vermilion Harbor': 'Ciężarówka w Vermilion Harbor',

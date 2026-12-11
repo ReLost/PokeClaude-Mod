@@ -53,7 +53,9 @@ test("a rumour looked into is stamped, and the notebook says Professor Oak's not
   const rumours = rumoursOf({ given: { gorochu: 1, magikarp: 2, unknown: 3 }, at: 2 })
   expect(Object.keys(rumours.given)).toEqual(['gorochu', 'magikarp'])
   expect(rumoursText(rumours)).toContain("❓ To check · Raichu's third stage")
-  const visit = rumourNow(rumours, { now: 5, dex: { raichu: { caught: 3 } }, errands: {} })
+  // Not while Professor Oak's slip over Gorochu waits for his apology
+  expect(rumourNow(rumours, { now: 5, dex: { raichu: { caught: 3 } }, errands: {}, slips: { gorochu: 'slip' } })).toBe(null)
+  const visit = rumourNow(rumours, { now: 5, dex: { raichu: { caught: 3 } }, errands: {}, slips: { gorochu: 'sorry' } })
   expect(visit.settled.key).toBe('gorochu')
   expect(visit.rumours.checked).toEqual({ gorochu: 5 })
   const text = rumoursText(visit.rumours)
@@ -86,8 +88,9 @@ test("Lenny, met, brings two rumours at the next answered turn, the Journal's bu
   const notebook = await $.ui.mount({ ...PANE, requestId: 'rumours', surface: 'desktop' })
   const drawn = JSON.stringify(await notebook.drawn())
   for (const words of ["Raichu's third stage", 'The Magikarp salesman', '❓ To check', 'Rumours checked: 0']) expect(drawn).toContain(words)
-  // A Raichu caught, his visit over, he stamps it at the next answered turn
+  // A Raichu caught, his visit over, Professor Oak owned up to his slip, he stamps it at the next answered turn
   saved.dex.raichu = { seen: HOUR, caught: HOUR }
+  saved.oakSlips = { gorochu: 'sorry' }
   await clock.advance(60000)
   await $.turn.complete(ANSWERED)
   await clock.advance(1000)

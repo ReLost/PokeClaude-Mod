@@ -57,15 +57,20 @@ const bushStamps = ({ stage, berry }) => [stamp(...BUSH_AT, BUSHES[stage], { ...
 const DEX_CASE_AT = [16, 62]
 export const DEX_SLOTS = 22
 const DEX_CASE = ['B'.repeat(DEX_SLOTS + 2), ...Array.from({ length: 21 }, (_, y) => 'B' + (y === 10 || y === 20 ? 'T' : 'b').repeat(DEX_SLOTS) + 'B'), 'BB' + '.'.repeat(DEX_SLOTS - 2) + 'BB']
-// Mom's card binder, once sent, at the lower shelf's right end, as tall as the tall books, the books
-// stopping short of it
-const BINDER = ['ccc', 'cwc', 'cwc', 'ccc', 'ccc', 'cwc', 'ccc', 'ccc']
-const BINDER_INKS = { c: 0x3a5cc0, w: 0xf0e8d0 }
-const BINDER_AT = [DEX_CASE_AT[0] + 1 + DEX_SLOTS - BINDER[0].length, DEX_CASE_AT[1] + 12]
-// The books the bookcase has room for, Mom's binder taking the last few slots of its lower shelf
-export const bookRoom = (binder) => DEX_SLOTS * 2 - (binder ? BINDER[0].length : 0)
-const spineStamps = (books, binder) =>
-  books.slice(0, bookRoom(binder)).map((color, i) => {
+// The volumes at the lower shelf's right end, as tall as the tall books, the books stopping short
+// of them: Mom's card binder, once sent, last, and your herbarium, once complete, before it
+const VOLUMES = {
+  herbarium: { rows: ['ggg', 'gfg', 'ggg', 'ggg', 'gfg', 'gfg', 'ggg', 'ggg'], inks: { g: 0x3f8f45, f: 0xe8d070 } },
+  binder: { rows: ['ccc', 'cwc', 'cwc', 'ccc', 'ccc', 'cwc', 'ccc', 'ccc'], inks: { c: 0x3a5cc0, w: 0xf0e8d0 } },
+}
+const VOLUME_WIDTH = 3
+const shelfVolumes = (scene) => Object.keys(VOLUMES).filter((volume) => scene[volume])
+const volumeAt = (volumes, i) => [DEX_CASE_AT[0] + 1 + DEX_SLOTS - VOLUME_WIDTH * (volumes.length - i), DEX_CASE_AT[1] + 12]
+const volumeStamps = (scene) => shelfVolumes(scene).map((volume, i, volumes) => stamp(...volumeAt(volumes, i), VOLUMES[volume].rows, VOLUMES[volume].inks))
+// The books the bookcase has room for, so many volumes taking the last few slots of its lower shelf
+export const bookRoom = (volumes) => DEX_SLOTS * 2 - volumes * VOLUME_WIDTH
+const spineStamps = (books, volumes) =>
+  books.slice(0, bookRoom(volumes)).map((color, i) => {
     const tall = i % 3 === 0 ? 8 : 7
     return stamp(DEX_CASE_AT[0] + 1 + (i % DEX_SLOTS), DEX_CASE_AT[1] + 1 + Math.floor(i / DEX_SLOTS) * 10 + 9 - tall, block(1, tall, 'X'), { X: color })
   })
@@ -348,8 +353,8 @@ function backStamps(scene) {
     ...itemStamps(scene.items, scene.rod),
     ...(scene.present ? [stamp(...PRESENT_AT, PRESENT, INKS)] : []),
     ...(decor.plant && scene.bush ? bushStamps(scene.bush) : []),
-    ...(scene.binder ? [stamp(...BINDER_AT, BINDER, BINDER_INKS)] : []),
-    ...spineStamps(scene.books ?? [], scene.binder),
+    ...volumeStamps(scene),
+    ...spineStamps(scene.books ?? [], shelfVolumes(scene).length),
     stamp(...DEX_CASE_AT, DEX_CASE, INKS),
     ...(scene.asleep ? [] : tvStamps(scene.tv)),
     stamp(58, 72, rugRows(decor.rug), INKS),
@@ -486,7 +491,7 @@ export function roomSpots(scene) {
     ...box('wardrobe', [130, 6, WARDROBE[0].length, WARDROBE.length]),
     ...box('rug', [58, 72, 40, 14]),
     ...(decor.plant ? box('plant', [...BUSH_AT, BUSH[0].length, BUSH.length + POT.length]) : []),
-    ...(scene.binder ? box('binder', [...BINDER_AT, BINDER[0].length, BINDER.length]) : []),
+    ...shelfVolumes(scene).flatMap((volume, i, volumes) => box(volume, [...volumeAt(volumes, i), VOLUME_WIDTH, VOLUMES[volume].rows.length])),
     ...box('dexshelf', [...DEX_CASE_AT, DEX_CASE[0].length, DEX_CASE.length]),
   ]
 }
@@ -503,7 +508,7 @@ const LOOKS_EVERY = 24
 const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.binder, scene.tv, scene.event, scene.sandwich, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
+  const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.binder, scene.herbarium, scene.tv, scene.event, scene.sandwich, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
   const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.sandwich, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
 }

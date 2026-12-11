@@ -10,11 +10,18 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.2.4',
+    icon: '🌿',
+    title: "The gardener's herbarium",
+    rank: 1,
+    items: ['🌿 The Garden tab keeps a herbarium: a card for each kind of berry you pick, gold at 100. Fill it, and it joins your bookcase.'],
+  },
+  {
     version: '1.2.3',
     icon: '🧃',
     title: "Shuckle's Berry Juice",
     rank: 1,
-    items: ['🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. It fills three times as much as a berry.'],
+    items: ['🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. The next feed takes it first: it fills more than a garden berry and heals a little.'],
   },
   {
     version: '1.2.2',
@@ -42,7 +49,7 @@ export const NEWS = [
     title: 'Garden helpers',
     rank: 2,
     items: [
-      '🌱 The garden grows in front of your house now, a plot more as you pick its berries, up to six. Each plot takes longer but gives more, and a young garden fewer in all; one you already had starts with four.',
+      '🌱 The garden grows in front of your house now: two plots at first, a plot more as you pick its berries, up to six. Each plot takes longer but gives more; a garden you already had starts with four.',
       '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.',
     ],
   },
@@ -98,7 +105,7 @@ export const NEWS = [
     rank: 2,
     items: [
       '📓 Lenny the legend fan now brings rumours about the Pokémon world. His notebook opens from the Journal, or with /pokemon rumours.',
-      'Look into each one: Lenny stamps it TRUE or MYTH, and Professor Oak tells what really happened in the games and the anime.',
+      'Look into each one: Lenny stamps it TRUE, MYTH, or UNSETTLED, and Professor Oak tells what really happened in the games and the anime.',
     ],
   },
   {
@@ -108,7 +115,7 @@ export const NEWS = [
     rank: 1,
     items: [
       '🔁 A Trader says what they want and shows both mons, what you give and what you get, with one 🔁 Make the trade button.',
-      "A Trader whose mon you don't have yet shows it grey, with no button, and one whose mon you have already says so.",
+      "While you don't have the mon a Trader wants, it shows grey, with no button, and a Trader whose own mon you already have says so.",
     ],
   },
   {

@@ -211,6 +211,7 @@ const LORE = {
   evolveWays: { cozy: true, says: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.",
     term: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. /pokemon stats tells how far it is, and /pokemon evolve evolves it once it's ready.",
   },
+  herbarium: { says: "Your herbarium is complete! A hundred of every berry, each pressed and dated. A true gardener's book: keep it on your shelf, and keep growing!" },
   berryJuice: { says: "Shuckle stores berries in its shell, and they ferment into Berry Juice! It makes one from an Oran Berry a day while it's with you. A feed reaches for the juice first: it fills three times as much and heals a little." },
   favorite: { cozy: true, says: 'Your mon found its favorite berry! Each kind of mon has one, and it grows friendship twice as fast.' },
   trick: { cozy: true, says: 'A trick! As a mon grows fond of you it learns the spin, the dance, and the flip, and plays one now and then when petted.' },

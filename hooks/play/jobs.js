@@ -16,12 +16,18 @@ export const JOB_MODES = ['auto', 'manual', 'none']
 export function setWorking(job, name) {
   S.jobWorkers = { ...S.jobWorkers, [job]: name }
 }
-// Each job's helpers as this session last read them, so of two jobs wanting one mon, the one it
-// worked at last keeps it, the same in every session whichever job settled first
+// Each job's helpers as this session last read them, so of two jobs wanting one mon, the one that
+// picked it by hand keeps it, else the one it worked at last, the same in every session whichever
+// job settled first
 const jobStates = {}
 export const registerJob = (job, stateOf) => void (jobStates[job] = stateOf)
 const lastWorked = (job, name) => jobStates[job]?.()?.helpers?.[name]?.at ?? -Infinity
-const workingElsewhere = (job, name) => Object.entries(S.jobWorkers).some(([other, worker]) => other !== job && worker === name && lastWorked(other, name) >= lastWorked(job, name))
+const handPicked = (job, name) => {
+  const state = jobStates[job]?.()
+  return state?.auto === false && state.helper === name
+}
+const keepsIt = (other, job, name) => (handPicked(other, name) !== handPicked(job, name) ? handPicked(other, name) : lastWorked(other, name) >= lastWorked(job, name))
+const workingElsewhere = (job, name) => Object.entries(S.jobWorkers).some(([other, worker]) => other !== job && worker === name && keepsIt(other, job, name))
 
 // A mon that may help at a job: of its kinds, in your Box, out of your party, off the show here and
 // in the session that picked last, no buddy, not kept on the Ranch, neither given to an agent type

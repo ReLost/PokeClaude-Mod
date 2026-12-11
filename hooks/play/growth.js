@@ -4,7 +4,7 @@
 
 import { autoEvolves } from '../autopilot.js'
 import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
-import { RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf, withToolTotals } from '../card.js'
+import { QUIET_UNLOCKS, RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf, withToolTotals } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
@@ -123,7 +123,8 @@ export async function countTools($, calls, tests) {
   if (JSON.stringify(totals) !== JSON.stringify(saved)) await $.store.set(TOOL_TOTALS_KEY, totals)
 }
 
-// What the Trainer Card has unlocked since the last turn ended, in one toast. The first
+// What the Trainer Card has unlocked since the last turn ended, in one toast, those told as
+// they're done in the Journal alone. The first
 // time, with nothing saved yet, it notes what's there without a word.
 export async function announceUnlocks($) {
   const saved = await $.store.get(UNLOCKED_KEY)
@@ -136,7 +137,8 @@ export async function announceUnlocks($) {
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return
   await $.store.set(UNLOCKED_KEY, [...new Set([...(Array.isArray(known) ? known : []), ...now])])
-  if (fresh.length > 0) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(fresh.map(unlockName)) }))
+  const told = fresh.filter((name) => !QUIET_UNLOCKS.includes(name))
+  if (told.length > 0) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(told.map(unlockName)) }))
   for (const name of fresh) {
     await note($, 'unlock', t('Unlocked {name}', { name: unlockName(name) }))
     await giveItem($, dropFor('unlock', 'common', Math.random), t('for the {name}', { name: unlockName(name) }))

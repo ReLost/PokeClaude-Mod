@@ -12,7 +12,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { backUp } from '../backups.js'
 import { levelOf, nameOf, ownsKind } from '../records.js'
-import { isGone } from '../status.js'
+import { inBox, isGone } from '../status.js'
 import { bagNow, giveBundle, giveItem, takeItem, withArticle } from './bag.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
@@ -21,7 +21,7 @@ import { panesChanged } from './panes.js'
 import { ask, drop } from './asks.js'
 import { replyToast, toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
-import { claimedAsRead, claimOnce, freshen } from './saving.js'
+import { claimedAsRead, claimOnce, freshen, restoreSettled } from './saving.js'
 import { tip } from './tips.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
@@ -416,11 +416,15 @@ async function savedTurns($) {
 }
 
 // The truck as saved, for a look another session took: its count of turns begun again when it
-// began past the save's own, as a backup restored leaves it
+// began past the save's own, as a backup restored leaves it, or when a look has none, as a
+// broken save may, written under the look's claim so a look taken meanwhile stands
+const rebased = (truck, total) => truck.found === null && ((truck.from !== null && truck.from > total) || (truck.looked !== null && truck.from === null))
 export async function readTruck($) {
-  const saved = truckOf(await $.store.get(TRUCK_KEY))
+  const raw = await $.store.get(TRUCK_KEY)
+  const saved = truckOf(raw)
   const total = await savedTurns($)
-  const truck = saved.from !== null && saved.found === null && saved.from > total ? { ...saved, from: total } : saved
+  const truck = rebased(saved, total) ? { ...saved, from: total } : saved
+  if (truck !== saved && !(await claimedAsRead($, TRUCK_CLAIM_KEY, TRUCK_KEY, raw))) return
   if (truck !== saved) await $.store.set(TRUCK_KEY, truck)
   if (JSON.stringify(truck) === JSON.stringify(S.truck)) return
   S.truck = truck
@@ -461,6 +465,8 @@ async function lookNow($) {
   await savedTurns($)
   const under = truckHere()
   if (!under) return { under, said: null }
+  // Not while a backup is written back, whose box the look's Mew would miss
+  if (!(await restoreSettled($))) return { under, said: t('Your save is being restored: look again in a moment.') }
   if (!(await claimedAsRead($, TRUCK_CLAIM_KEY, TRUCK_KEY, saved))) return { under, said: t('Someone just looked under the truck.') }
   let said
   if (under === 'bolt') {
@@ -479,7 +485,8 @@ async function lookNow($) {
 }
 // Answers its words, or null where Mew joining says it
 async function mewFound($) {
-  if (!S.stats.mew || isGone('mew')) {
+  // A Mew only shown as a guest in Free or Cozy mode is none of yours: the one found takes its place
+  if (!inBox('mew') || isGone('mew')) {
     await giveMon($, TRUCK_MEW, 'mew', t('Found under the truck at Vermilion Harbor'))
     return null
   }

@@ -8,7 +8,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { partyList } from '../team.js'
 import { dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, awayOf, registerOf, registerJob, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
-import { tabChangedAlone } from './panes.js'
+import { tabChanged, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
 import { GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY } from '../storekeys.js'
@@ -76,13 +76,14 @@ export function settleGardenHelpers() {
     setWorking(jobName(role), held ?? null)
     if (roles.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => ROLE_JOBS[role].isResting(state, name, S.nowMs)))
   }
-  const sky = JSON.stringify([isRaining(), isSnowing(S.nowMs), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()])
+  // The sky over the garden weighed only while it grows, none shown with it shut
+  const sky = gardenOn() ? JSON.stringify([isRaining(), isSnowing(S.nowMs), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()]) : ''
   const rested = resting.join()
   if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && sky === S.gardenSky && rested === S.gardenResting) return
   S.gardenWorking = working
   S.gardenSky = sky
   S.gardenResting = rested
-  tabChangedAlone(GARDEN_PANE_ID)
+  tabChanged(GARDEN_PANE_ID)
 }
 
 // Of two sessions writing the helpers' work at once, one does; the other tries once more, from the
@@ -191,7 +192,7 @@ export const ROLE_WORDS = {
   water: {
     icon: '💧',
     name: 'Watering',
-    does: "The plots grow faster, the helper's favourite berry faster still.",
+    does: "The plots grow faster, the helper's favorite berry faster still.",
     acts: 'Watering now: {name} {bar}',
     could: 'A Water mon in your Box, out of your party, could water the garden.',
     register: "📒 Waterers' register {n}/{all}",
@@ -199,13 +200,13 @@ export const ROLE_WORDS = {
     missingOne: 'One more Water kind still to find for the register.',
     powerMark: '💧',
     staminaMark: '🪣',
-    marks: '💧 watering power · 🪣 water supply · 😴 rest · 🎯 favourite',
+    marks: '💧 watering power · 🪣 water supply · 😴 rest · 🎯 favorite',
     sorts: { power: '💧 Watering power', stamina: '🪣 Water supply' },
   },
   grass: {
     icon: '🌱',
     name: 'Seeds',
-    does: "Auto garden plants rarer berries more often, and the helper's favourite twice as often.",
+    does: "Auto garden plants rarer berries more often, and the helper's favorite twice as often.",
     acts: 'Picking the seeds now: {name} {bar}',
     could: "A Grass mon in your Box, out of your party, could pick the garden's seeds.",
     register: "📒 Seed pickers' register {n}/{all}",
@@ -213,13 +214,13 @@ export const ROLE_WORDS = {
     missingOne: 'One more Grass kind still to find for the register.',
     powerMark: '🔍',
     staminaMark: '🌿',
-    marks: '🔍 eye for seeds · 🌿 patience · 😴 rest · 🎯 favourite',
+    marks: '🔍 eye for seeds · 🌿 patience · 😴 rest · 🎯 favorite',
     sorts: { power: '🔍 Eye for seeds', stamina: '🌿 Patience' },
   },
   bug: {
     icon: '🐝',
     name: 'Pollinating',
-    does: "A ripe plot gives twice its berries now and then, more often of the helper's favourite.",
+    does: "A ripe plot gives twice its berries now and then, more often of the helper's favorite.",
     acts: 'Pollinating now: {name} {bar}',
     could: 'A Bug mon in your Box, out of your party, could pollinate the garden.',
     register: "📒 Pollinators' register {n}/{all}",
@@ -227,7 +228,7 @@ export const ROLE_WORDS = {
     missingOne: 'One more Bug kind still to find for the register.',
     powerMark: '🐝',
     staminaMark: '🦋',
-    marks: '🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favourite',
+    marks: '🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favorite',
     sorts: { power: '🐝 Pollinating power', stamina: '🦋 Wings' },
   },
 }
