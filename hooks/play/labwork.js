@@ -5,10 +5,11 @@
 // carried once ready and none is; and the days of work kept for his study of your week (workDays).
 
 import { DEX, dexKey } from '../dex.js'
-import { eggOf, eggVariant, newEgg, tierEgg } from '../egg.js'
+import { eggOf, eggVariant } from '../egg.js'
+import { turnsCounted, warmthMore } from '../incubatorwork.js'
 import { goldSilver } from '../johto.js'
 import { SPRITES } from '../frames.js'
-import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TURNS, OBSERVED, studiedOf, studyNote, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
+import { assignmentLine, assignmentNow, incubates, incubatorPerks, incubatorStage, INCUBATOR_TURNS, OBSERVED, oakEgg, studiedOf, studyNote, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
 import { nameOf } from '../records.js'
 import { researchFacts, researchFrom, researchOn, researchSaw } from '../research.js'
 import { S } from '../state.js'
@@ -19,6 +20,7 @@ import { weightedPick } from '../weighted.js'
 import { t } from '../i18n.js'
 import { giveOrOwe } from './bag.js'
 import { madeEgg, savedEgg, savedWaiting, shinyDueSpent, withoutEgg } from './hatching.js'
+import { incubatorWorked, setIncubatorStage } from './incubatorwork.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { claimed, claimedAsRead, restoreSettled } from './saving.js'
 import { smallToast, toast } from './toasts.js'
@@ -175,75 +177,114 @@ export async function specimenView($) {
   return saved.name ? { name: saved.name, until: saved.until } : null
 }
 
-// The incubator as saved: its Egg, the work it had, and the turns it stood empty, each kept in range
+// The incubator as saved: its Egg, the work it had, the turns it stood empty, and the helpers that
+// warmed its Egg, each kept in range
+const WARMERS_KEPT = 3
 const incubatorOf = (saved) => ({
   egg: eggOf(saved?.egg) && incubates(saved.egg) ? saved.egg : null,
   worked: Number.isFinite(saved?.worked) ? Math.max(0, saved.worked) : 0,
   empty: Number.isInteger(saved?.empty) ? Math.min(INCUBATOR_TURNS, Math.max(0, saved.empty)) : 0,
+  warmers: Array.isArray(saved?.warmers) ? saved.warmers.filter((name) => typeof name === 'string').slice(-WARMERS_KEPT) : [],
 })
-// As last saved by any session; null while a saved Egg still can't be read, which nothing then
-// writes over
-async function savedIncubator($) {
-  const saved = await $.store.get(INCUBATOR_KEY)
+// As saved; null while a saved Egg still can't be read, which nothing then writes over. Where it
+// stands is kept for its helpers, who work only while it has work for them.
+function incubatorFrom(saved) {
   const incubator = incubatorOf(saved)
-  return saved?.egg && !incubator.egg && typeof saved.egg.mon === 'string' ? null : incubator
+  if (saved?.egg && !incubator.egg && typeof saved.egg.mon === 'string') return null
+  setIncubatorStage(incubatorStage(incubator, perksNow()))
+  return incubator
+}
+// As last saved by any session, as incubatorFrom has it
+export async function savedIncubator($) {
+  return incubatorFrom(await $.store.get(INCUBATOR_KEY))
+}
+async function saveIncubator($, incubator) {
+  await $.store.set(INCUBATOR_KEY, incubator)
+  setIncubatorStage(incubatorStage(incubatorOf(incubator), perksNow()))
 }
 // The upgrades it has, as the research stands
 const perksNow = () => incubatorPerks(S.researchedCount)
 // An Egg going in, with shinies twice as often once that upgrade is in: a second roll at its shine
 const shinier = (egg, dex, perks) => (perks.shiny && egg.variant !== 'shiny' ? { ...egg, variant: eggVariant(dex, Math.random) } : egg)
-// A turn's end, its work's time given: the Egg in it warmed, told once ready, and handed over to be
-// carried once no Egg is; empty, it takes the line's first Egg its upgrades let it, or after as many
-// turns as they say one of Oak's own, rare only once they let it
+// A turn's end, its work's time given: the Egg in it warmed, faster by a Fire helper, told once
+// ready, and handed over to be carried once no Egg is; empty, it takes the line's first Egg its
+// upgrades let it, or after as many turns as they say one of Oak's own, rare only once they let it,
+// an Electric helper counting a turn twice now and then and making his Egg as oakEgg says. What the
+// turn finds, and the helpers' work on it, come first, so nothing waits between the claim and the
+// save.
 export async function incubatorTurn($, workMs) {
   if (!isOpen('incubator') || S.cozy || !(await restoreSettled($))) return
+  const raw = await $.store.get(INCUBATOR_KEY)
+  const saved = incubatorFrom(raw)
+  if (!saved) return
+  const perks = perksNow()
+  // The line's Egg goes in beside one carried; with none carried, the line's next is carried first
+  const first = !saved.egg && (await savedEgg($)) ? (await savedWaiting($)).find((egg) => takesIn(egg, perks)) : null
+  const help = await helpersAt($, saved, workMs, first)
   // Claimed with the incubator still as read, so one another session changed meanwhile, as by
   // handing its Egg over, is left as it left it
-  const raw = await $.store.get(INCUBATOR_KEY)
   if (!(await claimedAsRead($, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, raw))) return
-  const saved = await savedIncubator($)
-  if (!saved) return
-  if (saved.egg) return warm($, saved, workMs)
-  // The line's Egg goes in beside one carried; with none carried, the line's next is carried first.
-  // It's in the incubator before it leaves the line, as the line is read again, so none is lost.
-  const perks = perksNow()
+  if (saved.egg) return warm($, saved, workMs, help)
   const storedDex = await $.store.get(DEX_KEY)
   const dex = storedDex && typeof storedDex === 'object' ? storedDex : {}
-  const first = (await savedEgg($)) ? (await savedWaiting($)).find((egg) => takesIn(egg, perks)) : null
+  // It's in the incubator before it leaves the line, as the line is read again, so none is lost
   if (first) {
-    await $.store.set(INCUBATOR_KEY, { egg: shinier(first, dex, perks), worked: 0, empty: 0 })
+    await saveIncubator($, { egg: shinier(first, dex, perks), worked: 0, empty: 0 })
     const left = withoutEgg(await savedWaiting($), first)
     await $.store.set(EGGS_WAITING_KEY, left)
     S.eggsWaiting = left.length
     smallToast($, '🥚 ' + t("An Egg waiting went into Professor Oak's incubator."))
     return panesChanged()
   }
-  if (saved.empty + 1 < perks.turns) return $.store.set(INCUBATOR_KEY, { ...saved, empty: saved.empty + 1 })
-  const found = newEgg(dex, Math.random, goldSilver())
-  const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random, goldSilver()))
-  await $.store.set(INCUBATOR_KEY, { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
+  const turns = turnsCounted(help.powering, Math.random())
+  if (saved.empty + turns < perks.turns) return saveIncubator($, { ...saved, empty: saved.empty + turns })
+  const egg = await madeEgg($, oakEgg(dex, perks, help.powering, goldSilver()))
+  await saveIncubator($, { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
   await shinyDueSpent($)
   smallToast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))
   panesChanged()
 }
-async function warm($, saved, workMs) {
+// The helpers' turn at the incubator as read: the Fire helper warming an Egg still warming, as long
+// as the turn took, an Electric one powering beside it; or the Electric one powering it empty, but
+// for a turn the line's Egg goes in. Each as incubatorWorked has the one that worked, or none.
+async function helpersAt($, saved, workMs, first) {
+  if (saved.egg) {
+    if (!(workMs > 0) || incubatorStage(saved, perksNow()) !== 'warming') return {}
+    const warming = await incubatorWorked($, 'fire', workMs)
+    return { warming, powering: warming && (await incubatorWorked($, 'electric', 1)) }
+  }
+  return first ? {} : { powering: await incubatorWorked($, 'electric', 1) }
+}
+// The Egg warmed by a turn's work, so much faster as the Fire helper warms it while it lasts, which
+// is kept among those that warmed it
+async function warm($, saved, workMs, { warming, powering }) {
   const need = warmthNeeded(saved.egg, perksNow())
-  const worked = Math.min(need, saved.worked + workMs)
+  const more = warming ? (warmthMore(warming.state, warming.name, saved.egg, Boolean(powering)) - 1) * warming.paced : 0
+  const worked = Math.min(need, saved.worked + workMs + more)
+  const warmers = warming && !saved.warmers.includes(warming.name) ? [...saved.warmers, warming.name].slice(-WARMERS_KEPT) : saved.warmers
   const carried = Boolean(await savedEgg($))
   if (worked < need || carried) {
     if (worked >= need && saved.worked < need) smallToast($, '🥚 ' + t("The Egg in Professor Oak's incubator is ready! It comes to you once you carry none."))
-    await $.store.set(INCUBATOR_KEY, { ...saved, worked })
+    await saveIncubator($, { ...saved, worked, warmers })
     return tabsChanged([LAB_PANE_ID])
   }
   // Handed over, then read back: cleared from the incubator only if the Egg carried is this one, so
-  // another Egg started meanwhile takes nothing from it
-  const egg = { ...saved.egg, steps: saved.egg.total, ready: true }
+  // another Egg started meanwhile takes nothing from it; the helpers that warmed it go with it
+  const egg = { ...saved.egg, steps: saved.egg.total, ready: true, ...(warmers.length > 0 ? { warmedBy: warmers } : {}) }
   await $.store.set(EGG_KEY, egg)
   if (JSON.stringify(await savedEgg($)) !== JSON.stringify(egg)) return
   S.egg = egg
-  await $.store.set(INCUBATOR_KEY, { egg: null, worked: 0, empty: 0 })
+  await saveIncubator($, { egg: null, worked: 0, empty: 0 })
   smallToast($, '🥚 ' + t("The Egg from Professor Oak's incubator is yours, ready to hatch!"))
   panesChanged()
+}
+// A helper that warmed the Egg in it, evolved, named once as what it became
+export async function warmersMoved($, from, into) {
+  if (!isOpen('incubator') || !(await restoreSettled($))) return
+  const raw = await $.store.get(INCUBATOR_KEY)
+  const saved = incubatorFrom(raw)
+  if (!saved?.warmers.includes(from) || !(await claimedAsRead($, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, raw))) return
+  await saveIncubator($, { ...saved, warmers: [...new Set(saved.warmers.map((name) => (name === from ? into : name)))] })
 }
 // The incubator for the Lab: its Egg and how far along, or how long till Oak's own
 export async function incubatorView($) {

@@ -3,7 +3,7 @@
 // the research, the incubator, the mon he studies, and the corkboard of those he studied, with what
 // the research grows there; the day's assignment, what to catch next, his tip
 // of the day, his rating of your Pokédex and the next one, the research desk as the Pokédex's goals
-// have it, the mon he studies (Lv. 6), his incubator (Lv. 8), the shelf of his Who's that Pokémon?
+// have it, the mon he studies (Lv. 6), his incubator (Lv. 8) and its helpers from your Box, the shelf of his Who's that Pokémon?
 // mons, and his notes, newest first. Your trophies and his study of your week are in your room. In a terminal, the same in words but
 // the picture, the shelf's mons, and the notes, which /pokemon oak lists.
 
@@ -27,6 +27,9 @@ import { S } from '../state.js'
 import { tabFold } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
+import { INCUBATOR_BOARD, incubatorRoles, pickIncubatorHelper, setIncubatorMode } from './incubatorwork.js'
+import { isRolePress, roleCommand, roleLine, rolePress, roleSection, roleWords } from './jobroles.js'
+import { INCUBATOR_ROLES } from '../incubatorwork.js'
 import { freshRoom, stepRoom, visitorLine } from './labroom.js'
 import { isChampion } from './league.js'
 import { variantOf } from '../ranch.js'
@@ -84,8 +87,8 @@ function roomOpen(data) {
   return { open, teamMons, aquarium: Boolean(growth.aquarium) }
 }
 // What the picture shows now: the hour and the weather, the trophies, the growths, the corkboard,
-// Oak and a visitor where they stand, the incubator, the mon on the examination table, and which of
-// the mons shown are your shiny ones
+// Oak and a visitor where they stand, the incubator and its helpers at work, the mon on the
+// examination table, and which of the mons shown are your shiny ones
 function labScene(data) {
   const room = S.labRoom ?? freshRoom()
   const specimen = specimenOn(data)
@@ -103,6 +106,7 @@ function labScene(data) {
     oak: { npc: 'oak', x: oak.x, y: oak.y, walking: oak.walking, nap: oak.nap },
     visitor: visitor && { ...(visitor.mon ? { mon: visitor.mon } : { npc: visitor.npc }), x: visitor.x, y: visitor.y, walking: visitor.walking },
     incubator: data.incubator && { egg: data.incubator.egg, share: data.incubator.share ?? 0, level: data.incubator.level },
+    helpers: data.incubator ? INCUBATOR_ROLES.flatMap((role) => (S.incubatorWorking[role] ? [{ role, name: S.incubatorWorking[role], variant: variantOf(S.incubatorWorking[role]) }] : [])) : [],
     specimen: specimen && { name: specimen.name, variant: variantOf(specimen.name) },
   }
 }
@@ -130,6 +134,7 @@ export async function labData($) {
     photoResearch: studied.slice(0, BOARD_MOST).map((one) => (research ? researchHead(researchOf(dexKey(one.key), research[dexKey(one.key)], facts)) : null)),
     specimen: await specimenView($),
     incubator: await incubatorView($),
+    incubatorRoles: isOpen('incubator') && !S.cozy ? await incubatorRoles($) : [],
     tip: tipOfDay(day, isOpen),
     rated: Number(await $.store.get(DEX_RATED_KEY)) || 0,
     caught: S.caughtCount,
@@ -234,7 +239,7 @@ const SPOT_CARDS = {
   desk: (data) => ['🖥️ ' + t('His research desk'), ...assignmentLines(data).map((line) => '📋 ' + line), ...data.research],
   balls: (data) => ['🎯 ' + t('What to catch next'), ...data.advice],
   shelf: (data) => ['💡 ' + data.tip],
-  incubator: (data) => ['🥚 ' + t('His incubator'), ...incubatorLines(data)],
+  incubator: (data) => ['🥚 ' + t('His incubator'), ...incubatorLines(data), ...data.incubatorRoles.map((view) => roleLine(INCUBATOR_BOARD, view)).filter(Boolean)],
   exam: (data) => ['🔍 ' + t('His examination table'), ...specimenLines(data)],
   aquarium: (data) => [tankLine(data.growth.aquarium, '🐟 The aquarium, with your Water kinds: {mons}.', '🐟 The aquarium, waiting for a Water kind of yours.')],
   terrarium: (data) => [tankLine(data.growth.terrarium, '🌿 The terrarium, with your Grass kinds: {mons}.', '🌿 The terrarium, waiting for a Grass kind of yours.')],
@@ -267,6 +272,7 @@ export function labText(data) {
     ...(isOpen('specimen') ? specimenLines(data) : []),
     ...(isOpen('specimen') && data.specimen?.until === null ? [t('/pokemon specimen send sends it.')] : []),
     ...(data.incubator ? incubatorLines(data) : []),
+    ...data.incubatorRoles.flatMap((view) => roleWords(INCUBATOR_BOARD, view)),
     t("Who's that Pokémon? shelf: {n} so far.", { n: data.shelf.length }),
     ...(data.typeShelf.length > 0 ? [rightSoFar(data)] : []),
     ...(data.loreShelf.length > 0 ? [loreRightSoFar(data)] : []),
@@ -316,6 +322,44 @@ function noteRows({ Box, Text }, data) {
   return [...days, ...(older > 0 ? [Text({ dimColor: true, children: [t('And {n} older notes.', { n: older })] })] : [])]
 }
 
+// His research desk: what the research has come to, and the mons he studied in a frame of their
+// own under it, folded under its title; none with neither
+function deskRows(elements, data, columns) {
+  const { Box, Text } = elements
+  const studied = isOpen('specimen') ? studiedLines(data) : []
+  if (data.research.length === 0 && studied.length === 0) return []
+  const fold = studied.length > 0 ? [tabFold(elements, { name: 'lab-studied', title: '📌 ' + t('STUDIED MONS'), framed: true }, studied.map((line) => Text({ children: [line] })))] : []
+  return [Box({ flexDirection: 'column', children: [sectionBreak(elements, '🔬 ' + t('RESEARCH DESK'), columns), ...data.research.map((line) => Text({ children: [line] })), ...fold] })]
+}
+
+// The incubator's helpers from your Box under it, each role in a frame of its own
+const helperRows = (elements, data) =>
+  data.incubatorRoles.length > 0
+    ? [elements.Text({ bold: true, children: [t('🧑‍🔬 Helpers from your Box')] }), ...data.incubatorRoles.map((view) => roleSection(elements, INCUBATOR_BOARD, view, { open: Boolean(S.incubatorRegisterOpen[view.role]), sort: S.incubatorRegisterSort[view.role] ?? 'dex' }))]
+    : []
+
+// /pokemon incubator [fire|electric [auto|manual|none|<mon>|list [sort]]]: the incubator's helpers,
+// a role's helpers picked so, one picked, none, or its register sorted as asked
+export async function incubatorCommand($, typed) {
+  const [role, ...rest] = typed.toLowerCase().split(' ')
+  if (!role) return { text: (await incubatorRoles($)).flatMap((view) => roleWords(INCUBATOR_BOARD, view)).join('\n') }
+  if (!INCUBATOR_ROLES.includes(role)) return { text: t('The incubator has two roles: {roles}.', { roles: INCUBATOR_ROLES.join(', ') }) }
+  const acts = { view: async () => (await incubatorRoles($)).find((view) => view.role === role), setMode: (mode) => setIncubatorMode($, role, mode), pick: (name) => pickIncubatorHelper($, role, name) }
+  return roleCommand(INCUBATOR_BOARD, role, { asked: rest.join(' '), typed: typed.split(' ').slice(1).join(' ') }, acts)
+}
+
+// The Lab's own presses of the incubator's helpers: a role's helpers picked so, one picked, its
+// register folded, or sorted
+export const isIncubatorPress = (key) => isRolePress(INCUBATOR_BOARD, key)
+export async function pressIncubatorTab($, key) {
+  const press = rolePress(INCUBATOR_BOARD, key)
+  if (press?.what === 'mode') return setIncubatorMode($, press.role, press.value)
+  if (press?.what === 'help') return pickIncubatorHelper($, press.role, press.value || null)
+  if (press?.what === 'fold') S.incubatorRegisterOpen = { ...S.incubatorRegisterOpen, [press.role]: !S.incubatorRegisterOpen[press.role] }
+  if (press?.what === 'sort' && INCUBATOR_BOARD.sorts.includes(press.value)) S.incubatorRegisterSort = { ...S.incubatorRegisterSort, [press.role]: press.value }
+  tabChangedAlone(LAB_PANE_ID)
+}
+
 // The tab on the desktop, columns wide, the room a whole number of CSS pixels a pixel, and what a
 // visitor says under it
 export function labScreen(elements, data, columns) {
@@ -334,15 +378,22 @@ export function labScreen(elements, data, columns) {
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
-      ...(data.research.length > 0 ? [Box({ flexDirection: 'column', children: [sectionBreak(elements, '🔬 ' + t('RESEARCH DESK'), columns), ...data.research.map((line) => Text({ children: [line] }))] })] : []),
+      ...deskRows(elements, data, columns),
       ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary', frame: FRAME_GOLD }])] : [] }) : []),
-      ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns }) : []),
-      // What he kept from before, folded under its titles
+      ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns, after: helperRows(elements, data) }) : []),
+      // His quizzes, a frame each, folded under its title
+      Box({
+        flexDirection: 'column',
+        gap: 1,
+        children: [
+          sectionBreak(elements, '🎓 ' + t('QUIZZES'), columns),
+          tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?"), framed: true }, shelfRows(elements, data, columns - 4)),
+          tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ'), framed: true }, data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]),
+          tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ'), framed: true }, data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]),
+        ],
+      }),
+      // What he kept from before, folded under its title
       sectionBreak(elements, '🗄 ' + t('ARCHIVE'), columns),
-      ...(isOpen('specimen') && studiedLines(data).length > 0 ? [tabFold(elements, { name: 'lab-studied', title: '📌 ' + t('STUDIED MONS') }, studiedLines(data).map((line) => Text({ children: [line] })))] : []),
-      tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?") }, shelfRows(elements, data, columns - 2)),
-      tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ') }, data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]),
-      tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ') }, data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]),
       tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES') }, noteRows(elements, data)),
     ],
   })

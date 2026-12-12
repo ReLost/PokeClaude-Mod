@@ -1,9 +1,10 @@
 // Professor Oak's lab as the Lab tab's picture, a room seen from above and in front, LAB_SIZE
 // pixels: a back wall with the window, his research map and posters, the corkboard of the mons he
 // studied, and the bookshelf; side walls going in; and a plank floor with his stations: the table
-// with three Poké Balls, his desk with its PC and a mug of coffee, the incubator, the examination
-// table, and as the research grows the aquarium, the terrarium, and the telescope. Oak walks
-// between them, a visitor drops by now and then, and the window shows the hour and the weather.
+// with three Poké Balls, his desk with its PC and a mug of coffee, the incubator with its helpers
+// from your Box, the examination table, and as the research grows the aquarium, the terrarium, and
+// the telescope. Oak walks between them, a visitor drops by now and then, and the window shows the
+// hour and the weather.
 // It's drawn as a back layer that changes slowly, a front layer of what moves, and a light over
 // both at night; each is kept once made. play/labroom.js moves the scene; this draws it.
 
@@ -183,6 +184,24 @@ function incubatorStamps(x, y, { egg, share, level }, frame) {
 }
 export const INCUBATOR_AT = [38, 70]
 
+// The incubator's helpers from your Box beside it, at its foot, each as big as its sprite up to
+// HELPER_MOST: the Fire mon on its left, breathing a flame at the dome, and the Electric mon on its
+// right, a spark jumping at it, each a frame bigger, the next smaller
+const HELPER_MOST = 32
+const FLAME = { a: 0xf08030, b: 0xf8d048, c: 0xd04020 }
+const FLAMES = [['...b.', '..bb.', '.aab.', 'caab.', '.ca..'], ['.....', '..b..', '.ab..', 'caab.', '.ca..']]
+const SPARK = { y: 0xf8e048, w: 0xfffff0 }
+const SPARKS = [['...y.', '..yw.', '.yyy.', '..wy.', '..y..'], ['.....', '.....', '...y.', '..y..', '...y.']]
+function helperStamps({ role, name, variant }, frame) {
+  if (!SPRITES[name]) return []
+  const mon = shrunk(name, variant, HELPER_MOST)
+  const [x0, y0] = INCUBATOR_AT
+  const x = role === 'fire' ? x0 - mon.rows[0].length : x0 + INCUBATOR_SIZE[0]
+  const top = y0 + INCUBATOR_SIZE[1] - mon.rows.length + lift(mon.rows)
+  const glow = role === 'fire' ? stamp(x0 - 1, y0 + 9, FLAMES[frame % 2], FLAME) : stamp(x0 + 19, y0 + 9, SPARKS[frame % 2], SPARK)
+  return [glow, stamp(x, top, mon.rows, mon.colors)]
+}
+
 // The mon he studies, on his examination table, a magnifier passing over it a step a frame
 const MAGNIFIER = ['.CCC..', 'C1..C.', 'C...C.', 'C...C.', '.CCC..', '....c.', '.....c']
 const EXAM_TABLE = ['T'.repeat(30), 't'.repeat(30), ...block(2, 5, 't').map((legs) => '..' + legs + '.'.repeat(22) + legs + '..')]
@@ -237,12 +256,15 @@ function personStamps(who, { frame, shiny }) {
 }
 // The front layer: what moves, and what stands on the floor among it, nearest first, so it's drawn
 // over what's behind it
+const HELPERS_Y = INCUBATOR_AT[1] + INCUBATOR_SIZE[1] - 4
 function frontStamps(scene) {
   const { frame } = scene
   const look = labLook(frame)
   const placed = [
     ...[scene.oak, ...(scene.visitor ? [scene.visitor] : [])].map((who) => ({ y: who.y, stamps: personStamps(who, scene) })),
     ...(scene.incubator ? [{ y: INCUBATOR_AT[1] + INCUBATOR_SIZE[1], stamps: incubatorStamps(...INCUBATOR_AT, scene.incubator, frame) }] : []),
+    // The helpers beside the incubator, behind Oak at it and a visitor passing
+    ...(scene.incubator ? (scene.helpers ?? []).map((helper) => ({ y: HELPERS_Y, stamps: helperStamps(helper, frame) })) : []),
     ...(scene.specimen ? [{ y: EXAM_AT[1] + EXAM_TABLE.length, stamps: specimenStamps(scene.specimen, frame) }] : []),
     ...tankPlaces(scene),
   ].toSorted((a, b) => b.y - a.y)
@@ -265,7 +287,7 @@ const fronts = new Map()
 export function labRoom(scene) {
   const backKey = JSON.stringify([scene.sky, scene.rain, scene.board, scene.shiny, scene.trophies, scene.growth.telescope])
   const frame = scene.growth.aquarium?.length ? scene.frame : scene.frame % LOOKS_EVERY
-  const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.specimen, scene.growth, scene.shiny, scene.sky, scene.rain])
+  const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.helpers, scene.specimen, scene.growth, scene.shiny, scene.sky, scene.rain])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: lightSvg(scene.sky) }
 }
 

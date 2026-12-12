@@ -6,7 +6,7 @@
 // folded under its head, and the helpers in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY } from '../clients.js'
 import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
 import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
@@ -14,13 +14,13 @@ import { cardLines, herbariumHead, herbariumLines, isComplete, isGold } from '..
 import { itemSize, itemSvg } from '../item-icons.js'
 import { dexGrid } from '../pokedex.js'
 import { itemName, t } from '../i18n.js'
-import { nameOf } from '../records.js'
 import { displayName } from '../names.js'
 import { seeGuest } from './garden.js'
 import { S } from '../state.js'
 import { skyOf } from '../weather.js'
-import { benchNow, guestNow, spearowNow, couldHelp, GARDEN_MODES, gardenRoles, pickGardenHelper, ROLE_WORDS, roleHead, roleLine, roleRegisterFull, roleRegisterHead, roleRegisterLines, setGardenMode, weatherNow } from './gardenwork.js'
-import { helperLabel, REGISTER_SORTS } from './jobs.js'
+import { benchNow, guestNow, spearowNow, GARDEN_BOARD, gardenRoles, pickGardenHelper, setGardenMode, weatherNow } from './gardenwork.js'
+import { isRolePress, pressesOf, roleCommand, rolePress, roleSection as roleSectionOf, roleWords } from './jobroles.js'
+import { REGISTER_SORTS } from './jobs.js'
 import { pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 
@@ -69,7 +69,7 @@ const FRAME_PRESSED = 'success'
 const SECTION_EDGES = 4
 function herbariumSection(elements, herbarium, columns) {
   const open = Boolean(S.gardenRegisterOpen[HERBARIUM_FOLD])
-  const fold = buttonsClient(elements, 'garden-herbarium-fold', [{ key: FOLD_PRESS + HERBARIUM_FOLD, label: (open ? '▾ ' : '▸ ') + herbariumHead(herbarium), plain: true, bold: true }])
+  const fold = buttonsClient(elements, 'garden-herbarium-fold', [{ key: pressesOf(GARDEN_BOARD).fold + HERBARIUM_FOLD, label: (open ? '▾ ' : '▸ ') + herbariumHead(herbarium), plain: true, bold: true }])
   const berries = Object.entries(GARDEN_BERRIES)
   const card = ([key, berry]) => ({
     key,
@@ -99,41 +99,8 @@ function gardenPicture(elements, data, columns) {
   return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingOf(data) }, { alt: t('Your garden'), columns, size: GARDEN_SIZE })] })
 }
 
-// A role in a frame of its own: what it does, its helpers picked so with radio buttons, by hand each
-// one that may help, the one working now, or what could help; and its register in a frame of its own
-// within, folded under its head, sorted as picked, that frame gold once every kind is in it
-const MODE_LABELS = { auto: '🔄 Take turns by themselves', manual: '✋ Picked by hand', none: '🚫 No helper' }
-const SORT_LABELS = { dex: '📖 Pokédex', rest: '😴 Rest', knack: '🎯 Favorite', rank: '🏅 Rank' }
-export const MODE_PRESS = 'garden-mode:'
-export const HELP_PRESS = 'garden-help:'
-export const FOLD_PRESS = 'garden-register-fold:'
-export const SORT_PRESS = 'garden-register-sort:'
-function roleSection(elements, view) {
-  const { Box, Text } = elements
-  const { role } = view
-  const modes = GARDEN_MODES.map((mode) => ({ key: MODE_PRESS + role + ':' + mode, label: t(MODE_LABELS[mode]) }))
-  const picks = view.helpers.map((helper) => ({ key: HELP_PRESS + role + ':' + helper.name, label: helperLabel(helper) }))
-  const now = roleLine(view)
-  const open = Boolean(S.gardenRegisterOpen[role])
-  const sort = S.gardenRegisterSort[role] ?? 'dex'
-  const fold = buttonsClient(elements, 'garden-register-fold-' + role, [{ key: FOLD_PRESS + role, label: (open ? '▾ ' : '▸ ') + roleRegisterHead(view), plain: true, bold: true }])
-  const labels = { ...SORT_LABELS, ...ROLE_WORDS[role].sorts }
-  const sorts = REGISTER_SORTS.map((by) => ({ key: SORT_PRESS + role + ':' + by, label: t(labels[by]) }))
-  const register = open ? [Text({ dimColor: true, children: [t('Sort by:')] }), buttonsClient(elements, 'garden-register-sort-' + role, radioButtons(sorts, SORT_PRESS + role + ':' + sort)), ...roleRegisterLines(view, sort).map((line, i) => Text({ ...(i === 0 ? { dimColor: true } : {}), children: [line] }))] : []
-  return Box({
-    flexDirection: 'column',
-    borderStyle: 'round',
-    borderColor: FRAME_GREY,
-    paddingX: 1,
-    children: [
-      Text({ bold: true, children: [roleHead(role)] }),
-      view.helpers.length > 0 ? buttonsClient(elements, 'garden-mode-' + role, radioButtons(modes, MODE_PRESS + role + ':' + view.mode)) : Text({ dimColor: true, children: [couldHelp(role)] }),
-      ...(view.mode === 'manual' && view.helpers.length > 0 ? [buttonsClient(elements, 'garden-help-' + role, radioButtons(picks, HELP_PRESS + role + ':' + (view.picked ?? '')))] : []),
-      ...(now ? [Text({ children: [now] })] : []),
-      ...(view.register.length > 0 ? [Box({ flexDirection: 'column', borderStyle: 'round', borderColor: roleRegisterFull(view) ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...register] })] : []),
-    ],
-  })
-}
+// The garden's presses: its roles' as play/jobroles.js has them, and the herbarium's fold among them
+const roleSection = (elements, view) => roleSectionOf(elements, GARDEN_BOARD, view, { open: Boolean(S.gardenRegisterOpen[view.role]), sort: S.gardenRegisterSort[view.role] ?? 'dex' })
 
 // The tab on the desktop
 export function gardenPane(elements, data, columns) {
@@ -164,15 +131,6 @@ export function gardenPane(elements, data, columns) {
 }
 
 // The garden in words, as /pokemon garden and a terminal's tab say it
-const modeWords = (role, mode) =>
-  mode === 'auto'
-    ? t('🔄 They take turns by themselves; /pokemon garden {role} <mon> picks one by hand, /pokemon garden {role} none does without.', { role })
-    : mode === 'manual'
-      ? t('✋ Picked by hand; /pokemon garden {role} auto has them take turns, /pokemon garden {role} none does without.', { role })
-      : t('🚫 No helper: /pokemon garden {role} auto has them take turns, or /pokemon garden {role} <mon> picks one.', { role })
-// A role in words: what it does, the one at it, picked by hand and away, or every one resting, and
-// how its helpers are picked, or what could help
-const roleWords = (view) => [roleHead(view.role), roleLine(view), view.helpers.length > 0 ? modeWords(view.role, view.mode) : couldHelp(view.role)].filter(Boolean)
 export const gardenText = (data, auto) =>
   [
     t('Your garden:'),
@@ -182,7 +140,7 @@ export const gardenText = (data, auto) =>
     ...data.garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })),
     ...herbariumLines(data.herbarium),
     t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')),
-    ...data.roles.flatMap(roleWords),
+    ...data.roles.flatMap((view) => roleWords(GARDEN_BOARD, view)),
   ].join('\n')
 
 // /pokemon garden [water|grass|bug [auto|manual|none|<mon>|list [sort]]]: the garden, a role's
@@ -196,46 +154,23 @@ export async function gardenCommand($, typed) {
     return { text: gardenText(data, S.autoGarden) }
   }
   if (!ROLES.includes(role)) return { text: t('The garden has three roles: {roles}.', { roles: ROLES.join(', ') }) }
-  if (asked === 'list' || asked.startsWith('list ')) {
-    const by = asked.slice('list'.length).trim() || 'dex'
-    if (!REGISTER_SORTS.includes(by)) return { text: t('The register sorts by {sorts}.', { sorts: REGISTER_SORTS.join(', ') }) }
-    const view = (await gardenData($)).roles.find((v) => v.role === role)
-    return { text: [roleRegisterHead(view), ...roleRegisterLines(view, by)].join('\n') }
-  }
-  if (GARDEN_MODES.includes(asked)) {
-    await setGardenMode($, role, asked)
-    const view = (await gardenData($)).roles.find((v) => v.role === role)
-    if (asked !== 'none' && view.helpers.length === 0) return { text: couldHelp(role) }
-    if (asked === 'manual' && view.picked) return { text: t('{name} keeps to the garden now, resting as it tires.', { name: nameOf(view.picked) }) }
-    return { text: modeWords(role, view.mode) }
-  }
-  if (asked) {
-    if (!(await pickGardenHelper($, role, asked))) return { text: t("{mon} can't help in that role now: a mon of the role's type in your Box can, while it's out of your party, off the show, at no other job, and not down.", { mon: typed.split(' ').slice(1).join(' ') }) }
-    return { text: t('{name} helps in the garden now.', { name: nameOf(asked) }) }
-  }
-  return { text: roleWords((await gardenData($)).roles.find((v) => v.role === role)).join('\n') }
+  const acts = { view: async () => (await gardenRoles($)).find((view) => view.role === role), setMode: (mode) => setGardenMode($, role, mode), pick: (name) => pickGardenHelper($, role, name) }
+  return roleCommand(GARDEN_BOARD, role, { asked, typed: typed.split(' ').slice(1).join(' ') }, acts)
 }
 
 // The tab's own presses: a role's helpers picked so, one picked, its register or the herbarium
 // folded, or a register sorted
 export async function pressGardenTab($, key) {
-  if (key.startsWith(MODE_PRESS)) {
-    const [role, mode] = key.slice(MODE_PRESS.length).split(':')
-    return setGardenMode($, role, mode)
-  }
-  if (key.startsWith(HELP_PRESS)) {
-    const [role, name] = key.slice(HELP_PRESS.length).split(':')
-    return pickGardenHelper($, role, name || null)
-  }
-  if (key.startsWith(FOLD_PRESS)) {
-    const role = key.slice(FOLD_PRESS.length)
-    S.gardenRegisterOpen = { ...S.gardenRegisterOpen, [role]: !S.gardenRegisterOpen[role] }
+  const press = rolePress(GARDEN_BOARD, key)
+  if (press?.what === 'mode') return setGardenMode($, press.role, press.value)
+  if (press?.what === 'help') return pickGardenHelper($, press.role, press.value || null)
+  if (press?.what === 'fold') {
+    S.gardenRegisterOpen = { ...S.gardenRegisterOpen, [press.role]: !S.gardenRegisterOpen[press.role] }
     return tabChangedAlone(GARDEN_PANE_ID)
   }
-  if (key.startsWith(SORT_PRESS)) {
-    const [role, by] = key.slice(SORT_PRESS.length).split(':')
-    if (REGISTER_SORTS.includes(by)) S.gardenRegisterSort = { ...S.gardenRegisterSort, [role]: by }
+  if (press?.what === 'sort') {
+    if (REGISTER_SORTS.includes(press.value)) S.gardenRegisterSort = { ...S.gardenRegisterSort, [press.role]: press.value }
     return tabChangedAlone(GARDEN_PANE_ID)
   }
 }
-export const isGardenPress = (key) => [MODE_PRESS, HELP_PRESS, FOLD_PRESS, SORT_PRESS].some((press) => key.startsWith(press))
+export const isGardenPress = (key) => isRolePress(GARDEN_BOARD, key)

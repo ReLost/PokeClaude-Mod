@@ -68,6 +68,7 @@ import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
 import { releaseDigHelper, settleDigHelper } from './ruinsdig.js'
 import { settleGardenHelpers } from './gardenwork.js'
+import { settleIncubatorHelpers } from './incubatorwork.js'
 import { stepAlph } from './alph.js'
 import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 
@@ -187,13 +188,14 @@ export function tick($) {
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
-    // The dig's and the garden's helpers as what may help changes here, before the Ranch counts
+    // The dig's, the garden's, and the incubator's helpers as what may help changes here, before the Ranch counts
     // who's on it; a job shut holds none from the others; the garden's visitor noted, and
     // Shuckle's juice made
     if (S.tick % SETTLE_DIG_TICKS === 0) {
       if (ruinsOpen()) guarded($, () => settleDigHelper())
       else releaseDigHelper()
       guarded($, () => settleGardenHelpers())
+      guarded($, () => settleIncubatorHelpers())
       single($, 'gardenGuest', () => stepGardenGuest($))
       single($, 'shuckleJuice', () => stepShuckleJuice($))
     }

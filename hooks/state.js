@@ -741,6 +741,16 @@ export const S = {
   juiceTriedAt: -Infinity,
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴
   gardenResting: '',
+  // The incubator's helpers as play/incubatorwork.js last read or saved them, the one working in
+  // each role and those resting as the Lab was last drawn, and the Lab's role registers folded open
+  // and how each is sorted
+  incubatorWork: null,
+  incubatorWorking: {},
+  incubatorResting: '',
+  incubatorRegisterOpen: {},
+  incubatorRegisterSort: {},
+  // Where Professor Oak's incubator stands as last read, empty, warming, or ready, or null till read
+  incubatorStage: null,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a
   // while passes, and when that last was
   gardenWorkDue: 0,

@@ -16,12 +16,12 @@ import { letterName } from '../unown.js'
 import { callUnown } from './alph.js'
 import { giveItem, slipIn } from './bag.js'
 import { note } from './journaling.js'
-import { awayOf, dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, REGISTER_SORTS, registerJob, registerOf, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
+import { awayOf, dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, REGISTER_SORTS, readShownLast, registerJob, registerOf, registerText, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
 import { setDrawn, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID, ROOM_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
-import { ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, ALPH_DUE_KEY, ALPH_ORNAMENTS_KEY, MON_KEY } from '../storekeys.js'
+import { ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, ALPH_DUE_KEY, ALPH_ORNAMENTS_KEY } from '../storekeys.js'
 
 // The dig as a job: its register's gifts and turns, and the mons that may help, a Ground or Rock one
 // in your Box, as play/jobs.js has them
@@ -30,10 +30,6 @@ const DIG = { kinds: DIGGERS, can: canDig, giftsOf, rankOf, isResting, nextHelpe
 export const diggers = () => helpersOf(JOB, DIG)
 export const DIG_MODES = JOB_MODES
 
-// The mon on show in the session that picked last, while another session is open to show it
-async function readShownLast($) {
-  S.shownLast = S.sessionsOpen.length > 1 ? await $.store.get(MON_KEY) : null
-}
 // The dig as saved, read with the mon on show in another session, kept as this session last read
 // it, the helper digging with it
 export async function readDig($) {
@@ -228,17 +224,21 @@ export const registerFull = (dig) => kindsFound(dig.register) === KINDS.length
 export const registerHead = (dig) => t("📒 Diggers' register {n}/{all}", { n: kindsFound(dig.register), all: KINDS.length }) + (registerFull(dig) ? ' ✓' : '')
 const doing = (entry) => (entry.working ? ' ⛏️' : entry.resting ? ' 😴' : entry.away ? ' · ' + t('away from the dig') : '')
 const KNACK_ORDER = Object.keys(KNACK_NAMES)
-export function registerLines(dig, by = 'dex') {
+export function registerParts(dig, by = 'dex') {
   const missing = KINDS.length - kindsFound(dig.register)
-  return [
-    t('⛏️ power · 💪 stamina · 😴 rest · 🎯 knack'),
-    ...sortedBy(dig.register, by, KNACK_ORDER).flatMap((entry) => [
-      nameOf(entry.name) + ' · ' + t(entry.rank) + doing(entry),
-      '   ⛏️ ' + dots(entry.gifts.power) + '  💪 ' + dots(entry.gifts.stamina) + '  😴 ' + dots(entry.gifts.rest) + '  🎯 ' + t(KNACK_NAMES[entry.gifts.knack]),
-    ]),
-    ...(missing > 1 ? ['❔ ' + t('{n} more Ground or Rock kinds still to find for the register.', { n: missing })] : missing === 1 ? ['❔ ' + t('One more Ground or Rock kind still to find for the register.')] : []),
-  ]
+  return {
+    marks: t('⛏️ power · 💪 stamina · 😴 rest · 🎯 knack'),
+    entries: sortedBy(dig.register, by, KNACK_ORDER).map((entry) => ({
+      working: entry.working,
+      lines: [
+        nameOf(entry.name) + ' · ' + t(entry.rank) + doing(entry),
+        '   ⛏️ ' + dots(entry.gifts.power) + '  💪 ' + dots(entry.gifts.stamina) + '  😴 ' + dots(entry.gifts.rest) + '  🎯 ' + t(KNACK_NAMES[entry.gifts.knack]),
+      ],
+    })),
+    missing: missing > 1 ? ['❔ ' + t('{n} more Ground or Rock kinds still to find for the register.', { n: missing })] : missing === 1 ? ['❔ ' + t('One more Ground or Rock kind still to find for the register.')] : [],
+  }
 }
+export const registerLines = (dig, by = 'dex') => registerText(registerParts(dig, by))
 
 export const COULD_HELP = 'A Ground or Rock mon in your Box, out of your party, could help at the dig.'
 

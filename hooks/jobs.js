@@ -55,15 +55,15 @@ export function jobOf({ kinds, ranks, pace, stamina, rest }) {
   // A turn's work, those that may help given: done at the helper's pace while it isn't resting, as
   // far as its strength lasts and the rest at your own, the helper tiring by it and its total
   // growing, and with the helpers taking turns, the next stepping in before and after. The state
-  // so moved on, and the work it came to.
+  // so moved on, the work it came to, and how much of it the helper did at its pace.
   function workOn(state, work, { helping, now }) {
     const turned = rotated(state, helping, now)
     const helper = workerOf(state, helping, now)
-    if (!helper) return { state: turned, done: work }
+    if (!helper) return { state: turned, done: work, paced: 0 }
     const paced = Math.min(work, staminaOf(helper) - doneOf(turned, helper, now))
     const done = paced * paceOf(turned, helper) + (work - paced)
     const did = { dug: doneOf(turned, helper, now) + paced, at: now, total: (turned.helpers[helper]?.total ?? 0) + paced }
-    return { state: rotated({ ...turned, helpers: { ...turned.helpers, [helper]: did } }, helping, now), done }
+    return { state: rotated({ ...turned, helpers: { ...turned.helpers, [helper]: did } }, helping, now), done, paced }
   }
 
   // The helpers as saved, each a kind of the register with its work kept in range
@@ -83,3 +83,7 @@ export function jobOf({ kinds, ranks, pace, stamina, rest }) {
 
   return { kinds, ranks, can, giftsOf, rankOf, paceOf, staminaOf, restOf, isResting, strengthOf, nextHelper, rotated, workerOf, workOn, helpersOf }
 }
+
+// A job's state as saved, its helpers each a kind of its register with its work kept in range,
+// taking turns unless saved otherwise
+export const jobStateOf = (job, saved) => ({ helper: typeof saved?.helper === 'string' ? saved.helper : null, auto: saved?.auto !== false, helpers: job.helpersOf(saved?.helpers) })

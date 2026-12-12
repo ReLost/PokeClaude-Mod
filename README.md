@@ -135,6 +135,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎯 What to catch next, his research map, his tip of the day, and how your Pokédex rates.
 - 🔍 From Lv. 6 he borrows a spare mon now and then for a day of study, sending it back with a gift; the mons he studied go up on his corkboard.
 - 🥚 From Lv. 8 his incubator warms a second Egg for you, better as your research grows.
+- 🔥 Mons from your Box help at the incubator: Fire ones warm its Egg, an Egg of their own type faster still, and Electric ones power it while it stands empty, so his own Egg comes sooner and rarer. The Egg's hatch in the Journal names who warmed it.
 - 👆 Rest the pointer on anything in the Lab for a closer look.
 - 📜 His notes, his quiz shelves, and the research desk; `/pokemon lab` tells the main things in words.
 - ☕ Cozy mode sets the Lab aside.
@@ -385,6 +386,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `bag` | Your items |
 | `use <item> [mon]` | Use an item, like `/pokemon use rare candy pidgey` |
 | `garden [water\|grass\|bug ...]` | Your berry garden, and its helpers in each role |
+| `incubator [fire\|electric ...]` | The helpers at Professor Oak's incubator, in each role |
 | `hatch`, `open` | Hatch the Egg once it's ready, or open a present |
 | `gift`, `redeem <code>` | Send a friend today's Mystery box, or open theirs |
 | `friend …` | Your friend code, or add or remove a friend |

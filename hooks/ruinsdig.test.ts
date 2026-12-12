@@ -298,6 +298,8 @@ test("the diggers' register unfolds under the dig, each kind with its rank, what
   expect(foldOf(open)).toBe("▾ 📒 Diggers' register 2/34")
   expect(text).toContain('Geodude · Archaeologist 😴')
   expect(text).toContain('Graveler · Novice ⛏️')
+  // The one digging framed, so its gifts show at a glance
+  expect(nodesOf(open).filter((n) => n.type === 'Box' && propsOf(n).borderColor === 'suggestion').map((n) => textOf(n))).toEqual(['Graveler · Novice ⛏️\n   ⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 evolution stones'])
   expect(text).toContain('⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 evolution stones')
   expect(text).toContain('❔ 32 more Ground or Rock kinds still to find for the register.')
   expect(await run($, 'dig list')).toContain('Geodude · Archaeologist 😴')

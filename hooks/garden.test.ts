@@ -265,6 +265,10 @@ test("the Garden tab picks each role's helpers with radio buttons, draws them at
   const open = textOf(await tab.drawn())
   expect(open).toContain('💧 watering power · 🪣 water supply · 😴 rest · 🎯 favorite')
   expect(open).toMatch(/Squirtle · Novice 💧\n {3}💧 [▰▱]{5} {2}🪣 [▰▱]{5} {2}😴 [▰▱]{5} {2}🎯 Oran Berry/)
+  // The one working framed in the register, the rest not
+  const framed = nodesOf(await tab.drawn()).filter((n) => n.type === 'Box' && propsOf(n).borderColor === 'suggestion').map((n) => textOf(n))
+  expect(framed).toHaveLength(1)
+  expect(framed[0]).toMatch(/^Squirtle · Novice 💧\n/)
   expect(buttonsOf(await tab.drawn(), 'garden-register-sort:water:').map((b) => b.label)).toEqual(['● 📖 Pokédex', '○ 💧 Watering power', '○ 🪣 Water supply', '○ 😴 Rest', '○ 🎯 Favorite', '○ 🏅 Rank'])
   expect(await run($, 'garden bug list')).toContain('🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favorite')
   expect(open).toContain('48 more Water kinds still to find for the register.')

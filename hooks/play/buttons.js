@@ -69,7 +69,7 @@ import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane, openRumoursPane } from './panes.js'
-import { LAB_PHOTO, LAB_SPOT } from './labpane.js'
+import { isIncubatorPress, LAB_PHOTO, LAB_SPOT, pressIncubatorTab } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
@@ -646,6 +646,7 @@ export async function pressButton($, key) {
     return openDexPane($, true)
   }
   if (key.startsWith(LAB_SPOT)) return
+  if (isIncubatorPress(key)) return S.cozy ? replyToast($, cozyAside("Professor Oak's Lab and his tips").text) : pressIncubatorTab($, key)
   // A chamber's door at the Ruins of Alph clicked, or its button, the inner chamber's too: its wall
   // shown under the scene, or hidden again
   if (key.startsWith('ruins-door:')) {

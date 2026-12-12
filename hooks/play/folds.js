@@ -1,16 +1,18 @@
 import { S } from '../state.js'
-import { buttonsClient } from '../clients.js'
+import { buttonsClient, FRAME_GREY } from '../clients.js'
 
 // A section under a title that folds it away, a ▸ or ▾ before the title saying which; what
-// can't wait, as a button to press today, stands under the title folded or not
-export function foldSection(elements, { key, title, open, always = [], gap = 0 }, children) {
+// can't wait, as a button to press today, stands under the title folded or not; framed, the
+// section stands in a frame of its own, its title and all, so it reads apart from the next
+export function foldSection(elements, { key, title, open, always = [], gap = 0, framed = false }, children) {
   const { Box } = elements
   const fold = buttonsClient(elements, key, [{ key, label: (open ? '▾ ' : '▸ ') + title, plain: true, bold: true }])
-  return Box({ flexDirection: 'column', gap, children: [fold, ...always, ...(open ? [Box({ flexDirection: 'column', gap, paddingLeft: 2, children })] : [])] })
+  const inner = open ? [Box({ flexDirection: 'column', gap, ...(framed ? {} : { paddingLeft: 2 }), children })] : []
+  return Box({ flexDirection: 'column', gap, ...(framed ? { borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1 } : {}), children: [fold, ...always, ...inner] })
 }
 
 // A long tab's section, folded till its title is pressed, as tabsOpen keeps it
-export const tabFold = (elements, { name, title, always }, children) => foldSection(elements, { key: 'tab-fold-' + name, title, open: S.tabsOpen.includes(name), always, gap: 1 }, children)
+export const tabFold = (elements, { name, title, always, framed }, children) => foldSection(elements, { key: 'tab-fold-' + name, title, open: S.tabsOpen.includes(name), always, gap: 1, framed }, children)
 
 // The sections unfolded as saved under key, cardOpen or tabsOpen, kept in S under the same
 // name, as the sync and a press read them; whether they changed

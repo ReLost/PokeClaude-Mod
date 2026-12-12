@@ -28,6 +28,7 @@ import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
 import { boxEmpty, hasRunAway, inBox, isAsleep, isAway, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
 import { gardenCommand } from './gardenpane.js'
+import { incubatorCommand } from './labpane.js'
 import { takeGardenBerry } from './garden.js'
 import { latestNewsText, NEWS, newsText } from '../news.js'
 import { installedCommand, updateCheckCommand, updateCommand, updateNotesCommand } from './updates.js'
@@ -553,6 +554,8 @@ async function answerCommand($, e) {
   } else if (asked === 'garden' || asked.startsWith('garden ')) {
     if (asked === 'garden' && S.bandSurface === 'desktop') await openGardenPane($, true)
     return gardenCommand($, asked.slice('garden'.length).trim())
+  } else if (asked === 'incubator' || asked.startsWith('incubator ')) {
+    return incubatorCommand($, asked.slice('incubator'.length).trim())
   } else if (asked === 'autogarden') {
     S.autoGarden = !S.autoGarden
     await $.store.set(AUTO_GARDEN_KEY, S.autoGarden)
@@ -807,7 +810,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

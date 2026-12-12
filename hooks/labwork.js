@@ -3,11 +3,12 @@
 // stones they wait for; your week of work as he studies it; the trophies his lab shows; the Box mon
 // he asks to study; and the incubator's pace. The save's side is play/labwork.js.
 
-import { caughtCountOf, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
-import { EGG_TURNS } from './egg.js'
+import { caughtCountOf, DEX, dexKey, isCaught, LEGENDARY, tierOf } from './dex.js'
+import { EGG_MONS, EGG_TURNS, eggAmong, eggsFor, newEgg, tierEgg } from './egg.js'
 import { evolutionsOf, itemsFor, levelEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { GYMS } from './gyms.js'
+import { KNACK_EGG_ONCE, rarerChance, rarerTier, sharesType } from './incubatorwork.js'
 import { counted } from './journal.js'
 import { andList, displayName } from './names.js'
 import { hashBy, merged } from './periods.js'
@@ -200,6 +201,21 @@ export function incubatorPerks(researched) {
 export const incubates = (egg) => Object.hasOwn(INCUBATOR_MS, egg?.tier)
 export const takesIn = (egg, perks) => incubates(egg) && (egg.tier !== 'rare' || perks.rare)
 export const warmthNeeded = (egg, perks) => INCUBATOR_MS[egg.tier] * perks.heat
+// Where the incubator stands: empty, warming an Egg, or with one ready to hand over
+export const incubatorStage = (incubator, perks) => (!incubator.egg ? 'empty' : incubator.worked < warmthNeeded(incubator.egg, perks) ? 'warming' : 'ready')
+// Oak's own Egg for it, by the wild's odds, an uncommon one in place of a rare one it doesn't take
+// yet; with an Electric helper powering it, { state, name } as it stood, once in KNACK_EGG_ONCE of
+// a mon sharing a type with it, else a tier rarer as often as its pace says
+export function oakEgg(dex, perks, powering, johto) {
+  const found = newEgg(dex, Math.random, johto)
+  const egg = takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random, johto)
+  if (!powering) return egg
+  const { state, name } = powering
+  const kin = Math.random() * KNACK_EGG_ONCE < 1 ? eggAmong(dex, eggsFor(EGG_MONS, johto).filter((key) => sharesType(name, key) && takesIn({ tier: tierOf(key) }, perks)), Math.random) : null
+  if (kin) return kin
+  const tier = Math.random() < rarerChance(state, name) ? rarerTier(egg.tier, perks.rare) : egg.tier
+  return tier === egg.tier ? egg : tierEgg(dex, tier, Math.random, johto)
+}
 
 // The Lab as the research grows: the aquarium at 20 kinds researched, its fish up to GROWTH_MONS of
 // your caught Water kinds, the terrarium at 40 with your Grass kinds, and the telescope at 75; the

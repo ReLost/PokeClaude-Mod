@@ -122,6 +122,10 @@ export const PL_NEWS = {
   // 1.2.4
   "The gardener's herbarium": 'Zielnik ogrodnika',
   '🌿 The Garden tab keeps a herbarium: a card for each kind of berry you pick, gold at 100. Fill it, and it joins your bookcase.': '🌿 Zakładka Ogród prowadzi zielnik: kartę dla każdego rodzaju zebranych jagód, złotą przy 100. Skompletuj go, a stanie na Twoim regale.',
+  // 1.3.0
+  "Professor Oak's incubator helpers": 'Pomocnicy przy inkubatorze Profesora Oaka',
+  '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.': '🔥 Ogniste mony z Twojego Boxa grzeją jajko w jego inkubatorze, a jajko swojego typu jeszcze szybciej.',
+  '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and rarer.': '⚡ Elektryczne mony zasilają go, gdy stoi pusty: jajko od Profesora Oaka przychodzi szybciej i bywa rzadsze.',
   // 1.2.3
   "Shuckle's Berry Juice": 'Berry Juice od Shuckle’a',
   '🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. The next feed takes it first: it fills more than a garden berry and heals a little.':

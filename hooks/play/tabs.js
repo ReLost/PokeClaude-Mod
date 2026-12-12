@@ -819,7 +819,7 @@ export function registerTabs(on) {
     const at = beforeAt(NEWS, S.newsBefore)
     const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
     // Every update as many as a drawn tree holds, the older ones left to /pokemon news all
-    const shown = S.newsAll ? newsFitting(NEWS, (n) => JSON.stringify(entry(n)).length) : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
+    const shown = S.newsAll ? newsFitting(NEWS, (n) => JSON.stringify(entry(n, true)).length) : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
     // The gold line under what came since it, so only while all of that shows
     const line = at > 0 && at <= shown.length ? sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD) : null
     const entries = shown.map((n, i) => entry(n, i > 0 && !(line && i === at)))

@@ -86,15 +86,18 @@ export function newEgg(dex, random, johto = true) {
   return { mon, key, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
-// An Egg of the tier given as a gift: one of EGG_MONS of that rarity, one not caught yet when
-// there is one, the babies only once Johto has opened
-export function tierEgg(dex, tier, random, johto = true) {
-  const bases = eggsFor(EGG_MONS, johto).filter((key) => tierOf(key) === tier)
-  const uncaught = bases.filter((key) => !isCaught(dex[key]))
-  const pool = uncaught.length > 0 ? uncaught : bases
+// An Egg of one of the mons given, one not caught yet when there is one; null with none given
+export function eggAmong(dex, mons, random) {
+  if (mons.length === 0) return null
+  const uncaught = mons.filter((key) => !isCaught(dex[key]))
+  const pool = uncaught.length > 0 ? uncaught : mons
   const mon = pool[Math.floor(random() * pool.length)]
+  const tier = tierOf(mon)
   return { mon, key: mon, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
+// An Egg of the tier given as a gift: one of EGG_MONS of that rarity, one not caught yet when
+// there is one, the babies only once Johto has opened
+export const tierEgg = (dex, tier, random, johto = true) => eggAmong(dex, eggsFor(EGG_MONS, johto).filter((key) => tierOf(key) === tier), random)
 
 // An event's present: an Egg holding one of its mons, one not caught yet when there is one
 export function giftEgg(mons, dex, random) {

@@ -508,7 +508,7 @@ const TERM_INTROS = {
 // The tab each command's first reply tells of in a terminal, as its tab's first look does
 export const COMMAND_TABS = {
   dex: DEX_PANE_ID, box: BOX_PANE_ID, party: PARTY_PANE_ID, bag: BAG_PANE_ID, garden: GARDEN_PANE_ID, gyms: GYMS_PANE_ID,
-  journal: JOURNAL_PANE_ID, rumours: RUMOURS_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID, room: ROOM_PANE_ID,
+  journal: JOURNAL_PANE_ID, rumours: RUMOURS_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID, incubator: LAB_PANE_ID, room: ROOM_PANE_ID,
 }
 
 // What a tab is for, while its first look waits in a save the guide started, or in this

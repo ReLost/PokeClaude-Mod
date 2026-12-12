@@ -9,6 +9,9 @@ import { dictionaryOf } from './ruinssky.js'
 import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
 import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
+import { INCUBATOR_JOBS } from './incubatorwork.js'
+import { LORE_QUESTIONS } from './lorequestions.js'
+import { ALL_TYPES } from './types.js'
 
 // A drawn tree may hold 100,000 characters, as JSON. Each tab here stays under it with room to
 // spare, in the save that draws it biggest: every mon caught, shiny, in Polish, its folds open.
@@ -172,6 +175,38 @@ test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the
     await view.unmount()
   }
   console.log('Ruins of Alph: ' + sizes.join(', '))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+})
+
+test("Professor Oak's Lab stays under the limit at its fullest: a year of each quiz shelf, every studied mon, his notes, the incubator's helpers with both registers of every kind, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+  const WEEK = 7 * 24 * 60 * 60 * 1000
+  const week = (i: number) => new Date(CAUGHT_AT + i * WEEK).toISOString().slice(0, 10)
+  const lore = Object.keys(LORE_QUESTIONS)
+  const quizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), mon: DEX[i], right: i % 3 > 0 }))
+  const typeQuizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), type: ALL_TYPES[i % ALL_TYPES.length], answer: ALL_TYPES[(i + 3) % ALL_TYPES.length], right: i % 2 > 0 }))
+  const loreQuizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), question: lore[i % lore.length], right: i % 4 > 0 }))
+  const specimens = DEX.map((key, i) => ({ key, day: week(i % 52), note: '{name} to okaz wyjątkowo zdrowy i ciekawski, choć próbuje zjeść każdy mój notatnik.' }))
+  const oakNotes = Array.from({ length: 100 }, (_, i) => ({ at: CAUGHT_AT + i * WEEK, text: FLAVOR }))
+  const roles = { fire: { helper: 'charizard', auto: false, helpers: {} }, electric: { helper: 'raichu', auto: false, helpers: {} } }
+  const saved = everyMonCaught({ ...researched(), partyPicks: [], specimen: { last: '2026-12-23' }, quizShelf, typeQuizShelf, loreQuizShelf, specimens, oakNotes, incubator: { egg: { mon: 'vulpix', key: 'vulpix', tier: 'common', variant: 'default', steps: 0, total: 300 }, worked: 0, empty: 0 }, incubatorWork: { roles }, tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes'] })
+  for (const kind of [...Object.keys(INCUBATOR_JOBS.fire.kinds), ...Object.keys(INCUBATOR_JOBS.electric.kinds)]) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 12).getTime())
+  const sizes: number[] = []
+  for (const [i, size] of SIZES.entries()) {
+    const view = await mountTab($, 'lab', size)
+    await clock.advance(200)
+    if (i === 0) {
+      await view.press({ key: 'incubator-register-fold:fire', in: 'incubator-register-fold-fire' })
+      await view.press({ key: 'incubator-register-fold:electric', in: 'incubator-register-fold-electric' })
+      await clock.advance(200)
+    }
+    const tree = await view.drawn()
+    expect(textOf(tree)).toContain('🔥 ciepło · 🪵 żar · 😴 regeneracja · 🎯 ulubione jajka')
+    expect(textOf(tree)).toContain('🔋')
+    sizes.push(sizeOf(tree))
+    await view.unmount()
+  }
+  console.log("Professor Oak's Lab: " + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 

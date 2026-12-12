@@ -9,9 +9,15 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { boxNames, inBox, isAway, isFainted, isGone, isHealing } from '../status.js'
 import { partyList } from '../team.js'
+import { MON_KEY } from '../storekeys.js'
 
 export const JOB_MODES = ['auto', 'manual', 'none']
 
+// The mon on show in the session that picked last, while another session is open to show it, which
+// no job takes
+export async function readShownLast($) {
+  S.shownLast = S.sessionsOpen.length > 1 ? await $.store.get(MON_KEY) : null
+}
 // The mon working at a job now, each job's under its name, so another job leaves it be
 export function setWorking(job, name) {
   S.jobWorkers = { ...S.jobWorkers, [job]: name }
@@ -51,6 +57,23 @@ export function standingOf(job, core, state, party) {
   const picked = pickedOf(job, core, state, party)
   const working = picked && !core.isResting(state, picked, S.nowMs) ? picked : null
   return { working, held: state.auto ? working : picked }
+}
+// A job's roles as they stand, those at work given and each role's { job, core, state } as of(role)
+// gives it: the one working in each, none in a role not at work; each role holding its own from the
+// other jobs, the one working or one picked by hand, and none while not at work; and the names
+// resting in the roles at work, as one string
+export function rolesStanding(roles, atWork, of) {
+  const party = atWork.length > 0 ? partyList() : []
+  const working = {}
+  const resting = []
+  for (const role of roles) {
+    const { job, core, state } = of(role)
+    const { working: worker, held } = atWork.includes(role) ? standingOf(job, core, state, party) : {}
+    working[role] = worker ?? null
+    setWorking(job, held ?? null)
+    if (atWork.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => core.isResting(state, name, S.nowMs)))
+  }
+  return { working, resting: resting.join() }
 }
 // How the helpers are picked: taking turns by themselves, by hand, or none at all, as one picked by
 // hand that left your Box for good is none
@@ -103,5 +126,15 @@ export function strengthBar(share) {
   return '▰'.repeat(full) + '▱'.repeat(STRENGTH_BAR - full)
 }
 export const dots = (n) => '▰'.repeat(n) + '▱'.repeat(GIFT_MOST - n)
+// A register in its parts, { marks, entries: [{ lines, working }], missing }, in words, and drawn:
+// what its marks mean dim, each kind's lines, the one working now in a frame of its own so its gifts
+// show at a glance, and what's still to find
+export const registerText = ({ marks, entries, missing }) => [marks, ...entries.flatMap((entry) => entry.lines), ...missing]
+const WORKING_FRAME = 'suggestion'
+export function registerRows({ Box, Text }, { marks, entries, missing }) {
+  const lines = (list) => list.map((line) => Text({ children: [line] }))
+  const rows = entries.flatMap((entry) => (entry.working ? [Box({ flexDirection: 'column', borderStyle: 'round', borderColor: WORKING_FRAME, paddingX: 1, children: lines(entry.lines) })] : lines(entry.lines)))
+  return [Text({ dimColor: true, children: [marks] }), ...rows, ...lines(missing)]
+}
 // A helper as its radio button names it, 😴 while it rests
 export const helperLabel = (helper) => nameOf(helper.name) + (helper.resting ? ' 😴' : '')

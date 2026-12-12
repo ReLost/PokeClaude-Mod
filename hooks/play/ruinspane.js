@@ -21,8 +21,8 @@ import { hasGlyph, lettersCaught, panelOpen, reportGlyphs, SIGNS } from '../unow
 import { isRaining, skyOf } from '../weather.js'
 import { elmShows, readAlph, riddleDone, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
-import { COULD_HELP, digLines, digText, digView, helperLine, mosaicHead, registerFull, registerHead, registerLines } from './ruinsdig.js'
-import { helperLabel, REGISTER_SORTS } from './jobs.js'
+import { COULD_HELP, digLines, digText, digView, helperLine, mosaicHead, registerFull, registerHead, registerParts } from './ruinsdig.js'
+import { helperLabel, REGISTER_SORTS, registerRows } from './jobs.js'
 import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
 import { boxSpot, frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
@@ -216,7 +216,8 @@ function mosaicSection(elements, mosaic, columns) {
 }
 
 // The register of the kinds that dig in a frame of its own, as the Unown Report, folded under its
-// head until clicked open, sorted as picked with radio buttons, gold once every kind is in it
+// head until clicked open, sorted as picked with radio buttons, the one digging framed in it, gold
+// once every kind is in it
 const SORT_PRESS = 'ruins-diggers-sort:'
 const SORT_LABELS = { dex: '📖 Pokédex', power: '⛏️ Power', stamina: '💪 Stamina', rest: '😴 Rest', knack: '🎯 Knack', rank: '🏅 Rank' }
 export function registerSection(elements, dig) {
@@ -224,7 +225,7 @@ export function registerSection(elements, dig) {
   const fold = buttonsClient(elements, 'ruins-diggers-fold', [{ key: 'ruins-diggers-fold', label: (S.ruinsDiggersOpen ? '▾ ' : '▸ ') + registerHead(dig), plain: true, bold: true }])
   const sorts = REGISTER_SORTS.map((by) => ({ key: SORT_PRESS + by, label: t(SORT_LABELS[by]) }))
   const sortRow = [Text({ dimColor: true, children: [t('Sort by:')] }), buttonsClient(elements, 'ruins-diggers-sort', radioButtons(sorts, SORT_PRESS + S.ruinsDiggersSort))]
-  const lines = S.ruinsDiggersOpen ? [...sortRow, ...registerLines(dig, S.ruinsDiggersSort).map((line, i) => Text({ ...(i === 0 ? { dimColor: true } : {}), children: [line] }))] : []
+  const lines = S.ruinsDiggersOpen ? [...sortRow, ...registerRows(elements, registerParts(dig, S.ruinsDiggersSort))] : []
   return Box({ flexDirection: 'column', borderStyle: 'round', borderColor: registerFull(dig) ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...lines] })
 }
 

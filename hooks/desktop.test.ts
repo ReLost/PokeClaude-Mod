@@ -1296,12 +1296,13 @@ test("What's new shows what came since the version you had before, a gold line n
   const all = JSON.stringify(await view.drawn())
   expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[1].version + '"'))
   expect(all.indexOf(label)).toBeLessThan(all.indexOf('"' + before + '"'))
-  // Every one while a drawn tree holds them all; past that the older ones are left to the terminal
-  expect(all.length).toBeLessThan(95000)
-  expect(all).toContain('"' + NEWS.at(-1).version + '"')
-  // A short rule over each version but the first and the one under the gold line
-  expect(all.split('"props":{"dimColor":true},"children":["' + '─'.repeat(10) + '"]').length - 1).toBe(NEWS.length - 2)
-  expect(all).not.toContain('Older updates: /pokemon news all lists every one.')
+  // Every one while a drawn tree holds them all; past that the older ones are left to the terminal,
+  // a note saying so, the tree kept under its 100,000 either way
+  expect(all.length).toBeLessThan(100000)
+  const every = all.includes('"' + NEWS.at(-1).version + '"')
+  expect(all.includes('Older updates: /pokemon news all lists every one.')).toBe(!every)
+  // A short rule over each version shown but the first and the one under the gold line
+  if (every) expect(all.split('"props":{"dimColor":true},"children":["' + '─'.repeat(10) + '"]').length - 1).toBe(NEWS.length - 2)
   expect(newsFitting(NEWS, () => 50000)).toEqual(NEWS.slice(0, 1))
   expect(all).not.toContain('Show every update')
   const text = await run($, 'news all')

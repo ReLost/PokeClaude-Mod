@@ -3,11 +3,10 @@
 // the waterings they work through and resting; the berries picked, which grow the garden its beds;
 // and the helpers in words, as the Garden tab and /pokemon garden tell them.
 import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES } from '../gardenwork.js'
-import { itemName, t } from '../i18n.js'
-import { nameOf } from '../records.js'
+import { itemName } from '../i18n.js'
 import { S } from '../state.js'
-import { partyList } from '../team.js'
-import { dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, awayOf, registerOf, registerJob, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
+import { helpersOf, JOB_MODES, movedOn, REGISTER_SORTS, registerJob, rolesStanding, withMode, withPick } from './jobs.js'
+import { roleView } from './jobroles.js'
 import { tabChanged, tabChangedAlone } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
@@ -65,20 +64,10 @@ for (const role of ROLES) registerJob(jobName(role), () => S.gardenWork?.roles[r
 // starts or stops over it, the season turns, your mon on the bench changes, nods off, or leaves it
 // for a battle, or a visitor or the Spearow comes or goes.
 export function settleGardenHelpers() {
-  const roles = S.gardenWork && gardenOn() ? rolesAtWork() : []
-  const party = partyList()
-  const working = {}
-  const resting = []
-  for (const role of ROLES) {
-    const state = S.gardenWork?.roles[role]
-    const { working: worker, held } = roles.includes(role) ? standingOf(jobName(role), ROLE_JOBS[role], state, party) : {}
-    working[role] = worker ?? null
-    setWorking(jobName(role), held ?? null)
-    if (roles.includes(role)) resting.push(...Object.keys(state.helpers).filter((name) => ROLE_JOBS[role].isResting(state, name, S.nowMs)))
-  }
+  const atWork = S.gardenWork && gardenOn() ? rolesAtWork() : []
+  const { working, resting: rested } = rolesStanding(ROLES, atWork, (role) => ({ job: jobName(role), core: ROLE_JOBS[role], state: S.gardenWork?.roles[role] }))
   // The sky over the garden weighed only while it grows, none shown with it shut
   const sky = gardenOn() ? JSON.stringify([isRaining(), isSnowing(S.nowMs), isHot(), seasonOf(S.nowMs), benchNow(), guestNow(), spearowNow()]) : ''
-  const rested = resting.join()
   if (ROLES.every((role) => working[role] === S.gardenWorking[role]) && sky === S.gardenSky && rested === S.gardenResting) return
   S.gardenWorking = working
   S.gardenSky = sky
@@ -162,27 +151,11 @@ export async function gardenMoved($, from, into) {
   })
 }
 
-// The roles as the Garden tab shows them: each with how its helpers are picked, the one picked, one
-// away, the one working, every mon that may help with its strength and whether it rests, and its
-// register
+// The roles as the Garden tab shows them, each as play/jobroles.js has a role's view
 export async function gardenRoles($) {
   await readGardenWork($)
   const work = S.gardenWork
-  return ROLES.map((role) => {
-    const core = ROLE_JOBS[role]
-    const state = work.roles[role]
-    const helping = roleHelpers(role)
-    return {
-      role,
-      waiting: !rolesAtWork().includes(role),
-      mode: modeOf(state),
-      picked: pickedOf(jobName(role), core, state),
-      away: awayOf(jobName(role), core, state),
-      working: S.gardenWorking[role] ?? null,
-      helpers: helping.map((name) => ({ name, strength: core.strengthOf(state, name, S.nowMs), resting: core.isResting(state, name, S.nowMs) })),
-      register: registerOf(core, state, helping, S.gardenWorking[role] ?? null),
-    }
-  })
+  return ROLES.map((role) => roleView({ job: jobName(role), core: ROLE_JOBS[role], state: work.roles[role], role, helping: roleHelpers(role), working: S.gardenWorking[role] ?? null, waiting: !rolesAtWork().includes(role) }))
 }
 
 // Each role's sign and name, what it does, the one at it now, what could help, its register's head and
@@ -232,38 +205,30 @@ export const ROLE_WORDS = {
     sorts: { power: '🐝 Pollinating power', stamina: '🦋 Wings' },
   },
 }
-export const roleHead = (role) => ROLE_WORDS[role].icon + ' ' + t(ROLE_WORDS[role].name) + ' · ' + t(ROLE_WORDS[role].does)
-export const couldHelp = (role) => t(ROLE_WORDS[role].could)
 
-// The helper working in a role with its strength as a short bar, the one picked resting or away, one
-// to step in, or every one resting
-export function roleLine(view) {
-  const helper = view.helpers.find((h) => h.name === view.picked)
-  if (view.waiting && view.helpers.length > 0) return '⏸️ ' + t('Seed picking waits for auto garden; you plant by hand now.')
-  if (view.away) return '🚶 ' + t('{name} is away from the garden; it helps again once it can.', { name: nameOf(view.away) })
-  if (!helper && (view.mode !== 'auto' || view.helpers.length === 0)) return null
-  const rested = view.helpers.some((h) => !h.resting)
-  if (!helper || (helper.resting && view.mode === 'auto' && rested)) return rested ? '🔄 ' + t('A helper steps in with the next watering.') : '😴 ' + t('Every helper is resting; the first one rested steps in.')
-  if (helper.resting) return '😴 ' + t('{name} is resting; the garden does without meanwhile.', { name: nameOf(helper.name) })
-  return ROLE_WORDS[view.role].icon + ' ' + t(ROLE_WORDS[view.role].acts, { name: nameOf(helper.name), bar: strengthBar(helper.strength) })
-}
-
-// A role's register in words: its head, what its marks mean, and each kind with its rank, what it
-// does now, and its gifts as dots; and how many kinds are still to find
+// The garden's roles as play/jobroles.js shows them: its presses, each role's core and words, the
+// garden's own words, and its register's sorts and favorite berries
 const KNACK_ORDER = Object.keys(KNACK_NAMES)
-const kindsOf = (role) => Object.keys(ROLE_JOBS[role].kinds).length
-export const roleRegisterFull = (view) => kindsFound(view.register) === kindsOf(view.role)
-export const roleRegisterHead = (view) => t(ROLE_WORDS[view.role].register, { n: kindsFound(view.register), all: kindsOf(view.role) }) + (roleRegisterFull(view) ? ' ✓' : '')
-const doing = (entry, icon) => (entry.working ? ' ' + icon : entry.resting ? ' 😴' : entry.away ? ' · ' + t('away from the garden') : '')
-export function roleRegisterLines(view, by = 'dex') {
-  const words = ROLE_WORDS[view.role]
-  const missing = kindsOf(view.role) - kindsFound(view.register)
-  return [
-    t(words.marks),
-    ...sortedBy(view.register, by, KNACK_ORDER).flatMap((entry) => [
-      nameOf(entry.name) + ' · ' + t(entry.rank) + doing(entry, ROLE_WORDS[view.role].icon),
-      '   ' + words.powerMark + ' ' + dots(entry.gifts.power) + '  ' + words.staminaMark + ' ' + dots(entry.gifts.stamina) + '  😴 ' + dots(entry.gifts.rest) + '  🎯 ' + itemName(KNACK_NAMES[entry.gifts.knack]),
-    ]),
-    ...(missing > 1 ? ['❔ ' + t(ROLE_WORDS[view.role].missing, { n: missing })] : missing === 1 ? ['❔ ' + t(ROLE_WORDS[view.role].missingOne)] : []),
-  ]
+export const GARDEN_BOARD = {
+  prefix: 'garden',
+  cores: ROLE_JOBS,
+  roles: ROLE_WORDS,
+  sorts: REGISTER_SORTS,
+  knackOrder: KNACK_ORDER,
+  knackOf: (entry) => itemName(KNACK_NAMES[entry.gifts.knack]),
+  words: {
+    waiting: 'Seed picking waits for auto garden; you plant by hand now.',
+    away: '{name} is away from the garden; it helps again once it can.',
+    stepsIn: 'A helper steps in with the next watering.',
+    resting: '{name} is resting; the garden does without meanwhile.',
+    awayShort: 'away from the garden',
+    keeps: '{name} keeps to the garden now, resting as it tires.',
+    helps: '{name} helps in the garden now.',
+    cannot: "{mon} can't help in that role now: a mon of the role's type in your Box can, while it's out of your party, off the show, at no other job, and not down.",
+    modes: {
+      auto: '🔄 They take turns by themselves; /pokemon garden {role} <mon> picks one by hand, /pokemon garden {role} none does without.',
+      manual: '✋ Picked by hand; /pokemon garden {role} auto has them take turns, /pokemon garden {role} none does without.',
+      none: '🚫 No helper: /pokemon garden {role} auto has them take turns, or /pokemon garden {role} <mon> picks one.',
+    },
+  },
 }

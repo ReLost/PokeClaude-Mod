@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.0',
+    icon: '🔥',
+    title: "Professor Oak's incubator helpers",
+    rank: 2,
+    items: [
+      '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.',
+      '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and rarer.',
+    ],
+  },
+  {
     version: '1.2.4',
     icon: '🌿',
     title: "The gardener's herbarium",
@@ -1489,9 +1499,10 @@ export function seriesUnder(entries, before) {
 }
 export const beforeLabel = (before) => t('Your version before: {version}', { version: before })
 
-// The newest entries that fit in this many characters, each as sizeOf measures it drawn: under
-// the 100,000 a drawn tree may hold, with room left for the line, the note and the tab around them
-const NEWS_CHARS = 90000
+// The newest entries that fit in this many characters, each as sizeOf measures it drawn with its
+// rule: under the 100,000 a drawn tree may hold, with room left for the line, the note and the tab
+// around them
+const NEWS_CHARS = 96000
 export function newsFitting(entries, sizeOf) {
   let left = NEWS_CHARS
   const fits = entries.findIndex((n) => (left -= sizeOf(n)) < 0)

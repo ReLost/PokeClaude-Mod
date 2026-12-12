@@ -249,6 +249,12 @@ async function isFirstBaby($, mon) {
   return dex[mon]?.catches === 1 && BABIES.every((baby) => baby === mon || !isCaught(dex[baby]))
 }
 
+// The helpers that warmed an Egg in Professor Oak's incubator, as the Journal says of it, or nothing
+function warmedWords(egg) {
+  const mons = (Array.isArray(egg.warmedBy) ? egg.warmedBy : []).filter((name) => typeof name === 'string').map(nameOf)
+  return mons.length > 0 ? ' · ' + t("warmed in Professor Oak's incubator by {mons}", { mons: andList(mons) }) : ''
+}
+
 // A mon out of an Egg, kept as keepCaught answered, counted and told: headline says it hatched,
 // by its name, a shiny's said so, and then whether it joined the box; the first baby of a save
 // said so in the Journal, and Professor Elm calls of it
@@ -262,7 +268,7 @@ export async function hatchTold($, egg, kept, headline) {
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
   toast($, headline(name) + ' ' + joined)
-  note($, 'hatch', t(firstBaby ? 'A {name} hatched from the Egg, your first baby Pokémon' : 'A {name} hatched from the Egg', { name }), egg.mon)
+  note($, 'hatch', t(firstBaby ? 'A {name} hatched from the Egg, your first baby Pokémon' : 'A {name} hatched from the Egg', { name }) + warmedWords(egg), egg.mon)
   tally($, 'hatched')
   if (firstBaby) oakExplains($, FIRST_BABY).catch((err) => logOnce($, err))
 }

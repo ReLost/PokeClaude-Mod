@@ -9,7 +9,7 @@
 // the day's visitor to follow you, as gardenguests.js has it, and herbarium the gardener's cards
 // of the berries picked, as herbarium.js has it.
 import { bedsSaved, GARDEN_BERRIES, pickedFor } from './garden.js'
-import { jobOf } from './jobs.js'
+import { jobOf, jobStateOf } from './jobs.js'
 import { guestOf } from './gardenguests.js'
 import { herbariumOf } from './herbarium.js'
 
@@ -151,10 +151,9 @@ export const KNACK_NAMES = Object.fromEntries(Object.entries(GARDEN_BERRIES).map
 // day's visitor to follow you, or null; and the herbarium. Fields it doesn't know, as a later version's, are kept as
 // saved, so this version writing the work back never drops them.
 const SCARECROW_STATES = ['sent', 'told']
-const roleOf = (job, saved) => ({ helper: typeof saved?.helper === 'string' ? saved.helper : null, auto: saved?.auto !== false, helpers: job.helpersOf(saved?.helpers) })
 export function gardenWorkOf(saved, garden) {
   const picked = Number.isFinite(saved?.picked) ? Math.max(0, Math.floor(saved.picked)) : pickedFor(bedsSaved(garden))
   const scarecrow = SCARECROW_STATES.includes(saved?.scarecrow) ? saved.scarecrow : null
   const later = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
-  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, roleOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest), herbarium: herbariumOf(saved?.herbarium) }
+  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, jobStateOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest), herbarium: herbariumOf(saved?.herbarium) }
 }

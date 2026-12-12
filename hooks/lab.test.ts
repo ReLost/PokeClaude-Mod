@@ -353,7 +353,7 @@ test("a frame of the picture asked for and not drawn, as a tab out of sight isn'
   expect(S.labFrames).toBe(3)
 })
 
-test('the mons he studied listed under the room, newest first with their day and his note, the rest counted', async ($, on) => {
+test('the mons he studied listed at his research desk in a frame of their own, newest first with their day and his note, the rest counted', async ($, on) => {
   const specimens = Array.from({ length: 10 }, (_, i) => ({ key: i === 9 ? 'abra' : 'rattata', day: '2026-11-' + String(10 + i), note: '{name} was a perfect patient.' }))
   await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 6, showAll: false, mode: 'trainer', specimens: [...specimens, { key: 'pidgey', day: 'never', note: 'made up' }, { key: 'constructor', day: '2026-11-25', note: '{name} was a perfect patient.' }] })
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
@@ -365,6 +365,25 @@ test('the mons he studied listed under the room, newest first with their day and
   expect(text).toContain('And 2 studied before them.')
   expect(text).not.toContain('made up')
   expect(text).not.toContain('25.11')
+})
+
+test('the Lab keeps his quizzes in a section of their own, a frame each, and only his notes in the archive', async ($, on) => {
+  const specimens = [{ key: 'abra', day: '2026-11-19', note: '{name} was a perfect patient.' }]
+  await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf'], trainerLevel: 6, showAll: false, mode: 'trainer', specimens })
+  const drawn = await (await mount($, 'lab', "Professor Oak's Lab", 80)).drawn()
+  const text = textOf(drawn)
+  // Each frame's title, the studied mons' under the desk, the quizzes' under their own section
+  const frames = nodesOf(drawn).filter((n) => n.type === 'Box' && propsOf(n).borderStyle === 'round' && propsOf(n).borderColor === 'inactive')
+  const titles = frames.map((n) => nodesOf(n).find((c) => c.type === 'Client')?.props?.props?.buttons?.[0]?.label).filter(Boolean)
+  expect(titles).toEqual(['▾ 📌 STUDIED MONS', "▾ ❓ WHO'S THAT POKÉMON?", '▸ 🧩 TYPE QUIZ', '▸ 📚 LORE QUIZ'])
+  const json = JSON.stringify(drawn)
+  expect(json).toContain('RESEARCH DESK')
+  expect(json.indexOf('RESEARCH DESK')).toBeLessThan(json.indexOf('STUDIED MONS'))
+  expect(json.indexOf('STUDIED MONS')).toBeLessThan(json.indexOf('QUIZZES'))
+  expect(json.indexOf('QUIZZES')).toBeLessThan(json.indexOf('TYPE QUIZ'))
+  expect(json.indexOf('LORE QUIZ')).toBeLessThan(json.indexOf('ARCHIVE'))
+  expect(json.indexOf('ARCHIVE')).toBeLessThan(json.indexOf('NOTES'))
+  expect(text).toContain('Nov 19 · Abra was a perfect patient.')
 })
 
 test("the pointer on a thing of the Lab's room tells of it, and a click on a photo opens its mon's Pokédex entry", { timeoutMs: 60000 }, async ($, on) => {

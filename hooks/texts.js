@@ -451,6 +451,7 @@ export const HELP = [
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden [role [mon|auto|list]]', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. A role named, water, grass, or bug, tells its helpers from the Box; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register. On the desktop it also opens the Garden tab"],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
+    ['incubator [role [mon|auto]]', "The helpers from your Box at Professor Oak's incubator: a role named, fire to warm its Egg or electric to power it, tells its helpers; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register"],
     ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
     ['gift [note]', "Today's Mystery box code to send a friend, one a day, good for 7 days; words given, up to 40 characters, go in it as a note with your name, hidden in the code till they open it"],
     ['redeem <code>', 'Open what a friend sent: a Mystery box, a thank-you, or a cheer'],
