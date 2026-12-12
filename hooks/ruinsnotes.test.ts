@@ -152,14 +152,15 @@ test("an entry holds the dig's finds, the letters caught or caught shiny, and th
   expect(notebookOf({ since: 5, entries: [{ from: 9, to: 3 }, 'x'], theories: [999, 1] })).toMatchObject({ entries: [], theories: [1] })
 })
 
-test("the theories come each once before any again, Hoenn's only with all 28, and a year of entries is kept", () => {
-  const open = THEORIES.filter((theory) => !theory.hoenn).length
+test("the theories come each once before any again, Hoenn's only with all 28, the readers' only once one read, and a year of entries is kept", () => {
+  const open = THEORIES.filter((theory) => !theory.hoenn && !theory.reader).length
   let told: number[] = []
   for (let i = 0; i < open; i++) ({ told } = nextTheory(told, false, i))
   expect(new Set(told).size).toBe(open)
-  expect(told.every((n) => !THEORIES[n].hoenn)).toBe(true)
+  expect(told.every((n) => !THEORIES[n].hoenn && !THEORIES[n].reader)).toBe(true)
   expect(nextTheory(told, false, 99).told).toHaveLength(1)
-  expect(nextTheory(told, true, 99).theory).toBeGreaterThanOrEqual(open)
+  expect(THEORIES[nextTheory(told, true, 99).theory].hoenn).toBe(true)
+  expect(THEORIES[nextTheory(told, false, 99, true).theory].reader).toBe(true)
   let book = newNotebook(1)
   for (let week = 0; week < ENTRIES_KEPT + 3; week++) book = withEntry(book, { from: 1 + week * 7 * DAY, to: 1 + (week + 1) * 7 * DAY, finds: [], report: reportOf(''), whole: false })
   expect(book.entries).toHaveLength(ENTRIES_KEPT)

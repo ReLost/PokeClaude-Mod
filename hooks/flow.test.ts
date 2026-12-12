@@ -155,22 +155,22 @@ test("the pointer's card over a mon fully evolved leaves out its evolution line,
 })
 
 
-test("his news of the rematches and the Tower opens the Gyms with both unfolded", async ($, on) => {
+test("his news of the rematches and the Tower opens the Gyms with the rematches unfolded, one section at a time", async ($, on) => {
   const { saved, opened } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakNews: [10] })
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(textOf(await view.drawn())).toContain('Challenge is yours now!')
   await view.press({ key: 'oak-show', in: 'oak' })
   expect(opened).toContain('gyms')
-  expect(saved.tabsOpen).toEqual(['gyms-rematches', 'gyms-tower'])
+  expect(saved.tabsOpen).toEqual(['gyms-rematches'])
 })
 
-test("📜 Notes opens the Lab with his notes unfolded, the newest 10 shown and the rest counted, the shelves folded", async ($, on) => {
+test("📜 Notes opens the Lab with his notes unfolded, the newest 10 shown and the rest counted, the shelves folded, the Gyms' sections as they were", async ($, on) => {
   const oakNotes = 'abcdefghijkl'.split('').map((letter, i) => ({ at: i * 60000, kind: 'oak', text: 'Note ' + letter + '.' }))
-  const { saved, opened, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakNews: [10], oakNotes })
+  const { saved, opened, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakNews: [10], oakNotes, tabsOpen: ['gyms-rematches', 'lab-shelf'] })
   const view = await mount($, 'pokemon', 'Pokémon')
   await view.press({ key: 'oak-notes', in: 'oak' })
   expect(opened).toContain('lab')
-  expect(saved.tabsOpen).toEqual(['lab-notes'])
+  expect(saved.tabsOpen).toEqual(['gyms-rematches', 'lab-notes'])
   const lab = await mount($, 'lab', "Professor Oak's Lab", 80)
   const text = textOf(await lab.drawn())
   expect(JSON.stringify(await lab.drawn())).toContain('▾ 📜 NOTES')
@@ -180,8 +180,9 @@ test("📜 Notes opens the Lab with his notes unfolded, the newest 10 shown and 
   expect(text).toContain('And 2 older notes.')
   expect(JSON.stringify(await lab.drawn())).toContain("▸ ❓ WHO'S THAT POKÉMON?")
   expect(text).not.toContain('Nothing on the shelf yet.')
+  // One section of the Lab open at a time: the shelf opened shuts the notes
   await lab.press({ key: 'tab-fold-lab-shelf', in: 'tab-fold-lab-shelf' })
-  expect(saved.tabsOpen).toEqual(['lab-notes', 'lab-shelf'])
+  expect(saved.tabsOpen).toEqual(['gyms-rematches', 'lab-shelf'])
   await clock.advance(100)
   expect(textOf(await lab.drawn())).toContain('Nothing on the shelf yet.')
 })
@@ -229,13 +230,16 @@ test("a mon of the box ready to evolve has its button first on its card, evolvin
   expect(saved.stats.charmander.evolveStopped).toBe('charmeleon')
 })
 
-test("the Garden's word of auto garden opens Settings with its Auto section unfolded", async ($, on) => {
+test("the Garden's word of auto garden opens Settings with its Auto section unfolded, the others folded", async ($, on) => {
   const { saved, opened, clock } = await startedWith($, on, { settingsFolded: ['World', 'Auto'] })
   const garden = await mount($, 'garden', 'Garden')
   await clock.advance(100)
   await garden.press({ key: 'open-settings:Auto', in: 'garden-settings' })
   expect(opened).toContain('settings')
-  expect(saved.settingsFolded).toEqual(['World'])
+  expect(saved.settingsFolded).not.toContain('Auto')
+  expect(saved.settingsFolded).toContain('World')
+  expect(saved.settingsFolded).toContain('Other')
+  expect(new Set(saved.settingsFolded).size).toBe(saved.settingsFolded.length)
 })
 
 test("his word of the daily quests unfolds the Today strip on the mon's tab", async ($, on) => {

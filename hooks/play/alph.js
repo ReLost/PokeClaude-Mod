@@ -35,6 +35,8 @@ import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GREY, FRAME_ROWS } from '../clients.js'
 import { ELM_PANE_ID } from './paneids.js'
 import { keepNotebook, readNotebook } from './ruinsnotes.js'
+import { readerNow, readLine, riddlePlacesRead } from './ruinswork.js'
+import { signalMs } from '../ruinswork.js'
 import { ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, ALPH_PUZZLE_CLAIM_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_CLAIM_KEY, ALPH_RIDDLE_KEY, ALPH_SIGNAL_CLAIM_KEY, ALPH_SIGNAL_KEY, ALPH_TUNE_CLAIM_KEY, DEBUG_KEY, DEX_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
@@ -82,6 +84,10 @@ const ruinsSilent = (riddle = S.alphRiddle) => riddle?.week === weekNow() && !ri
 const puzzleDone = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puzzle.taken === true && (Boolean(puzzle.picked) || puzzleWhole(puzzle)) && !puzzle.closed
 // Whole, with none of its panel's letters left to pick, as caught elsewhere meanwhile
 export const puzzleWhole = (puzzle) => puzzle.solved && panelWanted(puzzle).length === 0
+// This week's riddle as a reader at the Ruins reads it while it waits, once taken on from Professor
+// Elm's call, so a reader never tells of one not asked yet: its week, its name's letters, and those
+// caught; or null
+export const riddleToRead = () => (alphOpen() && riddleWaits() && S.alphRiddle.taken === true ? { week: S.alphRiddle.week, letters: [...spelled(S.alphRiddle.mon).toLowerCase()], caught: S.unown.caught } : null)
 // What his tab shows: each taken on, at work or done with his thanks, the puzzle on the desktop
 export const riddleShown = () => (riddleWaits() && S.alphRiddle.taken === true) || riddleDone()
 export const puzzleShown = () => S.desktopOn && ((puzzleWaits() && S.alphPuzzle.taken === true) || puzzleDone())
@@ -238,9 +244,11 @@ export async function readRiddle($, typed) {
 // The riddle's clue: its types, its region, and how long it is
 export const riddleClue = (riddle) => t('A Pokémon of {region}, of the type {types}, with {n} letters.', { region: riddleRegion(riddle.mon), types: (MON_TYPES[riddle.mon] ?? []).map((type) => typeName(type)).join('/'), n: spelled(riddle.mon).length })
 // The riddle in words, as a terminal reads it: the letters caught, a dot for each still to catch
+// and those a reader at the Ruins read
 function riddleText(riddle) {
-  const spelt = [...spelled(riddle.mon)].map((letter) => (S.unown.caught[letter.toLowerCase()] ? letter : '·')).join(' ')
-  return ['🗿 ' + t("Professor Elm's riddle:") + ' ' + spelt, riddleClue(riddle), t('Type /pokemon unown read <name>. Tries left this week: {n}.', { n: RIDDLE_TRIES - riddle.tries })].join('\n')
+  const read = riddlePlacesRead(riddle)
+  const spelt = [...spelled(riddle.mon)].map((letter, i) => (S.unown.caught[letter.toLowerCase()] || read.includes(i) ? letter : '·')).join(' ')
+  return ['🗿 ' + t("Professor Elm's riddle:") + ' ' + spelt, riddleClue(riddle), ...(read.length > 0 ? [readLine(read.length)] : []), t('Type /pokemon unown read <name>. Tries left this week: {n}.', { n: RIDDLE_TRIES - riddle.tries })].join('\n')
 }
 
 // The riddle or the puzzle taken on, his tab opening on it, or let go; a tile slid, the letter
@@ -305,7 +313,7 @@ async function takeOn($, kind) {
 export const panelWanted = (puzzle) => panelLetters(PANELS.find((panel) => panel.mon === puzzle.panel || panel.was === puzzle.panel)).filter((letter) => !S.unown.caught[letter])
 
 // /pokemon radio, or 📻 under the scene: the signal tuned in while it lasts
-const signalOn = (signal = S.alphSignal) => alphOpen() && Number.isFinite(signal?.on) && S.nowMs < signal.on + SIGNAL_MS
+const signalOn = (signal = S.alphSignal) => alphOpen() && Number.isFinite(signal?.on) && S.nowMs < signal.on + (Number.isFinite(signal.ms) ? signal.ms : SIGNAL_MS)
 let tuning = Promise.resolve()
 export function tuneIn($) {
   tuning = tuning.catch(() => {}).then(() => tuneOnce($))
@@ -355,7 +363,7 @@ export async function stepAlph($) {
   if (Number.isFinite(signal.on) && !signalOn(signal)) {
     S.tabsDirty.add('main')
     if (signal.debug) return saveAlph($, ALPH_SIGNAL_KEY, { ...signal, on: null, debug: false })
-    return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, signal.missed === true, seed()), on: null, missed: signal.missed !== true })
+    return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, signal.missed === true, seed(), readerNow() !== null), on: null, missed: signal.missed !== true })
   }
   if (Number.isFinite(signal.on) || S.nowMs < signal.at || !S.turnRunning || focusOn() || inPast()) return
   if (!(await claimOnce($, ALPH_SIGNAL_CLAIM_KEY, (claim) => claim?.value === signal.at, signal.at))) return
@@ -363,12 +371,15 @@ export async function stepAlph($) {
   return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, true, seed()), on: null, silent: (signal.silent ?? 0) + 1 })
 }
 // The signal on, glittering with all 28 in, as it brings a shiny Unown then
+// A reader at the Ruins keeps it on longer, as long as the one reading as it begins has it
 async function beginSignal($, debug = false) {
-  await saveAlph($, ALPH_SIGNAL_KEY, { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs, debug })
+  const ms = readerNow() ? signalMs(readerNow()) : SIGNAL_MS
+  await saveAlph($, ALPH_SIGNAL_KEY, { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs, ms, debug })
   S.tabsDirty.add('main')
   const glitters = isWhole(S.unown)
-  if (S.desktopOn) toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.')))
-  else toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes with /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.')))
+  const n = Math.round(ms / 60000)
+  if (S.desktopOn) toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes: 📻 under the scene, or /pokemon radio.', { n }) : t('A strange signal crackles on the radio... Tune in within {n} minutes: 📻 under the scene, or /pokemon radio.', { n })))
+  else toast($, '📻 ' + (glitters ? t('A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes with /pokemon radio.', { n }) : t('A strange signal crackles on the radio... Tune in within {n} minutes with /pokemon radio.', { n })))
 }
 
 // The signal's row under the scene on the desktop, and the rows it takes there: its margin, its
@@ -413,7 +424,7 @@ export async function alphDebugCommand($, what) {
   if (what === 'signal') {
     S.alphDebug = true
     await beginSignal($, true)
-    return { text: 'The strange signal is on for 15 minutes.' }
+    return { text: `The strange signal is on for ${Math.round(S.alphSignal.ms / 60000)} minutes.` }
   }
   if (what === 'notebook') {
     const before = (await readNotebook($))?.entries.length ?? null

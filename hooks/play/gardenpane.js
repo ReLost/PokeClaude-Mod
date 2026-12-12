@@ -10,6 +10,7 @@ import { buttonsClient, FRAME_GOLD, FRAME_GREY } from '../clients.js'
 import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
 import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
+import { roleFold } from './folds.js'
 import { cardLines, herbariumHead, herbariumLines, isComplete, isGold } from '../herbarium.js'
 import { itemSize, itemSvg } from '../item-icons.js'
 import { dexGrid } from '../pokedex.js'
@@ -18,11 +19,10 @@ import { displayName } from '../names.js'
 import { seeGuest } from './garden.js'
 import { S } from '../state.js'
 import { skyOf } from '../weather.js'
-import { benchNow, guestNow, spearowNow, GARDEN_BOARD, gardenRoles, pickGardenHelper, setGardenMode, weatherNow } from './gardenwork.js'
-import { isRolePress, pressesOf, roleCommand, rolePress, roleSection as roleSectionOf, roleWords } from './jobroles.js'
-import { REGISTER_SORTS } from './jobs.js'
-import { pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
-import { GARDEN_PANE_ID } from './paneids.js'
+import { benchNow, guestNow, spearowNow, GARDEN_BOARD, GARDEN_JOB, gardenRoles, weatherNow } from './gardenwork.js'
+import { pickHelper, pressHelpers, setHelperMode } from './jobwork.js'
+import { isRolePress, pressesOf, roleCommand, roleSection as roleSectionOf, roleWords } from './jobroles.js'
+import { pictureGrid, roomLayers } from './panes.js'
 
 // The garden and its helpers as the tab and the command show them, read from the save, with the
 // season and the weather over it, and whether Mom's scarecrow came
@@ -154,23 +154,18 @@ export async function gardenCommand($, typed) {
     return { text: gardenText(data, S.autoGarden) }
   }
   if (!ROLES.includes(role)) return { text: t('The garden has three roles: {roles}.', { roles: ROLES.join(', ') }) }
-  const acts = { view: async () => (await gardenRoles($)).find((view) => view.role === role), setMode: (mode) => setGardenMode($, role, mode), pick: (name) => pickGardenHelper($, role, name) }
+  const acts = { view: async () => (await gardenRoles($)).find((view) => view.role === role), setMode: (mode) => setHelperMode($, GARDEN_JOB, role, mode), pick: (name) => pickHelper($, GARDEN_JOB, role, name) }
   return roleCommand(GARDEN_BOARD, role, { asked, typed: typed.split(' ').slice(1).join(' ') }, acts)
 }
 
 // The tab's own presses: a role's helpers picked so, one picked, its register or the herbarium
 // folded, or a register sorted
-export async function pressGardenTab($, key) {
-  const press = rolePress(GARDEN_BOARD, key)
-  if (press?.what === 'mode') return setGardenMode($, press.role, press.value)
-  if (press?.what === 'help') return pickGardenHelper($, press.role, press.value || null)
-  if (press?.what === 'fold') {
-    S.gardenRegisterOpen = { ...S.gardenRegisterOpen, [press.role]: !S.gardenRegisterOpen[press.role] }
-    return tabChangedAlone(GARDEN_PANE_ID)
-  }
-  if (press?.what === 'sort') {
-    if (REGISTER_SORTS.includes(press.value)) S.gardenRegisterSort = { ...S.gardenRegisterSort, [press.role]: press.value }
-    return tabChangedAlone(GARDEN_PANE_ID)
-  }
+export function pressGardenTab($, key) {
+  return pressHelpers($, GARDEN_JOB, key, { folds: gardenFolds(), sortKey: 'gardenRegisterSort' })
 }
 export const isGardenPress = (key) => isRolePress(GARDEN_BOARD, key)
+
+// The garden's folds, its roles' registers and the herbarium, one open at a time
+export function gardenFolds() {
+  return Object.fromEntries([...ROLES, HERBARIUM_FOLD].map((name) => [name, roleFold('gardenRegisterOpen', name)]))
+}

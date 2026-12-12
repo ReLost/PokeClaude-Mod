@@ -1,5 +1,5 @@
-// A job's roles as its tab and its command show them, as the garden's three and the incubator's two
-// have them: each role's view, the helper at it in words, its register, its frame on the desktop,
+// A job's roles as its tab and its command show them, as the garden's three, the incubator's two, and
+// the readers' one have them: each role's view, the helper at it in words, its register, its frame on the desktop,
 // its presses, and its command. A board gives a job's own: its press prefix, each role's core and
 // words, the job's words, its register's sorts and knacks, and its view, mode, and pick.
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'

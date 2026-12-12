@@ -523,7 +523,7 @@ test("the Party tab tells the tool a working mon's agent runs, or its thinking",
   S.crew = []
 })
 
-test("the Trainer Card tab folds the achievements, ribbons, and Type Medals, each opened by its title and kept so", { timeoutMs: 60000 }, async ($, on) => {
+test("the Trainer Card tab folds the achievements, ribbons, and Type Medals, each opened by its title and kept so, one at a time", { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = { mon: 'haunter', showAll: true, trainer: 'Ash', stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } }, dex: { magikarp: { seen: 1, caught: 1 } }, toolTotals: { edits: 342, reads: 1200, tests: 0 } }
   const { clock } = await startedWith($, on, saved, HOUR)
   const tab = await $.ui.mount({ ...PANE, requestId: 'card', surface: 'desktop' })
@@ -534,17 +534,22 @@ test("the Trainer Card tab folds the achievements, ribbons, and Type Medals, eac
   expect(drawn).toMatch(/"label":"▸ 🎖 Type Medals · \d bronze"/)
   expect(drawn).not.toContain('Fix 25 Bugs')
   await tab.press({ key: 'card-fold-achievements', in: 'card-fold-achievements' })
-  await tab.press({ key: 'card-fold-medals', in: 'card-fold-medals' })
-  expect(saved.cardOpen).toEqual(['achievements', 'medals'])
+  expect(saved.cardOpen).toEqual(['achievements'])
   await clock.advance(100)
   drawn = JSON.stringify(await tab.drawn())
   expect(drawn).toContain('"label":"▾ 🏅 Achievements · 0 / 11"')
   expect(drawn).toContain('· Bug Fixer · Fix 25 Bugs · 0 / 25')
+  // One section open at a time: the medals opened shut the achievements
+  await tab.press({ key: 'card-fold-medals', in: 'card-fold-medals' })
+  expect(saved.cardOpen).toEqual(['medals'])
+  await clock.advance(100)
+  drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('"label":"▸ 🏅 Achievements · 0 / 11"')
   expect(drawn).toContain('🥉 Water · 1 / ')
   // Every ribbon, earned or not, waits folded still
   expect(drawn).not.toContain('Catch 50 Pokémon')
-  await tab.press({ key: 'card-fold-achievements', in: 'card-fold-achievements' })
-  expect(saved.cardOpen).toEqual(['medals'])
+  await tab.press({ key: 'card-fold-medals', in: 'card-fold-medals' })
+  expect(saved.cardOpen).toEqual([])
   // The work ribbons count on toward their goal, an earned one saying no count
   await tab.press({ key: 'card-fold-ribbons', in: 'card-fold-ribbons' })
   await clock.advance(100)
@@ -570,6 +575,15 @@ test("a folded section of the Trainer Card is marked ✨ once something new is u
   await tab.press({ key: 'card-fold-ribbons', in: 'card-fold-ribbons' })
   await clock.advance(100)
   expect(JSON.stringify(await tab.drawn())).not.toContain('✨')
+  // Unlocked while open, then shut as another section opens, one open at a time, it counts as seen
+  await tab.press({ key: 'card-fold-ribbons', in: 'card-fold-ribbons' })
+  saved.toolTotals = { edits: 1000, reads: 1000, tests: 0 }
+  await clock.advance(60000)
+  await tab.press({ key: 'card-fold-achievements', in: 'card-fold-achievements' })
+  await clock.advance(100)
+  expect(saved.cardOpen).toEqual(['achievements'])
+  expect(saved.cardSeen).toContain('Explorer Ribbon')
+  expect(JSON.stringify(await tab.drawn())).toMatch(/"label":"▸ 🎀 Ribbons · \d+ \/ \d+"/)
 })
 
 test('the Trainer Card offers the pick of the partner it shows in gold while none is picked, a pick told and the pick gone', { timeoutMs: 60000 }, async ($, on) => {

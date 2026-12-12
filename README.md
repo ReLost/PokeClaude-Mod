@@ -206,8 +206,9 @@ nothing: what one mode sets aside waits for you in the others.
 - 🏛️ The Ruins tab opens with your first letter: the Research Center, four chambers with words in Unown to read, and your letters floating over the grass.
 - 🕳️ All 26 letters open something more, and ! and ? are still to find.
 - ⛏️ Your work digs the dig site: stones, Rare Candy, fossils, ornaments for your room, and an ancient mosaic deep down. Ground and Rock mons from your Box help.
+- 🔮 Psychic mons from your Box read the Ruins with you: Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words.
 - 📓 The researchers write up each week in a notebook, and now and then the letters spell a word in the sky.
-- 🛋️ Cozy mode sets the Ruins tab, Elm's calls, and the dig aside; the letters still come.
+- 🛋️ Cozy mode sets the Ruins tab, Elm's calls, the dig, and the readers aside; the letters still come.
 
 ### People along the way
 
@@ -306,6 +307,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🔕 Settings can keep only the important toasts.
 - 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, your room, Friends, and the photo can be off. Once the pane holds a dozen buttons, Professor Oak tells you of it once, his button opening it.
 - 🎧 Focus keeps wild mons and battles away for 30, 60, or 120 minutes.
+- 📂 Each tab opens one folded section at a time, so it stays light.
 
 ### Autopilot
 
@@ -362,6 +364,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `unown read [name]` | Professor Elm's weekly riddle, or your reading of it |
 | `radio` | Tune in to the strange radio signal while it lasts |
 | `dig [mon\|none\|auto\|manual\|list [sort]]` | The dig at the Ruins of Alph, its helpers taking turns, one picked by hand, or none, and the diggers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
+| `reader [mon\|none\|auto\|manual\|list [sort]]` | The readers at the Ruins of Alph, taking turns, one picked by hand, or none, and the readers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `research [mon]` | A kind's research tasks, or how far your research is |
 | `map`, `map on`, `map off` | Kanto's places, and the map in the Pokédex |
 | `photo` | Save a photo of the scene |

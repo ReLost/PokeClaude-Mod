@@ -886,16 +886,16 @@ export const PL_TOASTS = {
     'Złapano ! i ?: wszystkie 28 w Raporcie Unown, a w wewnętrznej komnacie odsłoniła się płaskorzeźba',
   'The {panel} panel at the Ruins of Alph slid back together':
     'Panel {panel} w Ruins of Alph znów jest ułożony',
-  'A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.':
-    'W radiu trzeszczy dziwny sygnał... Dostrój się w ciągu 15 minut: 📻 pod sceną albo /pokemon radio.',
-  'A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.':
-    'W radiu trzeszczy dziwny sygnał... Dostrój się w ciągu 15 minut przez /pokemon radio.',
+  'A strange signal crackles on the radio... Tune in within {n} minutes: 📻 under the scene, or /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał… Dostrój się w ciągu {n} minut: 📻 pod sceną albo /pokemon radio.',
+  'A strange signal crackles on the radio... Tune in within {n} minutes with /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał… Dostrój się w ciągu {n} minut przez /pokemon radio.',
   'A strange signal crackles on the radio...':
     'W radiu trzeszczy dziwny sygnał...',
-  'A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.':
-    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje... Dostrój się w ciągu 15 minut: 📻 pod sceną albo /pokemon radio.',
-  'A strange signal crackles on the radio, and something glitters in it... Tune in within 15 minutes with /pokemon radio.':
-    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje... Dostrój się w ciągu 15 minut przez /pokemon radio.',
+  'A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes: 📻 under the scene, or /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje… Dostrój się w ciągu {n} minut: 📻 pod sceną albo /pokemon radio.',
+  'A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes with /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje… Dostrój się w ciągu {n} minut przez /pokemon radio.',
   'A strange signal crackles on the radio, and something glitters in it...':
     'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje...',
   '📻 Tune in':

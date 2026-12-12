@@ -19,6 +19,7 @@ import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_PLAIN, DEX_REGION_WORDS, D
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { evolvesNowInto, favoriteBerryOf, nameOf } from '../records.js'
+import { puzzleHint, readerNow, readLine, riddlePlacesRead } from './ruinswork.js'
 import { hasRunAway, isDead } from '../status.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
@@ -295,13 +296,17 @@ function ruinsReport(elements, clues) {
 // the name whole and his thanks
 const hex = (color) => '#' + color.toString(16).padStart(6, '0')
 const SANDSTONE = hex(STONE)
+// What a reader at the Ruins read or points at, framed in its color
+const HINT_FRAME = 'suggestion'
 function riddleSection(elements, riddle) {
   const { Text } = elements
   const done = riddle.solved || riddle.tries >= RIDDLE_TRIES
+  // The letters a reader at the Ruins read lit too, framed in its color
+  const read = done ? [] : riddlePlacesRead(riddle)
   const glyph = (letter, i) => {
-    const lit = done || Boolean(S.unown.caught[letter])
+    const lit = done || Boolean(S.unown.caught[letter]) || read.includes(i)
     const shown = lit ? letter.toUpperCase() : '?'
-    return { key: String(i), ...letterPicture(letter, lit), alt: shown, lines: [shown], off: true }
+    return { key: String(i), ...letterPicture(letter, lit), alt: shown, lines: [shown], off: true, ...(read.includes(i) ? { frame: HINT_FRAME } : {}) }
   }
   const letters = [...spelled(riddle.mon).toLowerCase()]
   const head = Text({ bold: true, children: ['🗿 ' + t("Professor Elm's riddle")] })
@@ -311,6 +316,7 @@ function riddleSection(elements, riddle) {
     head,
     word,
     Text({ children: [riddleClue(riddle)] }),
+    ...(read.length > 0 ? [Text({ children: [readLine(read.length)] })] : []),
     ...(elmMissed(riddle) ? elmSays(elements, elmMissed(riddle)) : []),
     fieldClient(elements, { key: 'unownRead', icon: '🗿', placeholder: t('The name, as you read it'), button: t('🔍 Read'), command: t('/pokemon unown read <name> answers it.') }),
     Text({ dimColor: true, children: [t('Tries left this week: {n}.', { n: RIDDLE_TRIES - riddle.tries })] }),
@@ -343,7 +349,9 @@ function puzzleSection(elements, puzzle, columns) {
   if (!puzzle.solved) {
     const side = tileSize(puzzle.panel)
     const px = Math.max(1, Math.round(TILE_PX / side))
-    const tile = (tile, at) => ({ key: String(at), svg: tileSvg(puzzle.panel, tile), alt: tile === 0 ? t('The gap') : t('Tile {n}', { n: tile }), size: [side * px, side * px], lines: [], off: tile === 0, frame: FRAME_GREY })
+    // The tiles a reader at the Ruins points at framed in its color
+    const hint = puzzleHint(puzzle.tiles)
+    const tile = (tile, at) => ({ key: String(at), svg: tileSvg(puzzle.panel, tile), alt: tile === 0 ? t('The gap') : t('Tile {n}', { n: tile }), size: [side * px, side * px], lines: [], off: tile === 0, frame: hint.includes(tile) ? HINT_FRAME : FRAME_GREY })
     const gridColumns = Math.ceil((side * px + CELL_EDGES_PX) / CELL_SHARE / DESKTOP_CELL_PX)
     const big = Math.floor((gridColumns * DESKTOP_CELL_PX) / (PUZZLE_SIDE * side))
     const beside = big >= 1 && columns >= 2 * gridColumns + PICTURE_GAP
@@ -353,6 +361,7 @@ function puzzleSection(elements, puzzle, columns) {
     return [framed(elements, [
       head,
       Text({ dimColor: true, children: [t('Click a tile beside the gap to slide it in. Moves: {n}', { n: puzzle.moves })] }),
+      ...(hint.length > 0 ? [Text({ children: ['🔮 ' + t(hint.length > 1 ? '{name} points at the next two tiles to slide, framed.' : '{name} points at the next tile to slide, framed.', { name: nameOf(readerNow()) })] })] : []),
       ...(beside ? [Box({ flexDirection: 'row', gap: PICTURE_GAP, children: [grid, Box({ flexDirection: 'column', width: gridColumns, flexShrink: 0, children: picture })] })] : [grid, ...picture]),
     ], SANDSTONE)]
   }

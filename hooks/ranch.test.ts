@@ -2399,7 +2399,12 @@ test("ⓘ's words stand as a table of a label and what it says, what earns point
   // Folded, no level listed; unfolded, Lv. 2 and 3 said, 4 on hinted
   expect(words).toContain('▸ What the levels hold')
   expect(words).not.toContain('Somewhere to sit')
-  toggleRanchLevels()
+  // Opened, it shuts the Extras' sections, one fold of the Ranch open at a time, as saved by any
+  // session read first
+  const sets: Record<string, unknown> = {}
+  const store$ = { store: { get: async () => ['decor'], set: async (key: string, value: unknown) => { sets[key] = value } } }
+  await toggleRanchLevels(store$)
+  expect(sets).toEqual({ ranchFolded: ['decor', 'biomes'] })
   const open = JSON.stringify(await draw())
   expect(open).toContain('▾ What the levels hold')
   expect(open).toContain('🌷 a flower bed and 5 mons out at once')
@@ -2415,8 +2420,12 @@ test("ⓘ's words stand as a table of a label and what it says, what earns point
   expect(cozy).not.toContain('"A find"')
   expect(cozy).not.toContain('"An Egg"')
   expect(cozy).toContain('🌬 The wind gets to work, the barn is crowned, and one more comes out')
-  toggleRanchLevels()
+  // Shut, it leaves the others be
+  delete sets.ranchFolded
+  await toggleRanchLevels(store$)
+  expect(sets).toEqual({})
   expect(JSON.stringify(await draw())).not.toContain('The wind gets to work')
+  S.ranchFolded = []
 })
 
 test('an Extras choice already made, pressed again, writes nothing', async () => {

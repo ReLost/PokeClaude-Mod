@@ -12,7 +12,7 @@ import { itemName, t } from '../i18n.js'
 import { displayName } from '../names.js'
 import { ORNAMENT_SIZE, ornamentSvg } from '../room-art.js'
 import { isMosaicWhole, layerOf, MOSAIC_LAYER, ORNAMENT_NAMES, ORNAMENTS } from '../ruinsdig.js'
-import { CHAMBERS, DIG_LOOP_S, digSvg, FLOATING_MOST, INNER_DOOR, INNER_SIZE, innerWallSvg, MOSAIC_SIZE, mosaicSvg, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
+import { CHAMBERS, CIRCLING, FLOATING_MOST, INNER_DOOR, INNER_SIZE, innerWallSvg, MOSAIC_SIZE, mosaicSvg, movingSvg, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
 import { STONE } from '../alph-art.js'
 import { isMoonNight } from '../moon.js'
 import { floatingLetters, INNER_CHAMBER, innerState, panelOf, ruinsOpen, wordCaught, wordLetters, wordOf, WORDS, wordSoFar, wordsOf } from '../ruins.js'
@@ -23,6 +23,8 @@ import { elmShows, readAlph, riddleDone, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
 import { COULD_HELP, digLines, digText, digView, helperLine, mosaicHead, registerFull, registerHead, registerParts } from './ruinsdig.js'
 import { helperLabel, REGISTER_SORTS, registerRows } from './jobs.js'
+import { roleSection, roleWords } from './jobroles.js'
+import { readerRoles, readersOn, RUINS_BOARD } from './ruinswork.js'
 import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
 import { boxSpot, frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
@@ -36,11 +38,11 @@ const SANDSTONE = '#' + STONE.toString(16).padStart(6, '0')
 const DOOR_PRESS = 'ruins-door:'
 
 // What the tab shows, read from the save: Elm's riddle and puzzle, the Report, a preview's in its
-// place, the words read, the dig, and the notebook
+// place, the words read, the dig, the readers, and the notebook
 export async function ruinsData($, withClues = false) {
   await readAlph($)
   S.alphWords = wordsOf(await $.store.get(ALPH_WORDS_KEY))
-  return { report: S.unownPreview ?? S.unown, words: S.alphWords, dig: await digView($), notebook: await readNotebook($), clues: withClues ? await panelCluesOf($) : null }
+  return { report: S.unownPreview ?? S.unown, words: S.alphWords, dig: await digView($), readers: readersOn() ? await readerRoles($) : [], notebook: await readNotebook($), clues: withClues ? await panelCluesOf($) : null }
 }
 // The same kept between the scene's frames, read again only once the tab is drawn for another
 // reason: its draws counted, less those the frames made
@@ -52,17 +54,20 @@ export async function ruinsDataHeld($) {
 
 const awakeOf = (mon, report) => panelOpen(panelOf(mon), S.caughtKinds, report)
 function ruinsScene(data) {
+  const word = skyNow(data.report)
   return {
     frame: Math.floor(S.tick / RUINS_FRAME_TICKS),
     sky: skyOf(S.nowMs),
     rain: isRaining(),
     chambers: Object.fromEntries(WORDS.map(({ mon, word }) => [mon, { awake: awakeOf(mon, data.report), read: Boolean(data.words[word]) }])),
     letters: floatingLetters(data.report, S.nowMs, FLOATING_MOST),
-    word: skyNow(data.report),
+    word,
     moon: isMoonNight(S.nowMs, skyOf(S.nowMs)),
     layer: layerOf(data.dig.found),
     mosaic: data.dig.mosaic.map(({ piece }) => piece),
     inner: innerState(data.report),
+    // The reader steps out of a word of two rows, which spans the sky where it floats
+    reader: Boolean(S.readerWorking) && !(word?.rows.length > 1),
   }
 }
 
@@ -105,19 +110,22 @@ const statusLine = (data, scene) =>
     chambers: WORDS.length,
   })
 
-// The scene, columns wide, a whole number of CSS pixels a pixel; the helper digging moves on its
-// own, its loop begun where the clock has it as the tab's data is read, and the same picture kept
-// through the scene's frames, so they never start its loop over
-function digPicture(data) {
-  if (S.ruinsDigDrawn?.data !== data) S.ruinsDigDrawn = { data, svg: data.dig.helper ? digSvg(data.dig.helper, -((S.nowMs / 1000) % DIG_LOOP_S).toFixed(2)) : null }
+// The scene, columns wide, a whole number of CSS pixels a pixel; the helper digging and the reader
+// move on their own, their loops begun where the clock has them as the tab's data is read, and the
+// same picture kept through the scene's frames, so they never start their loops over; the reader
+// has the floating letters circling it, none while they spell a word or parade under the moon
+function movingPicture(data, scene) {
+  const reader = scene.reader ? S.readerWorking : null
+  const letters = !reader || scene.word || scene.moon ? [] : scene.letters.slice(0, CIRCLING)
+  const key = JSON.stringify([data.dig.helper, reader, letters])
+  if (S.ruinsDigDrawn?.data !== data || S.ruinsDigDrawn.key !== key) S.ruinsDigDrawn = { data, key, svg: movingSvg({ digger: data.dig.helper, reader, letters }, S.nowMs / 1000) }
   return S.ruinsDigDrawn.svg
 }
 export function ruinsPicture(elements, data, columns) {
   const scene = ruinsScene(data)
   const room = ruinsRoom(scene)
   S.ruinsSent = room
-  const dig = digPicture(data)
-  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: dig }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots(scene) } })] })
+  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingPicture(data, scene) }, { alt: t('The Ruins of Alph'), columns, size: RUINS_SIZE, touch: { key: 'ruins-doors', spots: doorSpots(scene) } })] })
 }
 
 // Under the scene: how far the Ruins are read, the chambers' buttons, each in its frame, the one
@@ -143,6 +151,7 @@ export function ruinsSection(elements, data, columns) {
       Box({ flexDirection: 'column', children: [buttonsClient(elements, 'ruins-walls', choices), ...inner, ...(picked ? [] : [Text({ dimColor: true, children: [t("Click a chamber's door, or its button, to see its wall.")] })])] }),
       ...(wall ? [wall] : []),
       digSection(elements, data.dig),
+      ...data.readers.map((view) => roleSection(elements, RUINS_BOARD, view, { open: Boolean(S.readersRegisterOpen[view.role]), sort: S.readersRegisterSort[view.role] ?? 'dex' })),
       ...(Object.keys(data.dig.ornaments).length > 0 ? [ornamentsSection(elements, data.dig.ornaments)] : []),
       ...(layerOf(data.dig.found) === MOSAIC_LAYER ? [mosaicSection(elements, data.dig.mosaic, columns)] : []),
       notebookSection(elements, data.notebook),
@@ -301,5 +310,6 @@ export function ruinsText(data) {
   const inner = scene.inner === 'sealed' ? [] : ['  ' + t('The inner chamber') + ': ' + signsSoFar(data.report) + (scene.inner === 'done' ? ' ✓' : '')]
   const riddle = !elmShows() ? [] : riddleDone() ? [t("Professor Elm's riddle is done for this week; a new one comes on Monday.")] : riddleShown() ? [t("Professor Elm's riddle waits: /pokemon unown read shows it.")] : []
   const sky = scene.word ? [skyLine(scene.word)] : []
-  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...sky, ...riddle, '', digText(data.dig), '', notebookText(data.notebook)].join('\n')
+  const readers = data.readers.flatMap((view) => ['', ...roleWords(RUINS_BOARD, view)])
+  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...sky, ...riddle, '', digText(data.dig), ...readers, '', notebookText(data.notebook)].join('\n')
 }

@@ -31,14 +31,14 @@ import { toast } from './toasts.js'
 import { nameOf } from '../records.js'
 import { journeyBars, nextGoals } from './journey.js'
 import { labelRows } from './labelrows.js'
-import { foldSection } from './folds.js'
+import { foldSection, listedFold } from './folds.js'
 import { panesChanged, sectionBreak, tabChangedAlone } from './panes.js'
 import { buttonsClient, clientKey, clientsDown, fieldClient, FRAME_GOLD, FRAME_GREY, framedColumns, radioButtons } from '../clients.js'
 import { t, typeName } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { fullDate } from '../dates.js'
 import { CARD_PANE_ID } from './paneids.js'
-import { CARD_SEEN_KEY, CARD_TAPPED_KEY, FAVORITE_KEY } from '../storekeys.js'
+import { CARD_OPEN_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, FAVORITE_KEY } from '../storekeys.js'
 
 const EMBLEM_PX = 56
 // The trainer beside the emblem, at twice its pixels
@@ -348,4 +348,9 @@ export function cardScreen(elements, save, at, columns) {
       Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t('Next')] }), ...nextGoals(S.bagRead?.bag ?? {}).map((line) => Text({ children: [line] }))] }),
     ],
   })
+}
+
+// The card's folds, one open at a time
+export function cardSectionFolds() {
+  return Object.fromEntries(['achievements', 'ribbons', 'medals', 'legends', 'trophies', 'bonds', 'history'].map((name) => [name, listedFold(CARD_OPEN_KEY, name)]))
 }

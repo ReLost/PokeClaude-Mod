@@ -10,6 +10,7 @@ import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
 import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
 import { INCUBATOR_JOBS } from './incubatorwork.js'
+import { RUINS_JOBS } from './ruinswork.js'
 import { LORE_QUESTIONS } from './lorequestions.js'
 import { ALL_TYPES } from './types.js'
 
@@ -141,71 +142,79 @@ test('every page of the Pokédex stays under the limit with every kind researche
   await view.unmount()
 })
 
-test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report, the diggers' register of every kind with a helper picked by hand, the ornaments, a year of the notebook with its whole dictionary and the whole mosaic unfolded, on a rainy night of the full moon, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+test("the Ruins of Alph stay under the limit at their fullest, each fold open in turn as they open one at a time: all 28 shiny, the relief open, the Report, the diggers' register of every kind with a helper picked by hand, the readers' register with a reader picked by hand, the ornaments, a year of the notebook with its whole dictionary, the whole mosaic, on a rainy night of the full moon, in Polish", { timeoutMs: 120000 }, async ($, on) => {
   const unown = { caught: Object.fromEntries(GLYPHS.map((glyph, i) => [glyph, CAUGHT_AT + i])), shown: 'a', fullAt: CAUGHT_AT, shiny: Object.fromEntries(GLYPHS.map((glyph) => [glyph, CAUGHT_AT])) }
   const WEEK = 7 * 24 * 60 * 60 * 1000
   const entry = (i: number) => ({ from: CAUGHT_AT + i * WEEK, to: CAUGHT_AT + (i + 1) * WEEK, finds: [{ item: 'Old Amber' }, { ornament: 'idol' }, { letter: 'q' }, { item: 'Thunder Stone' }, { item: 'Rare Candy' }, { item: 'Helix Fossil' }], letters: GLYPHS.slice(0, 6).map((letter) => ({ letter, shiny: true })), words: ['KOMPILACJA', 'SKAMIELINA', 'POWIETRZE', 'TAJEMNICA', 'DLACZEGO?', 'PODZIEMIA', 'LABIRYNT', 'BURSZTYN', 'MISTERIUM', 'ODKRYCIE', 'JASKINIA', 'MARZENIE'], theory: 19 })
   const alphNotebook = { since: CAUGHT_AT, entries: Array.from({ length: 52 }, (_, i) => entry(i)), seen: [], once: null, spelled: 0, theories: [], dictionary: dictionaryOf('pl') }
   const saved = everyMonCaught({ unown, alphNotebook, alphDig: { worked: 0, helper: 'gligar', auto: false, finds: [], found: 40, mosaic: Array.from({ length: 12 }, (_, piece) => ({ piece, at: CAUGHT_AT })) }, alphOrnaments: Object.fromEntries(ORNAMENTS.map((ornament) => [ornament, CAUGHT_AT])), innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' }, weather: true })
   for (const kind of Object.keys(DIGGERS)) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  // Every Psychic kind in the Box out of the party, Alakazam reading
+  for (const kind of Object.keys(RUINS_JOBS.psychic.kinds)) saved.stats[kind] = { xp: 125000, caught: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  Object.assign(saved, { partyPicks: [], specimen: { last: '2026-12-23' }, ruinsWork: { roles: { psychic: { helper: 'alakazam', auto: false, helpers: {} } } } })
   // Calls failing three times running bring the rain
   on('tool.call', { tool: 'Bash' }, () => ({ isError: true as const, result: 'Exit code 1', text: 'Exit code 1' }))
   const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 23).getTime())
   for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
+  const FOLDS = [['ruins-report-fold', 'ruins-report-fold'], ['ruins-diggers-fold', 'ruins-diggers-fold'], ['ruins-reader-register-fold:psychic', 'ruins-reader-register-fold-psychic'], ['ruins-notebook-dictionary', 'ruins-notebook-dictionary'], ['ruins-mosaic-fold', 'ruins-mosaic-fold'], ['ruins-ornaments-fold', 'ruins-ornaments-fold']]
   const sizes: number[] = []
   for (const [i, size] of SIZES.entries()) {
     const view = await mountTab($, 'elm', size)
     await clock.advance(200)
     if (i === 0) {
       await view.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
-      await view.press({ key: 'ruins-report-fold', in: 'ruins-report-fold' })
-      await view.press({ key: 'ruins-diggers-fold', in: 'ruins-diggers-fold' })
       await view.press({ key: 'ruins-notebook-older', in: 'ruins-notebook-pages' })
-      await view.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
-      await view.press({ key: 'ruins-mosaic-fold', in: 'ruins-mosaic-fold' })
-      await view.press({ key: 'ruins-ornaments-fold', in: 'ruins-ornaments-fold' })
-      await clock.advance(200)
     }
-    const tree = await view.drawn()
-    expect(JSON.stringify(tree)).toContain('ruins-unown-row-3')
-    expect(JSON.stringify(tree)).toContain('fff8d8')
-    expect(JSON.stringify(tree)).toContain('ruins-dig:gligar')
-    expect(JSON.stringify(tree)).toContain('ruins-rain')
-    sizes.push(sizeOf(tree))
+    for (const [key, client] of FOLDS) {
+      await view.press({ key, in: client })
+      await clock.advance(200)
+      const tree = JSON.stringify(await view.drawn())
+      expect(tree).toContain('fff8d8')
+      expect(tree).toContain('ruins-dig:gligar')
+      expect(tree).toContain('ruins-rain')
+      expect(tree).toContain('9058d0')
+      expect(tree.includes('ruins-unown-row-3')).toBe(key === 'ruins-report-fold')
+      // The one pressed open, every other folded
+      for (const [other] of FOLDS) expect(tree).toContain('"key":"' + other + '","label":"' + (other === key ? '▾' : '▸'))
+      sizes.push(tree.length)
+    }
     await view.unmount()
   }
   console.log('Ruins of Alph: ' + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 
-test("Professor Oak's Lab stays under the limit at its fullest: a year of each quiz shelf, every studied mon, his notes, the incubator's helpers with both registers of every kind, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+test("Professor Oak's Lab stays under the limit at its fullest, each fold open in turn as they open one at a time: a year of each quiz shelf, every studied mon, his notes, the incubator's helpers with both registers of every kind, in Polish", { timeoutMs: 120000 }, async ($, on) => {
   const WEEK = 7 * 24 * 60 * 60 * 1000
   const week = (i: number) => new Date(CAUGHT_AT + i * WEEK).toISOString().slice(0, 10)
   const lore = Object.keys(LORE_QUESTIONS)
   const quizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), mon: DEX[i], right: i % 3 > 0 }))
   const typeQuizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), type: ALL_TYPES[i % ALL_TYPES.length], answer: ALL_TYPES[(i + 3) % ALL_TYPES.length], right: i % 2 > 0 }))
   const loreQuizShelf = Array.from({ length: 52 }, (_, i) => ({ week: week(i), question: lore[i % lore.length], right: i % 4 > 0 }))
-  const specimens = DEX.map((key, i) => ({ key, day: week(i % 52), note: '{name} to okaz wyjątkowo zdrowy i ciekawski, choć próbuje zjeść każdy mój notatnik.' }))
+  // Each with a note of his, as a save holds no other
+  const specimens = DEX.map((key, i) => ({ key, day: week(i % 52), note: '{name} slept through every test. Fascinating.' }))
   const oakNotes = Array.from({ length: 100 }, (_, i) => ({ at: CAUGHT_AT + i * WEEK, text: FLAVOR }))
   const roles = { fire: { helper: 'charizard', auto: false, helpers: {} }, electric: { helper: 'raichu', auto: false, helpers: {} } }
   const saved = everyMonCaught({ ...researched(), partyPicks: [], specimen: { last: '2026-12-23' }, quizShelf, typeQuizShelf, loreQuizShelf, specimens, oakNotes, incubator: { egg: { mon: 'vulpix', key: 'vulpix', tier: 'common', variant: 'default', steps: 0, total: 300 }, worked: 0, empty: 0 }, incubatorWork: { roles }, tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes'] })
   for (const kind of [...Object.keys(INCUBATOR_JOBS.fire.kinds), ...Object.keys(INCUBATOR_JOBS.electric.kinds)]) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
   const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 12).getTime())
+  const FOLDS = [['incubator-register-fold:fire', 'incubator-register-fold-fire'], ['incubator-register-fold:electric', 'incubator-register-fold-electric'], ...['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes'].map((name) => ['tab-fold-' + name, 'tab-fold-' + name])]
   const sizes: number[] = []
-  for (const [i, size] of SIZES.entries()) {
+  for (const size of SIZES) {
     const view = await mountTab($, 'lab', size)
     await clock.advance(200)
-    if (i === 0) {
-      await view.press({ key: 'incubator-register-fold:fire', in: 'incubator-register-fold-fire' })
-      await view.press({ key: 'incubator-register-fold:electric', in: 'incubator-register-fold-electric' })
+    // As a save from before the rule may have them, every section open at once
+    sizes.push(sizeOf(await view.drawn()))
+    for (const [key, client] of FOLDS) {
+      await view.press({ key, in: client })
       await clock.advance(200)
+      const tree = await view.drawn()
+      expect(textOf(tree).includes('🔥 ciepło · 🪵 żar · 😴 regeneracja · 🎯 ulubione jajka')).toBe(key.endsWith(':fire'))
+      sizes.push(sizeOf(tree))
     }
-    const tree = await view.drawn()
-    expect(textOf(tree)).toContain('🔥 ciepło · 🪵 żar · 😴 regeneracja · 🎯 ulubione jajka')
-    expect(textOf(tree)).toContain('🔋')
-    sizes.push(sizeOf(tree))
     await view.unmount()
   }
+  expect(sizes).toHaveLength(SIZES.length * (FOLDS.length + 1))
   console.log("Professor Oak's Lab: " + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })

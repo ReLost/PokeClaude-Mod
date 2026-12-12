@@ -460,6 +460,13 @@ test("the Save section folds away as the other sections do, and its backups with
   expect(shown).not.toContain('newest just now')
   expect(shown).toContain('▸ 💾  SAVE')
   expect(saved.settingsFolded).toEqual(['Backups', 'Save'])
+  // Opened again, within the Save section, the backups leave it open, one section open at a time
+  await tab.press({ key: 'settings-fold-Save', in: 'settings-fold-Save' })
+  await tab.press({ key: 'settings-fold-Backups', in: 'settings-fold-Backups' })
+  await clock.advance(100)
+  expect(textIn(await tab.drawn())).toContain('backup-restore-recent-0')
+  expect(saved.settingsFolded).not.toContain('Save')
+  expect(saved.settingsFolded).not.toContain('Backups')
 })
 
 test("/pokemon restore keeps your trainer's look, its presets, the outfits told and tried, and the language", async ($, on) => {

@@ -6,8 +6,9 @@
 // sealed till the 26 letters are in, then open, glowing gold below once ! and ? are too; and the
 // letters you caught floating over the grass, or now and then lined up into a word in the sky.
 // It's drawn as a back layer that changes slowly, a front layer of what moves, a light over both
-// at night, and the chambers' glow over that, each kept once made; a helper digging at the dig site
-// is a picture of its own between the back and the front, moving by itself.
+// at night, and the chambers' glow over that, each kept once made; a helper digging at the dig site,
+// and a reader floating by the Ho-Oh chamber with two of the letters circling it, are a picture of
+// their own between the back and the front, moving by themselves.
 
 import { stamp } from './art.js'
 import { luma } from './effects/draw.js'
@@ -237,7 +238,7 @@ const BUCKET = ['nnnnn', 'n...n', '.nnn.', '.nnn.']
 // never draws again for it: a stroke a second, dirt thrown off to either side, then down into the
 // ground, a mound of dirt running along under the pit and back, and up again with a hop. Each
 // step lasts DIG_LOOP_S / DIG_STEPS seconds, in whole pixels.
-export const DIG_LOOP_S = 8
+const DIG_LOOP_S = 8
 const DIG_STEPS = 32
 const HELPER_MOST = 32
 // Where its feet stand, mid-pit; it's cut off below, so going down it sinks into the ground
@@ -270,8 +271,8 @@ const speckSteps = (side, lag) => Array.from({ length: DIG_STEPS }, (_, i) => SP
 const speckShown = (lag) => Array.from({ length: DIG_STEPS }, (_, i) => digging(i) && (i + lag) % SPECK_ARC.length !== SPECK_ARC.length - 1)
 const smilMoves = (steps, begin) => `<animateTransform attributeName="transform" type="translate" values="${steps.map(([x, y]) => x + ' ' + y).join(';')}" dur="${DIG_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
 const smilShown = (shown, begin) => `<animate attributeName="opacity" values="${shown.map((on) => (on ? 1 : 0)).join(';')}" dur="${DIG_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
-// The helper's picture over the whole scene, begun begin seconds into its loop (0 or less)
-export function digSvg(mon, begin = 0) {
+// The helper's picture, begun begin seconds into its loop (0 or less)
+function digParts(mon, begin) {
   const { rows, colors } = shrunk(mon, 'default', HELPER_MOST)
   const height = rows.length - lift(rows)
   const [cx, feet] = DIG_FEET
@@ -279,30 +280,107 @@ export function digSvg(mon, begin = 0) {
   const mound = stampsPaths([stamp(cx - Math.floor(MOUND[0].length / 2), feet - MOUND.length + 1, MOUND, DIRT_INKS)], W, H)
   const speck = (side, lag) => `<g opacity="0">${smilShown(speckShown(lag), begin)}<g>${smilMoves(speckSteps(side, lag), begin)}${stampsPaths([stamp(cx, feet - 3, ['d'], DIRT_INKS)], W, H)}</g></g>`
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">` +
     `<defs><clipPath id="ruins-dig"><rect x="0" y="0" width="${W}" height="${feet + 1}"/></clipPath></defs>` +
     `<g clip-path="url(#ruins-dig)"><g>${smilMoves(helperSteps(height), begin)}${helper}</g></g>` +
     `<g opacity="0">${smilShown(Array.from({ length: DIG_STEPS }, (_, i) => underground(i) && i >= DIGS + SINKS - 1), begin)}<g>${smilMoves(moundSteps(), begin)}${mound}</g></g>` +
     speck(-1, 0) +
-    speck(1, 2) +
-    '</svg>'
+    speck(1, 2)
   )
 }
 
+// A reader floating on the grass between the path and the Ho-Oh chamber, as a picture of its own
+// the desktop moves by SMIL as the digger's: rising and sinking a few pixels in a purple aura over
+// a ring with Unown's eye at its middle, its dots lit in turn, two sparkles and two of the letters
+// you caught circling it, passing behind it on the far side. Each step lasts READ_LOOP_S /
+// READ_STEPS seconds.
+const READ_LOOP_S = 6
+const READ_STEPS = 12
+const READER_MOST = 24
+const READ_AT = [97, 75]
+const READ_RISE = 4
+const READ_BOB = [0, -1, -2, -3, -2, -1]
+const AURA_INKS = { k: 0x6a3aa0, a: 0xd8a0ff, A: 0x9058d0, w: 0xffffff, p: 0xe8c8ff }
+const RING = [['....AaAaAaA....', '.aA.........Aa.', 'A......k......A', '.aA.........Aa.', '....AaAaAaA....'], ['....aAaAaAa....', '.Aa.........aA.', 'a......k......a', '.Aa.........aA.', '....aAaAaAa....']]
+const SPARK = ['.p.', 'pwp', '.p.']
+const ORBIT_LETTER_MOST = 12
+// The rows around a sprite's edge, at most far pixels off it, every other one at that far
+function auraRows(rows, far) {
+  const h = rows.length
+  const w = rows[0].length
+  const at = (y, x) => (y >= 0 && y < h && x >= 0 && x < w ? rows[y][x] : '.')
+  const near = (y, x, d) => {
+    for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (Math.abs(dy) + Math.abs(dx) <= d && at(y + dy, x + dx) !== '.') return true
+    return false
+  }
+  return rowsOf(w + 4, h + 4, (xx, yy) => {
+    const [x, y] = [xx - 2, yy - 2]
+    if (at(y, x) !== '.') return '.'
+    if (near(y, x, 1)) return far === 1 ? 'a' : '.'
+    return far === 2 && near(y, x, 2) && (x + y) % 2 === 0 ? 'A' : '.'
+  })
+}
+// A place on the ellipse round the reader's middle, a twelfth of the way round a step, and whether
+// it's on the far side, behind the reader
+function orbitAt(step, middle) {
+  const angle = (2 * Math.PI * step) / READ_STEPS
+  return { x: Math.round(READ_AT[0] + 22 * Math.cos(angle)), y: Math.round(middle + 9 * Math.sin(angle)), behind: Math.sin(angle) < -0.01 }
+}
+const readShown = (shown, begin) => `<animate attributeName="opacity" values="${shown.map((on) => (on ? 1 : 0)).join(';')}" dur="${READ_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
+const readMoves = (steps, begin) => `<animateTransform attributeName="transform" type="translate" values="${steps.map(([x, y]) => x + ' ' + y).join(';')}" dur="${READ_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
+const readSteps = (f) => Array.from({ length: READ_STEPS }, (_, i) => f(i))
+function readerParts(mon, letters, begin) {
+  const { rows, colors } = shrunk(mon, 'default', READER_MOST)
+  const height = rows.length - lift(rows)
+  const [x, y] = [READ_AT[0] - Math.floor(rows[0].length / 2), READ_AT[1] - READ_RISE - height]
+  const middle = READ_AT[1] - READ_RISE - Math.ceil(height / 2)
+  const paths = (stamps) => stampsPaths(stamps, W, H)
+  const shownWhen = (on, inner) => `<g opacity="0">${readShown(readSteps(on), begin)}${inner}</g>`
+  const ring = RING.map((rowsAt, n) => shownWhen((i) => i % 2 === n, paths([stamp(READ_AT[0] - 7, READ_AT[1] - 3, rowsAt, AURA_INKS)]))).join('')
+  const reader = `<g>${readMoves(readSteps((i) => [0, READ_BOB[i % READ_BOB.length]]), begin)}${paths([stamp(x - 2, y - 2, auraRows(rows, 1), AURA_INKS)])}${shownWhen((i) => i % 2 === 0, paths([stamp(x - 2, y - 2, auraRows(rows, 2), AURA_INKS)]))}${paths([stamp(x, y, rows, colors)])}</g>`
+  // Each letter at its place on the ellipse, its far side drawn under the reader, its near side over
+  const letter = (glyph, lag, behind) => {
+    const shape = shrunk(letterKey(glyph), 'default', ORBIT_LETTER_MOST)
+    const home = orbitAt(0, middle)
+    const placed = paths([stamp(home.x - Math.floor(shape.rows[0].length / 2), home.y - Math.floor(shape.rows.length / 2), shape.rows, shape.colors)])
+    const step = (i) => orbitAt(i + lag, middle)
+    return `<g opacity="0">${readShown(readSteps((i) => step(i).behind === behind), begin)}<g>${readMoves(readSteps((i) => [step(i).x - home.x, step(i).y - home.y]), begin)}${placed}</g></g>`
+  }
+  const circling = (behind) => letters.slice(0, CIRCLING).map((glyph, n) => letter(glyph, (n * READ_STEPS) / CIRCLING, behind)).join('')
+  const spark = (lag) => `<g>${readMoves(readSteps((i) => { const at = orbitAt(2 * (i + lag) + 1, middle - 6); return [at.x - READ_AT[0], at.y - middle] }), begin)}${paths([stamp(READ_AT[0] - 1, middle - 1, SPARK, AURA_INKS)])}</g>`
+  return ring + circling(true) + reader + circling(false) + spark(0) + spark(READ_STEPS / 4)
+}
+// The helpers' picture over the whole scene, the digger's and the reader's, each begun where now
+// has its loop, or null with neither; letters those the reader has circling it
+export function movingSvg({ digger, reader, letters }, nowS) {
+  if (!digger && !reader) return null
+  const begun = (loopS) => -(nowS % loopS).toFixed(2)
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">` +
+    (digger ? digParts(digger, begun(DIG_LOOP_S)) : '') +
+    (reader ? readerParts(reader, letters, begun(READ_LOOP_S)) : '') +
+    '</svg>'
+  )
+}
+// How many of the letters circle a reader instead of floating at their places
+export const CIRCLING = 2
+
 // The letters you caught, floating over the grass at these places, each bobbing up and down in
-// turn, its top kept in the picture
+// turn, its top kept in the picture; with a reader, the first CIRCLING of them circle it instead
 const FLOATS = [[84, 64], [98, 71], [72, 15], [136, 15], [110, 56], [144, 54], [46, 15], [100, 15]]
+// With a reader, the first CIRCLING circle it, and the one in the way of their circle floats in the sky
+const AROUND_READER = { 4: [20, 15] }
 export const FLOATING_MOST = FLOATS.length
 const BOB = [0, -1, -2, -1]
 // The front's frames, as the letters bob, each kept
 const FRAMES = BOB.length
 // Every Unown sprite drawn whole, the tallest 18 pixels
 const LETTER_MOST = 18
-function floatStamps(letters, frame) {
-  return letters.slice(0, FLOATS.length).map((letter, i) => {
+function floatStamps(letters, frame, reader) {
+  return letters.slice(0, FLOATS.length).flatMap((letter, i) => {
+    if (reader && i < CIRCLING) return []
     const { rows, colors } = shrunk(letterKey(letter), 'default', LETTER_MOST)
-    const [x, y] = FLOATS[i]
-    return stamp(x, Math.max(y, rows.length - Math.min(...BOB)) - rows.length + BOB[(frame + i) % BOB.length], rows, colors)
+    const [x, y] = (reader && AROUND_READER[i]) || FLOATS[i]
+    return [stamp(x, Math.max(y, rows.length - Math.min(...BOB)) - rows.length + BOB[(frame + i) % BOB.length], rows, colors)]
   })
 }
 // A word the letters line up into, still: its first row centred in the sky, a second centred under
@@ -408,7 +486,7 @@ function paradeStamps(letters, frame) {
   })
   return [stamp(...MOON_AT, MOON, MOON_INKS), ...letterStamps, stamp(MOON_AT[0] - 3, MOON_AT[1] - 3, HALO, MOON_INKS)]
 }
-const lettersStamps = (scene) => (scene.word ? wordStamps(scene.word) : scene.moon ? paradeStamps(scene.letters, scene.frame) : floatStamps(scene.letters, scene.frame))
+const lettersStamps = (scene) => (scene.word ? wordStamps(scene.word) : scene.moon ? paradeStamps(scene.letters, scene.frame) : floatStamps(scene.letters, scene.frame, scene.reader))
 function frontStamps(scene) {
   const elm = bigNpcArt('elm')
   return [...lettersStamps(scene), stamp(...elmAt(elm), elm.rows, elm.colors)]
@@ -429,7 +507,7 @@ const fronts = new Map()
 const glows = new Map()
 export function ruinsRoom(scene) {
   const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer, scene.inner, scene.mosaic])
-  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % (scene.moon && !scene.word ? PARADE_FRAMES : FRAMES), scene.letters, scene.word, scene.moon])
+  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % (scene.moon && !scene.word ? PARADE_FRAMES : FRAMES), scene.letters, scene.word, scene.moon, scene.reader])
   const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED, scene.inner !== 'sealed'])
   return {
     back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)),

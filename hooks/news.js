@@ -10,6 +10,21 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.1',
+    icon: '🔮',
+    title: 'Readers at the Ruins of Alph',
+    rank: 1,
+    items: ["🔮 Psychic mons from your Box read the Ruins of Alph with you: Professor Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words."],
+    more: [
+      {
+        icon: '📂',
+        title: 'One section at a time',
+        rank: 1,
+        items: ['📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.'],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     icon: '🔥',
     title: "Professor Oak's incubator helpers",

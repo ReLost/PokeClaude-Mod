@@ -1440,4 +1440,45 @@ export const PL_TABS = {
     'Może tytani lądu i morza wciąż śpią gdzieś w Hoenn, jeden pod ziemią, drugi pod morzem.',
   'Professor Birch suspects the Unown carved the relief themselves, as a message for whoever gathers all 28.':
     'Profesor Birch podejrzewa, że Unowny same wyrzeźbiły płaskorzeźbę, jako wiadomość dla tego, kto zbierze wszystkie 28.',
+  // The readers at the Ruins of Alph
+  'Perhaps Psychic mons read the walls by hearing the Unown rather than seeing them.': 'Może psychiczne mony odczytują ściany, słuchając Unownów, a nie patrząc na nie.',
+  'Perhaps the strange signal lasts longer because a Psychic mon nearby holds it steady.': 'Może dziwny sygnał trwa dłużej, bo psychiczny mon w pobliżu go podtrzymuje.',
+  'Perhaps the letters circle the readers because they are glad to be understood at last.': 'Może litery krążą wokół odczytujących, bo cieszą się, że ktoś je wreszcie rozumie.',
+  '{name} rises to {rank} among the readers of the Ruins of Alph!': '{name} awansuje wśród odczytujących w Ruins of Alph: {rank}!',
+  "{name} read a letter of Professor Elm's riddle for you.": '{name} odczytuje dla Ciebie literę z zagadki Profesora Elma.',
+  'Translator': 'Tłumacz',
+  'Ruin scholar': 'Znawca Ruin',
+  '📻 Signal': '📻 Sygnał',
+  '🔤 Riddle': '🔤 Zagadka',
+  '🧩 Puzzle': '🧩 Układanka',
+  '🌌 Sky': '🌌 Niebo',
+  'Reading': 'Odczytywanie',
+  "Professor Elm's signal lasts longer, his riddle's letters in shadow are read now and then, his puzzle's next tile is framed, and the letters spell words in the sky more often.":
+    'Sygnał Profesora Elma trwa dłużej, litery jego zagadki ukryte w cieniu co jakiś czas zostają odczytane, następny kafelek jego układanki jest w ramce, a litery częściej układają się w słowa na niebie.',
+  'Reading the Ruins now: {name} {bar}': 'Teraz odczytuje Ruiny: {name} {bar}',
+  'A Psychic mon in your Box, out of your party, could read the Ruins with you.': 'Mon typu psychicznego z Twojego Boxa, spoza drużyny, mógłby odczytywać Ruiny razem z Tobą.',
+  "📒 Readers' register {n}/{all}": '📒 Rejestr odczytujących {n}/{all}',
+  '{n} more Psychic kinds still to find for the register.': 'Gatunki typu psychicznego, których jeszcze brakuje w rejestrze: {n}.',
+  'One more Psychic kind still to find for the register.': 'Brakuje jeszcze jednego gatunku typu psychicznego w rejestrze.',
+  '🔮 insight · 🧘 focus · 😴 rest · 🎯 knack': '🔮 wgląd · 🧘 skupienie · 😴 regeneracja · 🎯 specjalność',
+  '🔮 Insight': '🔮 Wgląd',
+  '🧘 Focus': '🧘 Skupienie',
+  '{name} is away from the Ruins; it reads again once it can.': '{name} jest z dala od Ruin; wróci do odczytów, gdy znów będzie to możliwe.',
+  'A reader steps in with the next turn.': 'Kolejny odczytujący wkroczy przy następnej turze.',
+  '{name} is resting; the Ruins do without meanwhile.': '{name} odpoczywa; w tym czasie Ruiny czekają na odczyt.',
+  'away from the Ruins': 'z dala od Ruin',
+  '{name} keeps to the Ruins now, resting as it tires.': '{name} zostaje teraz przy Ruinach i odpoczywa, gdy się zmęczy.',
+  '{name} reads the Ruins with you now.': '{name} odczytuje teraz Ruiny razem z Tobą.',
+  "{mon} can't read the Ruins now: a Psychic mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
+    '{mon} nie może teraz odczytywać Ruin: może mon typu psychicznego z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
+  '🔄 They take turns by themselves; /pokemon reader <mon> picks one by hand, /pokemon reader none does without.':
+    '🔄 Sami się zmieniają; /pokemon reader <mon> wybiera jednego ręcznie, a /pokemon reader none zostawia Ruiny bez odczytującego.',
+  '✋ Picked by hand; /pokemon reader auto has them take turns, /pokemon reader none does without.':
+    '✋ Wybór ręczny; /pokemon reader auto sprawia, że sami się zmieniają, a /pokemon reader none zostawia Ruiny bez odczytującego.',
+  '🚫 No reader: /pokemon reader auto has them take turns, or /pokemon reader <mon> picks one.':
+    '🚫 Bez odczytującego: /pokemon reader auto sprawia, że odczytujący sami się zmieniają, a /pokemon reader <mon> wybiera jednego.',
+  'Your readers at the Ruins read {n} of its letters.': 'Odczytujący w Ruinach rozszyfrowali {n} z jej liter.',
+  'Your readers at the Ruins read one of its letters.': 'Odczytujący w Ruinach rozszyfrowali jedną z jej liter.',
+  '{name} points at the next tile to slide, framed.': '{name} wskazuje następny kafelek do przesunięcia, ten w ramce.',
+  '{name} points at the next two tiles to slide, framed.': '{name} wskazuje dwa następne kafelki do przesunięcia, te w ramkach.',
 }

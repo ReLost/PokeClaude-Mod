@@ -616,7 +616,8 @@ export const S = {
   ruinsHeld: null,
   // The sections under the Ruins' scene as last built, by the held data's key and the width
   ruinsSections: null,
-  // The helper digging's picture, kept while the tab's data is
+  // The picture of the helper digging and the reader with the letters circling it, by what it
+  // shows, kept while the tab's data is
   ruinsDigDrawn: null,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
   johtoBarClosed: false,
@@ -751,6 +752,14 @@ export const S = {
   incubatorRegisterSort: {},
   // Where Professor Oak's incubator stands as last read, empty, warming, or ready, or null till read
   incubatorStage: null,
+  // The readers at the Ruins of Alph as play/ruinswork.js last read or saved them, the one reading
+  // and those resting as the Ruins were last drawn, and their register folded open and how it's
+  // sorted
+  ruinsWork: null,
+  readerWorking: null,
+  readerResting: '',
+  readersRegisterOpen: {},
+  readersRegisterSort: {},
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a
   // while passes, and when that last was
   gardenWorkDue: 0,

@@ -122,6 +122,12 @@ export const PL_NEWS = {
   // 1.2.4
   "The gardener's herbarium": 'Zielnik ogrodnika',
   '🌿 The Garden tab keeps a herbarium: a card for each kind of berry you pick, gold at 100. Fill it, and it joins your bookcase.': '🌿 Zakładka Ogród prowadzi zielnik: kartę dla każdego rodzaju zebranych jagód, złotą przy 100. Skompletuj go, a stanie na Twoim regale.',
+  // 1.3.1
+  'One section at a time': 'Jedna sekcja naraz',
+  '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  'Readers at the Ruins of Alph': 'Odczytujący w Ruins of Alph',
+  "🔮 Psychic mons from your Box read the Ruins of Alph with you: Professor Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words.":
+    '🔮 Psychiczne mony z Twojego Boxa odczytują z Tobą Ruins of Alph: sygnał Profesora Elma trwa dłużej, jego zagadka co jakiś czas odsłania literę, układanka wskazuje następny kafelek, a litery częściej układają się w słowa na niebie.',
   // 1.3.0
   "Professor Oak's incubator helpers": 'Pomocnicy przy inkubatorze Profesora Oaka',
   '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.': '🔥 Ogniste mony z Twojego Boxa grzeją jajko w jego inkubatorze, a jajko swojego typu jeszcze szybciej.',

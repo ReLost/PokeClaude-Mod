@@ -72,7 +72,7 @@ const OAK = {
   },
   9: { show: { key: 'today-open', label: "📋 Show today's quests" }, says: "Daily quests! Three small goals a day, in the Today strip's ▾.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
   10: {
-    show: { key: 'open-gyms:gyms-rematches,gyms-tower', label: '🏟 Open the Gyms' },
+    show: { key: 'open-gyms:gyms-rematches', label: '🏟 Open the Gyms' },
     says: "Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.",
     term: 'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.',
   },
@@ -95,7 +95,7 @@ const OAK = {
   },
   // The rematches and the Battle Tower, told once to a save at Lv. 10 before they came
   challenges: {
-    show: { key: 'open-gyms:gyms-rematches,gyms-tower', label: '🏟 Open the Gyms' },
+    show: { key: 'open-gyms:gyms-rematches', label: '🏟 Open the Gyms' },
     says: 'Something new for a trainer at your level! The leaders you beat now take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab.',
     term: 'Something new for a trainer at your level! /pokemon rematch takes on a leader you beat again, once a day each, and /pokemon tower starts a Battle Tower streak.',
   },

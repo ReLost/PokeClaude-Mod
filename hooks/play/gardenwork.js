@@ -5,11 +5,12 @@
 import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES } from '../gardenwork.js'
 import { itemName } from '../i18n.js'
 import { S } from '../state.js'
-import { helpersOf, JOB_MODES, movedOn, REGISTER_SORTS, registerJob, rolesStanding, withMode, withPick } from './jobs.js'
+import { helpersOf, movedOn, REGISTER_SORTS, registerJob, rolesStanding } from './jobs.js'
+import { changeWork } from './jobwork.js'
 import { roleView } from './jobroles.js'
-import { tabChanged, tabChangedAlone } from './panes.js'
+import { tabChanged } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
-import { claimedAsRead, restoreSettled } from './saving.js'
+import { restoreSettled } from './saving.js'
 import { GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY } from '../storekeys.js'
 import { savedGarden } from '../garden.js'
 import { isOpen } from '../trainerlevel.js'
@@ -21,7 +22,6 @@ import { stageOf } from '../garden.js'
 import { guestAt } from '../gardenguests.js'
 import { goldSilver } from '../johto.js'
 
-export const GARDEN_MODES = JOB_MODES
 const jobName = (role) => 'garden-' + role
 // The mons that may help in a role: of its kinds, in your Box, out of your party, and the rest
 // play/jobs.js asks
@@ -32,6 +32,9 @@ export const gardenOn = () => !S.cozy && isOpen('garden')
 
 // The helpers' work as saved, kept as this session last read it; with none saved yet, its berries
 // picked as the garden as saved has its beds
+// The work as saved, sound, as a change reads it anew: none saved yet, the one this session read
+// with the garden's beds, as readGardenWork has it
+const gardenWorkNow = (raw) => (raw == null && S.gardenWork ? S.gardenWork : gardenWorkOf(raw, null))
 export async function readGardenWork($) {
   const raw = await $.store.get(GARDEN_WORK_KEY)
   S.gardenWork = gardenWorkOf(raw, Number.isFinite(raw?.picked) ? null : await savedGarden($))
@@ -76,34 +79,12 @@ export function settleGardenHelpers() {
 }
 
 // Of two sessions writing the helpers' work at once, one does; the other tries once more, from the
-// work as the first saved it. change makes the work anew of the work as saved, saved under its claim
-// while still as read, and only if it differs; change's null leaves it as it is, but with none
-// saved yet the berries picked are written down at once, so the beds the garden has stay. Null
-// while a backup is being written back, or with the claim lost twice. This session's changes go
-// one at a time, as its own claim holds for each, so two at once never write over each other.
-const WORK_TRIES = 2
-let workWrites = Promise.resolve()
+// work as the first saved it, as play/jobwork.js has it; with none saved yet, the berries picked are
+// written down at once, so the beds the garden has stay
+const GARDEN_WORK = { name: 'gardenWork', key: GARDEN_WORK_KEY, claimKey: GARDEN_WORK_CLAIM_KEY, of: gardenWorkNow, settle: settleGardenHelpers, firstWrite: true }
 export function changeGardenWork($, change) {
-  const run = workWrites.then(() => changeWorkNow($, change))
-  workWrites = run.catch(() => null)
-  return run
+  return changeWork($, GARDEN_WORK, change)
 }
-async function changeWorkNow($, change) {
-  if (!(await restoreSettled($))) return null
-  for (let tries = 0; tries < WORK_TRIES; tries++) {
-    const raw = await readGardenWork($)
-    const next = change(S.gardenWork) ?? (raw == null ? S.gardenWork : null)
-    if (!next || (raw != null && JSON.stringify(next) === JSON.stringify(S.gardenWork))) return S.gardenWork
-    if (await claimedAsRead($, GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY, raw)) {
-      S.gardenWork = next
-      settleGardenHelpers()
-      await $.store.set(GARDEN_WORK_KEY, next)
-      return next
-    }
-  }
-  return null
-}
-const withRole = (work, role, state) => (state ? { ...work, roles: { ...work.roles, [role]: state } } : null)
 
 // A turn's waterings worked through by the helpers in each role, the roles in turn, a mon that
 // worked one no helper in those after: the one working tires, the next steps in as it does; and the
@@ -122,26 +103,6 @@ export function workedThrough(work, drops, now) {
   return { work: { ...work, roles }, workers }
 }
 
-// A helper picked by hand in a role, or none; one that can't help now changes nothing
-export async function pickGardenHelper($, role, name) {
-  if (!ROLES.includes(role) || !(await restoreSettled($))) return null
-  let may = false
-  await changeGardenWork($, (work) => {
-    const helping = roleHelpers(role)
-    may = !name || helping.includes(name)
-    return withRole(work, role, withPick(work.roles[role], name, helping))
-  })
-  tabChangedAlone(GARDEN_PANE_ID)
-  return may ? name : null
-}
-// How a role's helpers are picked: taking turns, by hand, or none
-export async function setGardenMode($, role, mode) {
-  if (!ROLES.includes(role) || !GARDEN_MODES.includes(mode)) return
-  if (mode === 'none') return pickGardenHelper($, role, null)
-  if (!(await restoreSettled($))) return
-  await changeGardenWork($, (work) => withRole(work, role, withMode(jobName(role), ROLE_JOBS[role], work.roles[role], mode, roleHelpers(role))))
-  tabChangedAlone(GARDEN_PANE_ID)
-}
 // A helper evolved helps on as what it became in every role it was in
 export async function gardenMoved($, from, into) {
   if (!isOpen('garden') || !(await restoreSettled($))) return
@@ -232,3 +193,6 @@ export const GARDEN_BOARD = {
     },
   },
 }
+
+// The garden's helpers' job as play/jobwork.js picks them and presses for them
+export const GARDEN_JOB = { board: GARDEN_BOARD, roles: ROLES, cores: ROLE_JOBS, jobName, helping: roleHelpers, work: GARDEN_WORK, pane: GARDEN_PANE_ID }

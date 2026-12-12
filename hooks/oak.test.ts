@@ -902,11 +902,13 @@ test("a pane with few buttons hears nothing of Settings' Buttons section", async
   expect(saved.loreTold ?? []).not.toContain('buttons')
 })
 
-test("Professor Oak's button opens Settings on its Buttons section, unfolded", async ($, on) => {
+test("Professor Oak's button opens Settings on its Buttons section, unfolded, the others folded", async ($, on) => {
   const { saved, opened } = await startedWith($, on, { trainerLevel: 30, showAll: false, oakNews: ['lore:buttons'], settingsFolded: ['Buttons', 'Save'] })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
   expect(textOf(await view.drawn())).toContain('Your pane has gathered quite a few buttons!')
   await view.press({ key: 'oak-show', in: 'oak' })
-  expect(saved.settingsFolded).toEqual(['Save'])
+  expect(saved.settingsFolded).not.toContain('Buttons')
+  expect(saved.settingsFolded).toContain('Save')
+  expect(saved.settingsFolded).toContain('Other')
   expect(opened).toContain('settings')
 })

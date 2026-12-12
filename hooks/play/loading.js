@@ -60,6 +60,7 @@ import { FOLDED_AT_START, settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
 import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
+import { readersOn, readRuinsWork } from './ruinswork.js'
 import { savedIncubator } from './labwork.js'
 import { gardenOn, readGardenWork } from './gardenwork.js'
 import { incubatorHelpersOn, readIncubatorWork } from './incubatorwork.js'
@@ -302,6 +303,7 @@ export async function loadSave($) {
   // The dig at the Ruins of Alph and its helper, once the Box, the party, and the Ranch are read;
   // the buddies, read later, settle it again within a sync
   await readDig($).catch((err) => logOnce($, err))
+  if (readersOn()) await readRuinsWork($).catch((err) => logOnce($, err))
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above

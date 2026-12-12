@@ -21,7 +21,7 @@ import { canEvolveNow, evolvesNowInto, nameOf, readyToEvolve, stoneEvolutionsRea
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
-import { settingNow } from './settings.js'
+import { settingNow, settingsFolds } from './settings.js'
 import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
@@ -56,8 +56,9 @@ import { bringBack, challengeReady, challengeRegion, gymRegion, viewGyms } from 
 import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
-import { cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, seeCardUnlocks } from './cardpane.js'
-import { toggleOpen, unfold } from './folds.js'
+import { cardSectionFolds, cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, seeCardUnlocks } from './cardpane.js'
+import { flipFold, openOnly, toggleOpen, unfold } from './folds.js'
+import { dexFolds, gymsFolds } from './tabfolds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
@@ -69,7 +70,7 @@ import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane, openRumoursPane } from './panes.js'
-import { isIncubatorPress, LAB_PHOTO, LAB_SPOT, pressIncubatorTab } from './labpane.js'
+import { isIncubatorPress, LAB_PHOTO, LAB_SPOT, labFolds, pressIncubatorTab } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
@@ -103,6 +104,8 @@ import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
 import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
 import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
+import { isReaderPress, pressReaderTab } from './ruinswork.js'
+import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
 import { REGISTER_SORTS } from './jobs.js'
 import { DICTIONARY_FOLD, lastNotebookPage, NOTEBOOK_NEWER, NOTEBOOK_OLDER } from './ruinsnotes.js'
@@ -412,9 +415,9 @@ async function openTab($, key) {
   else if (key === 'open-bag') await openBagPane($, true)
   else if (key === 'open-garden') await openGardenPane($, true)
   else if (key === 'open-gyms') await openGymsPane($, true)
-  // open-gyms:<section>,<section> opens it with those sections unfolded, as his news asks
+  // open-gyms:<section> opens it with that section unfolded, as his news asks
   else if (key.startsWith('open-gyms:')) {
-    for (const name of key.slice('open-gyms:'.length).split(',')) await unfold($, TABS_OPEN_KEY, name)
+    await unfoldOnly($, key.slice('open-gyms:'.length))
     await openGymsPane($, true)
   }
   else if (key === 'open-party') await openPartyPane($, true)
@@ -510,6 +513,13 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // leaves a sleeping mon asleep, as /pokemon pet does
 export const pressWakes = (key) => !key.startsWith('pet-') && key !== 'room-thing:mon' && !key.startsWith('ranch-pet-') && !key.startsWith('ranch-look-') && !key.startsWith('debug-tap-')
 
+// The folds of the tab a section of tabsOpen is in, the Gyms' or the Lab's
+const tabFoldsOf = (name) => [gymsFolds(), labFolds()].find((folds) => Object.hasOwn(folds, name)) ?? {}
+// A section of tabsOpen unfolded for a button that leads to it, the others of its tab shut
+async function unfoldOnly($, name) {
+  await unfold($, TABS_OPEN_KEY, name)
+  await openOnly($, tabFoldsOf(name), name)
+}
 // A Settings section folded or not for every session, by fold given whether it was, the others as
 // last saved by any
 async function refold($, title, fold) {
@@ -518,6 +528,7 @@ async function refold($, title, fold) {
   const others = folded.filter((t) => t !== title)
   S.settingsFolded = fold(folded.includes(title)) ? [...others, title] : others
   await $.store.set(SETTINGS_FOLDED_KEY, S.settingsFolded)
+  if (!S.settingsFolded.includes(title)) await openOnly($, settingsFolds(), title)
 }
 
 export async function pressButton($, key) {
@@ -563,7 +574,7 @@ export async function pressButton($, key) {
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()
   if (key === 'ranch-info') return toggleRanchInfo()
-  if (key === 'ranch-levels') return toggleRanchLevels()
+  if (key === 'ranch-levels') return toggleRanchLevels($)
   if (key === 'ranch-photo') return replyToast($, (await ranchPhoto($)).text)
   if (key.startsWith('ranch-sizes:')) return setSizesMode($, key.slice('ranch-sizes:'.length))
   if (key.startsWith('ranch-fold:')) return foldRanchSection($, key.slice('ranch-fold:'.length))
@@ -584,7 +595,9 @@ export async function pressButton($, key) {
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('tab-fold-')) {
-    await toggleOpen($, TABS_OPEN_KEY, key.slice('tab-fold-'.length))
+    const name = key.slice('tab-fold-'.length)
+    await toggleOpen($, TABS_OPEN_KEY, name)
+    if (S.tabsOpen.includes(name)) await openOnly($, tabFoldsOf(name), name)
     return panesChanged()
   }
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
@@ -624,6 +637,7 @@ export async function pressButton($, key) {
   if (key === 'open-dex:legends') {
     S.dexLegendsOpen = true
     await $.store.set(DEX_LEGENDS_OPEN_KEY, true)
+    await openOnly($, dexFolds(), 'legends')
     panesChanged()
     await openDexPane($, true)
     return
@@ -655,14 +669,15 @@ export async function pressButton($, key) {
     S.ruinsWall = S.ruinsWall === mon ? null : mon
     return tabChangedAlone(ELM_PANE_ID)
   }
-  // The Unown Report under the Ruins folded open or shut, and a letter clicked in it
+  // The Unown Report under the Ruins folded open or shut, and a letter clicked in it; each fold of
+  // the Ruins opening shuts the others
   if (key === 'ruins-report-fold') {
-    S.ruinsReportOpen = !S.ruinsReportOpen
+    await flipFold($, ruinsFolds(), 'ruinsReportOpen')
     return tabChangedAlone(ELM_PANE_ID)
   }
   // The register of the kinds that dig folded open or shut
   if (key === 'ruins-diggers-fold') {
-    S.ruinsDiggersOpen = !S.ruinsDiggersOpen
+    await flipFold($, ruinsFolds(), 'ruinsDiggersOpen')
     return tabChangedAlone(ELM_PANE_ID)
   }
   // The register sorted as picked
@@ -670,14 +685,16 @@ export async function pressButton($, key) {
     S.ruinsDiggersSort = key.slice('ruins-diggers-sort:'.length)
     return tabChangedAlone(ELM_PANE_ID)
   }
+  // The readers at the Ruins picked so, one picked, or their register folded or sorted
+  if (isReaderPress(key)) return pressReaderTab($, key)
   // The gallery of the ornaments dug up folded open or shut
   if (key === 'ruins-ornaments-fold') {
-    S.ruinsOrnamentsOpen = !S.ruinsOrnamentsOpen
+    await flipFold($, ruinsFolds(), 'ruinsOrnamentsOpen')
     return tabChangedAlone(ELM_PANE_ID)
   }
   // The mosaic on the dig's ancient floor folded open or shut
   if (key === 'ruins-mosaic-fold') {
-    S.ruinsMosaicOpen = !S.ruinsMosaicOpen
+    await flipFold($, ruinsFolds(), 'ruinsMosaicOpen')
     return tabChangedAlone(ELM_PANE_ID)
   }
   // The researchers' notebook's older page of entries, or the newer
@@ -687,7 +704,7 @@ export async function pressButton($, key) {
   }
   // The dictionary of the words the letters spelled folded open or shut
   if (key === DICTIONARY_FOLD) {
-    S.ruinsDictionaryOpen = !S.ruinsDictionaryOpen
+    await flipFold($, ruinsFolds(), 'ruinsDictionaryOpen')
     return tabChangedAlone(ELM_PANE_ID)
   }
   if (key.startsWith('ruins-unown-pick-')) return replyToast($, (await pickLetter($, key.slice('ruins-unown-pick-'.length))).text)
@@ -834,6 +851,11 @@ async function pressCard($, key) {
     const name = key.slice('card-fold-'.length)
     await seeCardUnlocks($, name)
     await toggleOpen($, CARD_OPEN_KEY, name)
+    if (S.cardOpen.includes(name)) {
+      // Those it shuts seen as well, as folding them by hand would have
+      for (const other of S.cardOpen) if (other !== name) await seeCardUnlocks($, other)
+      await openOnly($, cardSectionFolds(), name)
+    }
     panesChanged()
   }
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
@@ -980,7 +1002,7 @@ async function pressJohto($, key) {
 async function pressGuide($, key) {
   // His notes, in his Lab, unfolded
   if (key === 'oak-notes') {
-    await unfold($, TABS_OPEN_KEY, 'lab-notes')
+    await unfoldOnly($, 'lab-notes')
     await openLabPane($, true)
   } else if (key.startsWith('oak-quiz:')) {
     replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
@@ -1051,14 +1073,17 @@ async function pressPages($, key) {
   if (key === 'dex-types-fold') {
     S.dexTypesOpen = (await $.store.get(DEX_TYPES_OPEN_KEY)) !== true
     await $.store.set(DEX_TYPES_OPEN_KEY, S.dexTypesOpen)
+    if (S.dexTypesOpen) await openOnly($, dexFolds(), 'types')
     panesChanged()
   } else if (key === 'dex-legends-fold') {
     S.dexLegendsOpen = (await $.store.get(DEX_LEGENDS_OPEN_KEY)) !== true
     await $.store.set(DEX_LEGENDS_OPEN_KEY, S.dexLegendsOpen)
+    if (S.dexLegendsOpen) await openOnly($, dexFolds(), 'legends')
     panesChanged()
   } else if (key === 'dex-legend-fold') {
     S.mapLegendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) !== true
     await $.store.set(MAP_LEGEND_OPEN_KEY, S.mapLegendOpen)
+    if (S.mapLegendOpen) await openOnly($, dexFolds(), 'marks')
     panesChanged()
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)

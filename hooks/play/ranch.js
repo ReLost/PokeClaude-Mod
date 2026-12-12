@@ -21,6 +21,7 @@ import { renamedPairs } from '../buddy.js'
 import { andList, displayName } from '../names.js'
 import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES, handPoints, sizePool, sizesOf, terrainFrom, terrainNow } from '../terrain.js'
 import { S } from '../state.js'
+import { flagFold, flipFold, openOnly, unlistedFold } from './folds.js'
 import { shortCard } from '../texts.js'
 import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
 import { isOpen } from '../trainerlevel.js'
@@ -197,9 +198,13 @@ function levelsAhead() {
     return [level, reached ? plain : LEVEL_HINTS[level](), reached]
   })
 }
-export function toggleRanchLevels() {
-  S.ranchLevelsOpen = !S.ranchLevelsOpen
+export async function toggleRanchLevels($) {
+  await flipFold($, ranchFolds(), 'levels')
   tabChangedAlone(RANCH_PANE_ID)
+}
+// The Ranch's folds, what the levels hold and the Extras' two sections, one open at a time
+export function ranchFolds() {
+  return { levels: flagFold('ranchLevelsOpen'), decor: unlistedFold('ranchFolded', RANCH_FOLDED_KEY, 'decor'), biomes: unlistedFold('ranchFolded', RANCH_FOLDED_KEY, 'biomes') }
 }
 // The one of the box who'd come out next, as the turns go round, none while all are out
 const nextOutName = () => (S.ranch ? nextOutOf(ranchCandidates().filter((name) => !S.ranch.residents.some((r) => r.name === name))) : null)
@@ -494,6 +499,7 @@ export async function foldRanchSection($, which) {
   const was = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : []
   S.ranchFolded = was.includes(which) ? was.filter((name) => name !== which) : [...was, which]
   await $.store.set(RANCH_FOLDED_KEY, S.ranchFolded)
+  if (!S.ranchFolded.includes(which)) await openOnly($, ranchFolds(), which)
   tabChangedAlone(RANCH_PANE_ID)
 }
 // The biomes' sizes by the Pokédex, or set by hand, saved for every session under ranchSizes; set

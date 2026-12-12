@@ -12,14 +12,16 @@ import { FLOAT_MS, floatPeriod, periodStart, ruinsOpen } from '../ruins.js'
 import { digOf, isRareFind } from '../ruinsdig.js'
 import { DAY_MS, newNotebook, nextFrom, notebookOf, THEORIES, withEntry, withSeen } from '../ruinsnotes.js'
 import { dictionaryOf, isLateNight, ONCE_ROWS, rowsWords, skyRows, wordPeriodFrom } from '../ruinssky.js'
+import { ruinsWorkOf, skyMore } from '../ruinswork.js'
 import { S } from '../state.js'
 import { isWhole } from '../unown.js'
 import { mondayOf } from '../weekly.js'
 import { findName } from './ruinsdig.js'
+import { readerNow } from './ruinswork.js'
 import { setDrawn, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
-import { ALPH_DIG_KEY, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, DEBUG_KEY } from '../storekeys.js'
+import { ALPH_DIG_KEY, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, DEBUG_KEY, RUINS_WORK_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
 
@@ -53,7 +55,8 @@ export async function keepNotebook($, upTo = null) {
   const to = upTo ?? mondayOf(S.nowMs)
   if (isDue(book, to, upTo !== null) && (await claimedAsRead($, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, saved))) {
     const dig = digOf(await $.store.get(ALPH_DIG_KEY))
-    await saveNotebook($, withEntry(book, { from: nextFrom(book), to, finds: dig.finds, mosaic: dig.mosaic, report: S.unown, whole: isWhole(S.unown) }))
+    const readers = Object.keys(ruinsWorkOf(await $.store.get(RUINS_WORK_KEY)).roles.psychic.helpers).length > 0
+    await saveNotebook($, withEntry(book, { from: nextFrom(book), to, finds: dig.finds, mosaic: dig.mosaic, report: S.unown, whole: isWhole(S.unown), readers }))
     tabChangedAlone(ELM_PANE_ID)
   }
   await noteSky($, S.alphNotebook)
@@ -74,7 +77,9 @@ async function noteSky($, book) {
   await saveNotebook($, noted)
   tabChangedAlone(ELM_PANE_ID)
 }
-const skyOf = (book) => ({ language: S.language, sky: book, occasion: activeEvent(S.nowMs)?.name ?? null, cue: S.skyCue, night: isLateNight(S.nowMs) })
+// How many times as often words come now, with a reader at the Ruins or not
+const moreNow = () => (readerNow() ? skyMore(readerNow()) : 1)
+const skyOf = (book) => ({ language: S.language, sky: book, occasion: activeEvent(S.nowMs)?.name ?? null, cue: S.skyCue, night: isLateNight(S.nowMs), more: moreNow() })
 const isSpelling = () => Boolean(S.skySpell) && S.nowMs < S.skySpell.until
 
 // What the letters spell in the sky now, from the Report shown, a debug word while it lasts
@@ -86,7 +91,7 @@ export const skyLine = (word) => t('🌌 The Unown letters line up in the sky: {
 // A commit or a push that works, or tests that pass, kind commit or test: the first word period
 // after now spells its word, in this session
 export function cueSky(kind) {
-  S.skyCue = { kind, period: wordPeriodFrom(floatPeriod(S.nowMs) + 1) }
+  S.skyCue = { kind, period: wordPeriodFrom(floatPeriod(S.nowMs) + 1, moreNow()) }
 }
 
 // /pokemon unown spell <word> [word], while debug is on: the letters spell it in the sky for a

@@ -272,6 +272,12 @@ test("the Garden tab picks each role's helpers with radio buttons, draws them at
   expect(buttonsOf(await tab.drawn(), 'garden-register-sort:water:').map((b) => b.label)).toEqual(['● 📖 Pokédex', '○ 💧 Watering power', '○ 🪣 Water supply', '○ 😴 Rest', '○ 🎯 Favorite', '○ 🏅 Rank'])
   expect(await run($, 'garden bug list')).toContain('🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favorite')
   expect(open).toContain('48 more Water kinds still to find for the register.')
+  // One fold of the garden open at a time: the herbarium opened shuts the register
+  await tab.press({ key: 'garden-register-fold:herbarium', in: 'garden-herbarium-fold' })
+  await clock.advance(100)
+  expect(textOf(await tab.drawn())).not.toContain('💧 watering power · 🪣 water supply')
+  await tab.press({ key: 'garden-register-fold:water', in: 'garden-register-fold-water' })
+  await clock.advance(100)
   await tab.press({ key: 'garden-mode:water:none', in: 'garden-mode-water' })
   await clock.advance(100)
   expect(saved.gardenWork.roles.water).toMatchObject({ auto: false, helper: null })

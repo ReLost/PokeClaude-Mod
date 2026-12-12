@@ -70,10 +70,11 @@ export function dictionaryOf(language) {
 }
 
 export const spellable = (word, report) => [...word].every((glyph) => hasGlyph(report, glyph))
-const isWordPeriod = (period) => rnd(period, 7, SALT) < SKY_ODDS
-// The first period from period on in which the letters spell a word
-export function wordPeriodFrom(period) {
-  while (!isWordPeriod(period)) period++
+// A word period, as often as more times SKY_ODDS, as a reader at the Ruins has it
+const isWordPeriod = (period, more = 1) => rnd(period, 7, SALT) < SKY_ODDS * more
+// The first period from period on in which the letters spell a word, more times as often as they do
+export function wordPeriodFrom(period, more = 1) {
+  while (!isWordPeriod(period, more)) period++
   return period
 }
 function pickWord(report, period, words) {
@@ -88,13 +89,15 @@ const seenWord = (words) => ({ rows: words.replace(/ ✨$/, '').toLowerCase().sp
 // it's for, the day's word on an event's day, a sleepy word late at night, or the period's word. sky
 // is the notebook's: the period the two came in, or null, how many words were seen, and the words
 // seen since its last entry; occasion the event's name on now, or null; cue the word your work
-// called up and the period it's for, or null; night whether it's after midnight, before NIGHT_UNTIL.
-export function skyRows(report, period, { language, sky, occasion = null, cue = null, night = false }) {
-  if (!isWordPeriod(period)) return null
+// called up and the period it's for, or null; night whether it's after midnight, before NIGHT_UNTIL;
+// more how many times as often words come, with a reader at the Ruins; a word seen in a period stays
+// to its end, the reader gone or not.
+export function skyRows(report, period, { language, sky, occasion = null, cue = null, night = false, more = 1 }) {
   const once = { rows: ONCE_ROWS, shiny: false, once: true }
   if (sky.once === period) return once
   const noted = sky.seen?.find((seen) => seen.period === period)
   if (noted) return seenWord(noted.words)
+  if (!isWordPeriod(period, more)) return null
   if (sky.once === null && sky.spelled >= ONCE_AFTER && ONCE_ROWS.every((row) => spellable(row, report))) return once
   const of = (words) => inLanguage(words, language)
   const cued = cue?.period === period ? pickWord(report, period, [of(CUE_WORDS[cue.kind])]) : null

@@ -45,10 +45,11 @@ export const riddleRegion = (mon) => (JOHTO_DEX.includes(mon) ? 'Johto' : 'Kanto
 // Whether a typed answer reads the name, spaces and case aside
 export const readsRiddle = (riddle, typed) => typed.replace(/\s+/g, '').toUpperCase() === spelled(riddle.mon)
 
-// The signal lasts a quarter of an hour; tuned in, or missed a second time, the next comes a week
-// on, give or take half a day, and missed once, in one to two days, at another hour
+// The signal lasts a quarter of an hour, longer with a reader at the Ruins; tuned in, or missed a
+// second time, the next comes a week on, give or take half a day, and missed once, in one to two
+// days, at another hour, half that with a reader
 export const SIGNAL_MS = 15 * 60 * 1000
-export const nextSignal = (at, tuned, seed) => at + (tuned ? 7 * DAY_MS + (rnd(seed, 2, 41) - 0.5) * DAY_MS : DAY_MS + rnd(seed, 3, 41) * DAY_MS)
+export const nextSignal = (at, tuned, seed, sooner = false) => at + (tuned ? 7 * DAY_MS + (rnd(seed, 2, 41) - 0.5) * DAY_MS : ((DAY_MS + rnd(seed, 3, 41) * DAY_MS) * (sooner ? 0.5 : 1)))
 // With all 28 in, a week's signal comes now and then, by when it's due, bringing a shiny Unown;
 // one missed comes back, and after six silent weeks one comes for sure
 const SHINY_SIGNAL_ODDS = 1 / 4
@@ -75,6 +76,37 @@ export function slid(tiles, at) {
   const moved = [...tiles]
   ;[moved[gap], moved[at]] = [moved[at], 0]
   return moved
+}
+// Whether tiles as saved are a puzzle that can be solved: each tile once, and an even count of
+// pairs out of order, as moves from solved leave it; one that can't would be searched through whole
+const solvable = (tiles) => Array.isArray(tiles) && tiles.length === SOLVED.length && SOLVED.every((tile) => tiles.includes(tile))
+  && tiles.filter(Boolean).reduce((pairs, tile, i, numbered) => pairs + numbered.slice(i + 1).filter((after) => after < tile).length, 0) % 2 === 0
+// The tiles to slide, in turn, on a shortest way back to solved, at most most of them: found by A*,
+// each tile's steps from its own place the guess of the moves left, a guess never too many, so the
+// first way to solved taken from the open ones is a shortest, as each is done with once taken
+const placeOf = (tile) => (tile === 0 ? SOLVED.length - 1 : tile - 1)
+const stepsHome = (tiles) => tiles.reduce((sum, tile, at) => sum + (tile === 0 ? 0 : Math.abs((at % PUZZLE_SIDE) - (placeOf(tile) % PUZZLE_SIDE)) + Math.abs(Math.floor(at / PUZZLE_SIDE) - Math.floor(placeOf(tile) / PUZZLE_SIDE))), 0)
+export function slidesAhead(tiles, most) {
+  if (!solvable(tiles)) return []
+  const open = [{ tiles, moves: [], cost: stepsHome(tiles) }]
+  const done = new Set()
+  while (open.length > 0) {
+    let best = 0
+    for (let i = 1; i < open.length; i++) if (open[i].cost < open[best].cost) best = i
+    const [here] = open.splice(best, 1)
+    if (done.has(here.tiles.join())) continue
+    done.add(here.tiles.join())
+    if (isSolved(here.tiles)) return here.moves.slice(0, most)
+    const gap = here.tiles.indexOf(0)
+    for (let at = 0; at < here.tiles.length; at++) {
+      if (!nextTo(at, gap)) continue
+      const next = slid(here.tiles, at)
+      if (done.has(next.join())) continue
+      const moves = [...here.moves, here.tiles[at]]
+      open.push({ tiles: next, moves, cost: moves.length + stepsHome(next) })
+    }
+  }
+  return []
 }
 export function shuffled(seed) {
   let tiles = SOLVED

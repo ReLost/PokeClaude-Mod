@@ -7,12 +7,12 @@ import { t, typeName } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { helpersOf, JOB_MODES, movedOn, registerJob, rolesStanding, withMode, withPick } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
+import { changeWork, readWork, withRole } from './jobwork.js'
 import { roleView } from './jobroles.js'
 import { note } from './journaling.js'
-import { tabChanged, tabChangedAlone } from './panes.js'
+import { tabChanged } from './panes.js'
 import { LAB_PANE_ID } from './paneids.js'
-import { claimedAsRead, restoreSettled } from './saving.js'
 import { INCUBATOR_WORK_CLAIM_KEY, INCUBATOR_WORK_KEY } from '../storekeys.js'
 
 const jobName = (role) => 'incubator-' + role
@@ -26,10 +26,7 @@ export const incubatorHelpersOn = () => !S.cozy && isOpen('incubator')
 
 // The helpers' work as saved, kept as this session last read it
 export async function readIncubatorWork($) {
-  const raw = await $.store.get(INCUBATOR_WORK_KEY)
-  S.incubatorWork = incubatorWorkOf(raw)
-  settleIncubatorHelpers()
-  return raw
+  return readWork($, INCUBATOR_WORK)
 }
 
 // The roles at work as the incubator stands, the Fire helper working given: warming only while an
@@ -57,34 +54,11 @@ export function setIncubatorStage(stage) {
   settleIncubatorHelpers()
 }
 
-// The work as change makes it of the work as saved, saved under its claim while still as read, so
-// a pick another session saved meanwhile stays; change's null leaves it as it is. The work saved,
-// or as it stands; null while a backup is being written back, or with the claim lost twice. This
-// session's changes go one at a time, as its own claim holds for each, so two at once never write
-// over each other.
-const WORK_TRIES = 2
-let workWrites = Promise.resolve()
+// The work changed and saved, by one session at a time, as play/jobwork.js has it
+const INCUBATOR_WORK = { name: 'incubatorWork', key: INCUBATOR_WORK_KEY, claimKey: INCUBATOR_WORK_CLAIM_KEY, of: incubatorWorkOf, settle: settleIncubatorHelpers }
 function changeIncubatorWork($, change) {
-  const run = workWrites.then(() => changeWorkNow($, change))
-  workWrites = run.catch(() => null)
-  return run
+  return changeWork($, INCUBATOR_WORK, change)
 }
-async function changeWorkNow($, change) {
-  if (!(await restoreSettled($))) return null
-  for (let tries = 0; tries < WORK_TRIES; tries++) {
-    const raw = await readIncubatorWork($)
-    const next = change(S.incubatorWork)
-    if (!next) return S.incubatorWork
-    if (await claimedAsRead($, INCUBATOR_WORK_CLAIM_KEY, INCUBATOR_WORK_KEY, raw)) {
-      S.incubatorWork = next
-      settleIncubatorHelpers()
-      await $.store.set(INCUBATOR_WORK_KEY, next)
-      return next
-    }
-  }
-  return null
-}
-const withRole = (work, role, state) => (state ? { ...work, roles: { ...work.roles, [role]: state } } : null)
 
 // A turn's work in a role, so much of it: its helper at it tiring by it, the next stepping in as it
 // does, and the work saved, a rank it reached told in the Journal; the one that worked as { name,
@@ -95,6 +69,8 @@ export async function incubatorWorked($, role, amount) {
   const core = INCUBATOR_JOBS[role]
   let worked = null
   const saved = await changeIncubatorWork($, (work) => {
+    // Each try anew, as one lost to another session's write saved none of it
+    worked = null
     const state = work.roles[role]
     const helping = incubatorHelpers(role)
     const name = core.workerOf(state, helping, S.nowMs)
@@ -109,25 +85,6 @@ export async function incubatorWorked($, role, amount) {
   return worked
 }
 
-// A helper picked by hand in a role, or none; one that can't help now changes nothing
-export async function pickIncubatorHelper($, role, name) {
-  if (!INCUBATOR_ROLES.includes(role) || !(await restoreSettled($))) return null
-  let may = false
-  await changeIncubatorWork($, (work) => {
-    const helping = incubatorHelpers(role)
-    may = !name || helping.includes(name)
-    return withRole(work, role, withPick(work.roles[role], name, helping))
-  })
-  tabChangedAlone(LAB_PANE_ID)
-  return may ? name : null
-}
-// How a role's helpers are picked: taking turns, by hand, or none
-export async function setIncubatorMode($, role, mode) {
-  if (!INCUBATOR_ROLES.includes(role) || !JOB_MODES.includes(mode)) return
-  if (mode === 'none') return pickIncubatorHelper($, role, null)
-  await changeIncubatorWork($, (work) => withRole(work, role, withMode(jobName(role), INCUBATOR_JOBS[role], work.roles[role], mode, incubatorHelpers(role))))
-  tabChangedAlone(LAB_PANE_ID)
-}
 // A helper evolved helps on as what it became in its role
 export async function incubatorMoved($, from, into) {
   if (!isOpen('incubator')) return
@@ -200,3 +157,6 @@ export const INCUBATOR_BOARD = {
     },
   },
 }
+
+// The incubator's helpers' job as play/jobwork.js picks them and presses for them
+export const INCUBATOR_JOB = { board: INCUBATOR_BOARD, roles: INCUBATOR_ROLES, cores: INCUBATOR_JOBS, jobName, helping: incubatorHelpers, work: INCUBATOR_WORK, pane: LAB_PANE_ID }

@@ -6,6 +6,8 @@ import { DIFFICULTIES, DIFFICULTY_ROWS } from '../difficulty.js'
 import { COZY_SETTINGS, currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
 import { cellsOf } from '../cells.js'
 import { S } from '../state.js'
+import { unlistedFold } from './folds.js'
+import { SETTINGS_FOLDED_KEY } from '../storekeys.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, levelProgress, OPENED_BY, roadmapLines, stillShut, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
@@ -117,6 +119,10 @@ const SECTIONS = [
 const nameOf = ([usage]) => usage.split(' ')[0]
 // Every section's title, folded away for a new player, who sees the titles alone till opening one
 export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Trainer', 'Buttons', 'Save', 'Backups', 'Birthday', 'Updates']
+// Its sections' folds, one open at a time; the backups fold within the Save section's, left to it
+export function settingsFolds() {
+  return Object.fromEntries(FOLDED_AT_START.flatMap((title) => (title === 'Backups' ? [] : [[title, unlistedFold('settingsFolded', SETTINGS_FOLDED_KEY, title)]])))
+}
 // A setting's value now, by its name, as its row shows it
 export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names

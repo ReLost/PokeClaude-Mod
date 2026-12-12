@@ -24,11 +24,12 @@ import { dexKey } from '../dex.js'
 import { cellsOf, wrapLines } from '../cells.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
-import { tabFold } from './folds.js'
+import { roleFold, tabFold, tabFolds } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
-import { INCUBATOR_BOARD, incubatorRoles, pickIncubatorHelper, setIncubatorMode } from './incubatorwork.js'
-import { isRolePress, roleCommand, roleLine, rolePress, roleSection, roleWords } from './jobroles.js'
+import { INCUBATOR_BOARD, INCUBATOR_JOB, incubatorRoles } from './incubatorwork.js'
+import { pickHelper, pressHelpers, setHelperMode } from './jobwork.js'
+import { isRolePress, roleCommand, roleLine, roleSection, roleWords } from './jobroles.js'
 import { INCUBATOR_ROLES } from '../incubatorwork.js'
 import { freshRoom, stepRoom, visitorLine } from './labroom.js'
 import { isChampion } from './league.js'
@@ -344,20 +345,15 @@ export async function incubatorCommand($, typed) {
   const [role, ...rest] = typed.toLowerCase().split(' ')
   if (!role) return { text: (await incubatorRoles($)).flatMap((view) => roleWords(INCUBATOR_BOARD, view)).join('\n') }
   if (!INCUBATOR_ROLES.includes(role)) return { text: t('The incubator has two roles: {roles}.', { roles: INCUBATOR_ROLES.join(', ') }) }
-  const acts = { view: async () => (await incubatorRoles($)).find((view) => view.role === role), setMode: (mode) => setIncubatorMode($, role, mode), pick: (name) => pickIncubatorHelper($, role, name) }
+  const acts = { view: async () => (await incubatorRoles($)).find((view) => view.role === role), setMode: (mode) => setHelperMode($, INCUBATOR_JOB, role, mode), pick: (name) => pickHelper($, INCUBATOR_JOB, role, name) }
   return roleCommand(INCUBATOR_BOARD, role, { asked: rest.join(' '), typed: typed.split(' ').slice(1).join(' ') }, acts)
 }
 
 // The Lab's own presses of the incubator's helpers: a role's helpers picked so, one picked, its
 // register folded, or sorted
 export const isIncubatorPress = (key) => isRolePress(INCUBATOR_BOARD, key)
-export async function pressIncubatorTab($, key) {
-  const press = rolePress(INCUBATOR_BOARD, key)
-  if (press?.what === 'mode') return setIncubatorMode($, press.role, press.value)
-  if (press?.what === 'help') return pickIncubatorHelper($, press.role, press.value || null)
-  if (press?.what === 'fold') S.incubatorRegisterOpen = { ...S.incubatorRegisterOpen, [press.role]: !S.incubatorRegisterOpen[press.role] }
-  if (press?.what === 'sort' && INCUBATOR_BOARD.sorts.includes(press.value)) S.incubatorRegisterSort = { ...S.incubatorRegisterSort, [press.role]: press.value }
-  tabChangedAlone(LAB_PANE_ID)
+export function pressIncubatorTab($, key) {
+  return pressHelpers($, INCUBATOR_JOB, key, { folds: labFolds(), sortKey: 'incubatorRegisterSort' })
 }
 
 // The tab on the desktop, columns wide, the room a whole number of CSS pixels a pixel, and what a
@@ -397,4 +393,9 @@ export function labScreen(elements, data, columns) {
       tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES') }, noteRows(elements, data)),
     ],
   })
+}
+
+// The Lab's folds, its sections and the incubator's registers, one open at a time
+export function labFolds() {
+  return { ...tabFolds(['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes']), ...Object.fromEntries(INCUBATOR_ROLES.map((role) => [role, roleFold('incubatorRegisterOpen', role)])) }
 }

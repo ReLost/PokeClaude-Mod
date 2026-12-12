@@ -6,6 +6,7 @@ import { seedOf } from '../ranchlayout.js'
 import { ruinsOpen } from '../ruins.js'
 import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
+import { readRuinsWork } from './ruinswork.js'
 import { readShownLast } from './jobs.js'
 import { savedIncubator } from './labwork.js'
 import { readGardenWork } from './gardenwork.js'
@@ -386,10 +387,10 @@ async function syncBonuses($, settingsDue) {
     await readRanchProgress($)
     S.ranchSeed = seedOf(await $.store.get(RANCH_SEED_KEY)) ?? S.ranchSeed
   }
-  // The dig's helper another session picked or turned to, so it's off the Ranch and the Lab here
+  // The dig's helper and the reader another session picked or turned to, so they're off the Ranch and the Lab here
   // The garden's and the incubator's too, with the mon on show in another session, which the dig
   // reads with it, and where the incubator stands, as its helpers work only while it has work
-  if (ruinsOpen()) await readDig($).catch((err) => logOnce($, err))
+  if (ruinsOpen()) await Promise.all([readDig($), readRuinsWork($)]).catch((err) => logOnce($, err))
   else if (gardenOn() || incubatorHelpersOn()) await readShownLast($).catch((err) => logOnce($, err))
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))

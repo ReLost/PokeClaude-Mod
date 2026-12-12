@@ -16,6 +16,8 @@ import { svgNow } from './paint.js'
 import { clickSpot, modTree, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { widened } from './play/panes.js'
+import { openOnly } from './play/folds.js'
+import { dexFolds } from './play/tabfolds.js'
 import { dayKey } from './dates.js'
 
 const MAP = 'Map of Kanto'
@@ -1553,6 +1555,16 @@ test("the Pokédex folds each type's species caught under its pager, opened by i
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Box' && n.props?.borderStyle === 'round' && textOf(n).includes('Electric'))).toBe(true)
   await run($, 'mode cozy')
   expect(await json()).not.toContain('By type')
+})
+
+test("one fold of the Pokédex open at a time: its legends opened shut its types and the map's marks, as any session last saved them, those shut saved", async () => {
+  // This session has the types folded, another opened them since; the map's marks folded in both
+  Object.assign(S, { dexTypesOpen: false, mapLegendOpen: false, dexLegendsOpen: true })
+  const store: Record<string, unknown> = { dexTypesOpen: true, mapLegendOpen: false, dexLegendsOpen: true }
+  const sets: [string, unknown][] = []
+  await openOnly({ store: { get: async (key: string) => store[key], set: async (key: string, value: unknown) => { sets.push([key, value]) } } }, dexFolds(), 'legends')
+  expect([S.dexTypesOpen, S.mapLegendOpen, S.dexLegendsOpen]).toEqual([false, false, true])
+  expect(sets).toEqual([['dexTypesOpen', false]])
 })
 
 test('a click on a mon pets it and leaves it asleep, while any other press wakes a dozing mon', () => {

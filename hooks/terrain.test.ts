@@ -544,7 +544,8 @@ test("by hand, the Extras share the pool out with − and +, each biome as big a
   await setSizesMode($, 'auto')
   expect(terrainNow()).toMatchObject({ forest: 2, pond: 1 })
   expect(data.get('ranchSizes')).toMatchObject({ manual: false, points: { forest: 2, rocks: 0 } })
-  // Each section folds by its title, for every session, the other as it was
+  // Each section folds by its title, for every session, the other as it was; one opened shuts the
+  // other, one section open at a time
   expect(await draw()).toContain('Flower bed')
   await pressButton($, 'ranch-fold:decor')
   expect(data.get('ranchFolded')).toEqual(['decor'])
@@ -553,10 +554,13 @@ test("by hand, the Extras share the pool out with − and +, each biome as big a
   expect(words).not.toContain('Flower bed')
   expect(words).toContain('ranch-sizes')
   await pressButton($, 'ranch-fold:decor')
-  expect(data.get('ranchFolded')).toEqual([])
+  expect(data.get('ranchFolded')).toEqual(['biomes'])
   expect(await draw()).toContain('Flower bed')
-  // Cozy mode has the Pokédex's sizes, and no choice of them
+  await pressButton($, 'ranch-fold:biomes')
+  expect(data.get('ranchFolded')).toEqual(['decor'])
+  // Cozy mode has the Pokédex's sizes, and no choice of them, the biomes' section open
   S.ranchSizes = sizesOf({ manual: true, points: { rocks: 1 } })
+  expect(await draw()).toContain('ranch-sizes')
   S.cozy = true
   expect(terrainNow()).toMatchObject({ forest: 2, rocks: 0 })
   expect(await draw()).not.toContain('ranch-sizes')

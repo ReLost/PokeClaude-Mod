@@ -25,6 +25,7 @@ import { tip } from './tips.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { digMoved } from './ruinsdig.js'
+import { readersMoved } from './ruinswork.js'
 import { gardenMoved } from './gardenwork.js'
 import { incubatorMoved } from './incubatorwork.js'
 import { BAG_KEY, BUDDY_BONDS_KEY, EVOLVED_KEY, EVOLVE_TOLD_KEY, FAVORITE_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY } from '../storekeys.js'
@@ -96,9 +97,10 @@ async function moveRecord($, from, into) {
   if ((await $.store.get(FAVORITE_KEY)) === from) await $.store.set(FAVORITE_KEY, into)
   // A mon at Professor Oak's Lab, or asked for, stays so as what it became
   await renameSpecimen($, from, into)
-  // The dig's, the garden's, and the incubator's helpers after it, so the Lab's mon is what it became when the
+  // The dig's, the readers', the garden's, and the incubator's helpers after it, so the Lab's mon is what it became when the
   // helpers are settled
   await digMoved($, from, into)
+  await readersMoved($, from, into)
   await gardenMoved($, from, into)
   await incubatorMoved($, from, into)
   await warmersMoved($, from, into)

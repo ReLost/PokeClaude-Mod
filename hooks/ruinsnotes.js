@@ -20,7 +20,8 @@ const SEEN_KEPT = 200
 const DICTIONARY_KEPT = 1000
 export const DAY_MS = 24 * 60 * 60 * 1000
 
-// The researchers' theories, Hoenn's told once the Report holds all 28
+// The researchers' theories, Hoenn's told once the Report holds all 28, the readers' once a Psychic
+// mon has read the Ruins with you
 export const THEORIES = [
   { text: 'Perhaps the Unown are not shaped like our letters: our letters are shaped like the Unown, copied by people long ago.' },
   { text: 'Perhaps the chambers were built by people who lived alongside Kabuto, Omastar and Aerodactyl, and honored them.' },
@@ -45,6 +46,9 @@ export const THEORIES = [
   { text: 'Perhaps the serpent of the sky lives so high above Hoenn that nobody sees it from the ground.', hoenn: true },
   { text: 'Perhaps the titans of land and sea still sleep somewhere in Hoenn, one under the earth, one under the sea.', hoenn: true },
   { text: 'Professor Birch suspects the Unown carved the relief themselves, as a message for whoever gathers all 28.', hoenn: true },
+  { text: 'Perhaps Psychic mons read the walls by hearing the Unown rather than seeing them.', reader: true },
+  { text: 'Perhaps the strange signal lasts longer because a Psychic mon nearby holds it steady.', reader: true },
+  { text: 'Perhaps the letters circle the readers because they are glad to be understood at last.', reader: true },
 ]
 
 const isTime = (at) => Number.isFinite(at) && at > 0
@@ -86,9 +90,10 @@ export const newNotebook = (since) => ({ since, entries: [], seen: [], once: nul
 // Where the next entry starts: where the last ended, or where the notebook began
 export const nextFrom = (book) => book.entries.at(-1)?.to ?? book.since
 
-// A theory not told since all were last, among those open, picked by seed, and those told with it
-export function nextTheory(told, whole, seed) {
-  const open = THEORIES.flatMap((theory, i) => (!theory.hoenn || whole ? [i] : []))
+// A theory not told since all were last, among those open, picked by seed, and those told with it;
+// readers whether a Psychic mon has read the Ruins with you
+export function nextTheory(told, whole, seed, readers = false) {
+  const open = THEORIES.flatMap((theory, i) => ((!theory.hoenn || whole) && (!theory.reader || readers) ? [i] : []))
   const fresh = open.filter((i) => !told.includes(i))
   const among = fresh.length > 0 ? fresh : open
   const theory = among[Math.floor(rnd(seed, 3, 17) * among.length)]
@@ -99,11 +104,11 @@ export function nextTheory(told, whole, seed) {
 // whether the last of them did, the letters first caught or caught shiny then, and the words seen
 // then, each once, with a theory; the notebook with it, its theory told, the words seen then gone
 // from seen
-export function withEntry(book, { from, to, finds, mosaic = [], report, whole }) {
+export function withEntry(book, { from, to, finds, mosaic = [], report, whole, readers = false }) {
   const within = (at) => at >= from && at < to
   const letters = GLYPHS.filter((glyph) => within(report.caught[glyph]) || within(report.shiny?.[glyph])).map((letter) => ({ letter, shiny: within(report.shiny?.[letter]) }))
   const words = [...new Set(book.seen.filter((seen) => within(periodStart(seen.period))).map((seen) => seen.words))]
-  const { theory, told } = nextTheory(book.theories, whole, Math.floor(to / DAY_MS))
+  const { theory, told } = nextTheory(book.theories, whole, Math.floor(to / DAY_MS), readers)
   const pieces = mosaic.filter((piece) => within(piece.at)).length
   const entry = { from, to, finds: finds.filter((find) => within(find.at)).map(findOf).filter(Boolean), letters, words, theory, pieces, mosaicDone: isMosaicWhole(mosaic) && within(Math.max(...mosaic.map((piece) => piece.at))) }
   return { ...book, entries: [...book.entries, entry].slice(-ENTRIES_KEPT), seen: book.seen.filter((seen) => periodStart(seen.period) >= to), theories: told }
