@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  'Couriers in your room': 'Kurierzy w Twoim pokoju',
+  "🪽 Flying mons from your Box fly errands for you from a perch in your room: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards come now and then.":
+    '🪽 Mony typu latającego z Twojego Boxa latają dla Ciebie ze zleceniami z grzędy w Twoim pokoju: paczka od Mamy przychodzi bez dzwonienia, zlecenia idą do przodu, kurier rozgląda się po dzisiejszej okolicy, a co jakiś czas przychodzą pocztówki.',
   'Readers at the Ruins of Alph': 'Odczytujący w Ruins of Alph',
   "🔮 Psychic mons from your Box read the Ruins of Alph with you: Professor Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words.":
     '🔮 Psychiczne mony z Twojego Boxa odczytują z Tobą Ruins of Alph: sygnał Profesora Elma trwa dłużej, jego zagadka co jakiś czas odsłania literę, układanka wskazuje następny kafelek, a litery częściej układają się w słowa na niebie.',

@@ -324,7 +324,7 @@ export const STATIONS = {
   desk: [94, 66],
   balls: [22, 64],
   board: [76, 62],
-  incubator: [64, 92],
+  incubator: [88, 92],
   exam: [80, 94],
   aquarium: [24, 84],
   terrarium: [112, 84],

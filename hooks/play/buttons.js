@@ -105,6 +105,7 @@ import { elmShows, pressElm, tuneIn } from './alph.js'
 import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
 import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
 import { isReaderPress, pressReaderTab } from './ruinswork.js'
+import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
 import { REGISTER_SORTS } from './jobs.js'
@@ -687,6 +688,8 @@ export async function pressButton($, key) {
   }
   // The readers at the Ruins picked so, one picked, or their register folded or sorted
   if (isReaderPress(key)) return pressReaderTab($, key)
+  // The couriers in your room picked so, one picked, their register folded or sorted, or one sent scouting
+  if (isCourierPress(key)) return pressCourierTab($, key)
   // The gallery of the ornaments dug up folded open or shut
   if (key === 'ruins-ornaments-fold') {
     await flipFold($, ruinsFolds(), 'ruinsOrnamentsOpen')

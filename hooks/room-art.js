@@ -4,7 +4,8 @@
 // its bedding, a rug, the Pokédex's bookcase, a berry bush as grown as your garden, the day's
 // happening, and your trophies: the badges, the League's cup, the fossils, and the legends caught.
 // Your trainer, your mon on show about the room, your party mons resting, and now and then Mom, in
-// the doorway, and her snack on the desk. The decorations are the ones you earned, as roomdecor.js
+// the doorway, and her snack on the desk; the couriers' perch and mailbox in the corner by the bed,
+// as courier-art.js draws them. The decorations are the ones you earned, as roomdecor.js
 // tells; play/roompane.js puts the scene together; this draws it.
 
 import { BIG_Z, SMALL_Z, stamp } from './art.js'
@@ -16,6 +17,7 @@ import { ORNAMENTS } from './ruinsdig.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 import { TRUCK_PHOTO, TRUCK_PHOTO_INKS } from './truck-art.js'
+import { perchStamps } from './courier-art.js'
 
 const [W, H] = ROOM_SIZE
 const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12, A: 0xe0c4a8, D: 0xc4a484, H: 0x8a3ab8, I: 0xf06898, s: 0xd8c890 }
@@ -114,7 +116,7 @@ const CAKE = ['..y...', '..R...', 'xEEEEx', 'xxxxxx', 'EEEEEE']
 const SPARKS = { 'New Year': ['R', 'y', 'n', 'E'], "Programmers' Day": ['L', 'l'] }
 const SPARK_AT = [[5, 4], [20, 6], [9, 15], [23, 16], [3, 10], [17, 2], [12, 8], [24, 10]]
 export const EVENT_PROPS = {
-  Winter: { at: [129, 74], rows: TREE },
+  Winter: { at: [124, 74], rows: TREE },
   Halloween: { at: [128, 86], rows: PUMPKIN, more: [[138, 87]] },
   "Valentine's Day": { at: [44, 0], rows: HEART, more: [[52, 1], [60, 0]] },
   'Pokémon Day': { at: [84, 30], rows: BALLOON },
@@ -193,9 +195,9 @@ export const ITEM_PROPS = {
   oval: { at: [36, 59], rows: OVAL },
 }
 const itemStamps = (items, rod) => (items ?? []).filter((key) => ITEM_PROPS[key]).map((key) => stamp(...ITEM_PROPS[key].at, ITEM_PROPS[key].rows, { ...INKS, z: RODS_INK[rod] ?? RODS_INK['Old Rod'] }))
-// A Mystery box from a friend that Mom keeps, wrapped on the floor by the bed till the Bag opens
+// A Mystery box from a friend that Mom keeps, wrapped on the floor by the rug till the Bag opens
 const PRESENT = ['..Y.Y..', '...Y...', 'QQQYQQQ', 'QQQYQQQ', 'YYYYYYY', 'QQQYQQQ', 'qqqYqqq']
-const PRESENT_AT = [146, 78]
+const PRESENT_AT = [100, 76]
 // Your Egg in a nest under the desk, a little shake while it's ready to hatch, on the weather's steps
 const NEST = ['.ss.', 'ssss']
 const EGG = ['.xx.', 'xoxx', 'xxox', '.xx.']
@@ -444,6 +446,7 @@ function frontStamps(scene) {
     ...(sleeping ? [] : [bed]),
     ...(scene.sky === 'night' ? [stamp(108, 40, LAMP, INKS)] : []),
     stamp(96, 34, MONITOR(trainer?.at === 'desk' && weatherStep(frame) % 2 === 0), INKS),
+    ...(scene.perch ? perchStamps(scene.flag) : []),
   ]
 }
 
@@ -509,7 +512,7 @@ const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
   const backKey = JSON.stringify([scene.sky, scene.asleep, scene.decor, scene.trophies, scene.bush, scene.books, scene.binder, scene.herbarium, scene.tv, scene.event, scene.sandwich, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
-  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.sandwich, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
+  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.sandwich, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest, scene.perch, scene.flag])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
 }
 // Drawn curtains dim the room, the night's dark the more; at dawn and dusk, with the curtains open

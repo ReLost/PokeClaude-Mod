@@ -55,7 +55,7 @@ export const allOpen = () => S.showAll && !S.trainerMode
 export const OPENED_BY = {
   box: 'collection', dex: 'collection', research: 'research', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'card', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower', call: 'phone', lab: 'lab', specimen: 'specimen', incubator: 'incubator',
+  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower', call: 'phone', courier: 'phone', lab: 'lab', specimen: 'specimen', incubator: 'incubator',
 }
 // The Trainer level a command waits for, by its first word, or null once it's open
 export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPENED_BY[verb]) ? opensAt(OPENED_BY[verb]) : null)

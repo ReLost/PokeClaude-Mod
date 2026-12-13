@@ -220,6 +220,8 @@ export async function incubatorTurn($, workMs) {
   const perks = perksNow()
   // The line's Egg goes in beside one carried; with none carried, the line's next is carried first
   const first = !saved.egg && (await savedEgg($)) ? (await savedWaiting($)).find((egg) => takesIn(egg, perks)) : null
+  // Of two sessions at it together, the one that won't save its turn has no helper work for it
+  if (!(await claimedAsRead($, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, raw))) return
   const help = await helpersAt($, saved, workMs, first)
   // Claimed with the incubator still as read, so one another session changed meanwhile, as by
   // handing its Egg over, is left as it left it
@@ -245,12 +247,12 @@ export async function incubatorTurn($, workMs) {
   panesChanged()
 }
 // The helpers' turn at the incubator as read: the Fire helper warming an Egg still warming, as long
-// as the turn took, an Electric one powering beside it; or the Electric one powering it empty, but
+// as the turn took or the Egg still needs, an Electric one powering beside it; or the Electric one powering it empty, but
 // for a turn the line's Egg goes in. Each as incubatorWorked has the one that worked, or none.
 async function helpersAt($, saved, workMs, first) {
   if (saved.egg) {
     if (!(workMs > 0) || incubatorStage(saved, perksNow()) !== 'warming') return {}
-    const warming = await incubatorWorked($, 'fire', workMs)
+    const warming = await incubatorWorked($, 'fire', Math.min(workMs, warmthNeeded(saved.egg, perksNow()) - saved.worked))
     return { warming, powering: warming && (await incubatorWorked($, 'electric', 1)) }
   }
   return first ? {} : { powering: await incubatorWorked($, 'electric', 1) }
@@ -278,9 +280,15 @@ async function warm($, saved, workMs, { warming, powering }) {
   smallToast($, '🥚 ' + t("The Egg from Professor Oak's incubator is yours, ready to hatch!"))
   panesChanged()
 }
-// A helper that warmed the Egg in it, evolved, named once as what it became
+// A helper that warmed the Egg in it, evolved, named once as what it became, and so on the Egg it
+// warmed that you carry
 export async function warmersMoved($, from, into) {
   if (!isOpen('incubator') || !(await restoreSettled($))) return
+  const carried = await savedEgg($)
+  if (Array.isArray(carried?.warmedBy) && carried.warmedBy.includes(from)) {
+    S.egg = { ...carried, warmedBy: [...new Set(carried.warmedBy.map((name) => (name === from ? into : name)))] }
+    await $.store.set(EGG_KEY, S.egg)
+  }
   const raw = await $.store.get(INCUBATOR_KEY)
   const saved = incubatorFrom(raw)
   if (!saved?.warmers.includes(from) || !(await claimedAsRead($, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, raw))) return

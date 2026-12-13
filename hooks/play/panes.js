@@ -42,7 +42,7 @@ import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
 import { placeLine } from '../ahead.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, RANCH_BAND_ID, RANCH_PANE_ID, ROOM_PANE_ID, RUMOURS_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { ALPH_DIG_KEY, ALPH_NOTEBOOK_KEY, ALPH_ORNAMENTS_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, ALPH_WORDS_KEY, BAG_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, INCUBATOR_WORK_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PORYGON_TV_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, RUMOURS_KEY, ROUTE_KEY, RUINS_WORK_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
+import { ALPH_DIG_KEY, ALPH_NOTEBOOK_KEY, ALPH_ORNAMENTS_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, ALPH_WORDS_KEY, BAG_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, COURIER_WORK_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, INCUBATOR_WORK_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, KADABRA_BINDER_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PORYGON_TV_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, RUMOURS_KEY, ROUTE_KEY, RUINS_WORK_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -348,7 +348,9 @@ export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, tou
   // A picture that moves on its own, as a helper digging at the Ruins of Alph or the garden's helpers
   // at work, between the back and the front
   const moving = room.moving ? [over(Svg({ source: room.moving, alt, width, height, isInteractive: true }))] : []
-  return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), ...moving, layer(room.front), ...(room.light ? [layer(room.light)] : []), ...(room.glow ? [layer(room.glow)] : []), ...spots] })
+  // And one over the front, as a courier flying across your room
+  const above = room.above ? [over(Svg({ source: room.above, alt, width, height, isInteractive: true }))] : []
+  return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), ...moving, layer(room.front), ...above, ...(room.light ? [layer(room.light)] : []), ...(room.glow ? [layer(room.glow)] : []), ...spots] })
 }
 
 // A touch spot over a picture size wide and tall from a box of it, x, y, width and height, in shares
@@ -400,7 +402,7 @@ const TAB_KEYS = {
   [MAP_PANE_ID]: [ROUTE_KEY, TRIP_KEY, TOUR_KEY, DEX_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY],
   [JOHTO_PANE_ID]: [DEX_KEY, JOHTO_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY],
   [ELM_PANE_ID]: [ALPH_RIDDLE_KEY, ALPH_PUZZLE_KEY, UNOWN_KEY, ALPH_WORDS_KEY, DEX_KEY, ALPH_DIG_KEY, ALPH_ORNAMENTS_KEY, ALPH_NOTEBOOK_KEY, RUINS_WORK_KEY],
-  [ROOM_PANE_ID]: [DEX_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, TOWER_KEY, TOUR_KEY, STREAK_KEY, FAVORITE_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_TAPPED_KEY, ROOM_SNACK_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, WORK_DAYS_KEY, TROPHIES_KEY, REMATCHES_KEY, STORY_KEY, HELD_BOXES_KEY, ALPH_WORDS_KEY, ALPH_ORNAMENTS_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, MOM_SANDWICH_KEY],
+  [ROOM_PANE_ID]: [DEX_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, TOWER_KEY, TOUR_KEY, STREAK_KEY, FAVORITE_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_TAPPED_KEY, ROOM_SNACK_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, WORK_DAYS_KEY, TROPHIES_KEY, REMATCHES_KEY, STORY_KEY, HELD_BOXES_KEY, ALPH_WORDS_KEY, ALPH_ORNAMENTS_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, MOM_SANDWICH_KEY, ROUTE_KEY, JOHTO_ROUTE_KEY, TRIP_KEY, REGION_KEY],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
@@ -425,9 +427,14 @@ let hpSeen = null
 let minuteSeen = null
 // Keys written as work goes, a turn's or a tool call's, too often to draw a tab again for each:
 // the tabs that show them look again once a minute
-const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY] }
+const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY, COURIER_WORK_KEY] }
 // Of a key written with every tending, only what those tabs show of it: the herbarium's gold cards
-const MINUTE_VIEWS = { [GARDEN_WORK_KEY]: (work) => goldCount(herbariumOf(work?.herbarium)) }
+// The couriers' work changes each turn one flies; the room shows who flies and how they're picked,
+// the mailbox's flag, and the scout
+const MINUTE_VIEWS = {
+  [GARDEN_WORK_KEY]: (work) => goldCount(herbariumOf(work?.herbarium)),
+  [COURIER_WORK_KEY]: (work) => [work?.roles?.flying?.helper, work?.roles?.flying?.auto, work?.day?.key, work?.day?.delivered, work?.scout],
+}
 const minuteView = (key, value) => (Object.hasOwn(MINUTE_VIEWS, key) ? MINUTE_VIEWS[key](value) : value)
 const minuteKeysSeen = new Map()
 // Each open tab's keys as last read, and the settings and the tabs open

@@ -88,12 +88,20 @@ const placeOf = (tile) => (tile === 0 ? SOLVED.length - 1 : tile - 1)
 const stepsHome = (tiles) => tiles.reduce((sum, tile, at) => sum + (tile === 0 ? 0 : Math.abs((at % PUZZLE_SIDE) - (placeOf(tile) % PUZZLE_SIDE)) + Math.abs(Math.floor(at / PUZZLE_SIDE) - Math.floor(placeOf(tile) / PUZZLE_SIDE))), 0)
 export function slidesAhead(tiles, most) {
   if (!solvable(tiles)) return []
-  const open = [{ tiles, moves: [], cost: stepsHome(tiles) }]
+  // The open ones by cost, each cost's taken in the order they came, a cost's next the one at its
+  // place in it
+  const open = []
+  const taken = []
+  const add = (one) => (open[one.cost] ??= []).push(one)
+  add({ tiles, moves: [], cost: stepsHome(tiles) })
   const done = new Set()
-  while (open.length > 0) {
-    let best = 0
-    for (let i = 1; i < open.length; i++) if (open[i].cost < open[best].cost) best = i
-    const [here] = open.splice(best, 1)
+  for (let cost = 0; cost < open.length; ) {
+    taken[cost] ??= 0
+    if (taken[cost] >= (open[cost]?.length ?? 0)) {
+      cost++
+      continue
+    }
+    const here = open[cost][taken[cost]++]
     if (done.has(here.tiles.join())) continue
     done.add(here.tiles.join())
     if (isSolved(here.tiles)) return here.moves.slice(0, most)
@@ -103,7 +111,7 @@ export function slidesAhead(tiles, most) {
       const next = slid(here.tiles, at)
       if (done.has(next.join())) continue
       const moves = [...here.moves, here.tiles[at]]
-      open.push({ tiles: next, moves, cost: moves.length + stepsHome(next) })
+      add({ tiles: next, moves, cost: moves.length + stepsHome(next) })
     }
   }
   return []

@@ -32,7 +32,7 @@ import { andList } from '../names.js'
 import { smallToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
-import { buttonsClient, clientsDown, radioButtons } from '../clients.js'
+import { buttonsClient, clientsDown, FRAME_GREY, radioButtons } from '../clients.js'
 import { cozyAside } from '../modes.js'
 import { claimedAsRead } from './saving.js'
 import { oakTells } from './guide.js'
@@ -58,6 +58,11 @@ import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
+import { COURIER_BOARD, courierNow, courierRoles, couriersOn, SCOUT_PRESS, scoutLine, scoutView } from './courierwork.js'
+import { roleSection, roleWords } from './jobroles.js'
+import { openOnly } from './folds.js'
+import { roomFolds } from './roomfolds.js'
+import { courierSvg } from '../courier-art.js'
 import { isWhole } from '../unown.js'
 import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_WORK_KEY, JOHTO_LEAGUE_KEY, KADABRA_BINDER_KEY, KADABRA_BINDER_CLAIM_KEY, LEAGUE_KEY, MOM_SANDWICH_CLAIM_KEY, MOM_SANDWICH_KEY, PORYGON_TV_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
@@ -202,8 +207,9 @@ export function stepRoomTab(random = Math.random) {
   S.roomStep += 1
   stepMom(random, data)
   if (frameUndrawn(S.roomDrawnAt, S.roomAskedAt)) return
-  const room = roomPicture(roomScene(data))
-  if (room.back === S.roomSent?.back && room.front === S.roomSent?.front && room.light === S.roomSent?.light) return
+  const scene = roomScene(data)
+  const room = { ...roomPicture(scene), above: courierPicture(scene) }
+  if (room.back === S.roomSent?.back && room.front === S.roomSent?.front && room.light === S.roomSent?.light && room.above === S.roomSent?.above) return
   S.roomSent = room
   S.roomFrames += 1
   S.roomAskedAt = S.tick
@@ -349,6 +355,11 @@ export function roomScene(data) {
     trainer: S.look ? { look: S.look, at: asleep ? 'bed' : S.working ? 'desk' : 'tv' } : null,
     mon,
     mom: Boolean(S.roomMom),
+    // The couriers' perch and mailbox once a Flying mon is in your Box, its flag up as one brought
+    // something today, and the one flying, on its perch or off on an errand
+    perch: data.couriers?.[0]?.register.length > 0,
+    flag: S.courierWork?.day?.delivered === true && S.courierWork.day.key === dayKey(S.nowMs),
+    courier: courierNow(),
   }
 }
 
@@ -396,6 +407,9 @@ export async function roomData($) {
     bush: bushOf(await savedGarden($)),
     snackDay: await $.store.get(ROOM_SNACK_KEY),
     held: await boxesKept($),
+    // The couriers, and the scouting a Sky courier may do today
+    couriers: couriersOn() ? await courierRoles($) : [],
+    scout: couriersOn() ? scoutView(dex) : null,
     // The trophy case's lines, read only for the League's and the Battle Tower's sections
     cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
   }
@@ -473,7 +487,9 @@ export async function pressRoom($, key) {
   if (key.startsWith('room-go:')) return pressButton($, key.slice('room-go:'.length))
   if (key === 'room-photo') return replyToast($, (await roomPhoto($)).text)
   if (key === 'room-setup-fold') {
-    await setDrawn($, ROOM_SETUP_OPEN_KEY, (await $.store.get(ROOM_SETUP_OPEN_KEY)) !== true)
+    const opens = (await $.store.get(ROOM_SETUP_OPEN_KEY)) !== true
+    if (opens) await openOnly($, roomFolds(), 'setup')
+    await setDrawn($, ROOM_SETUP_OPEN_KEY, opens)
     return tabChangedAlone(ROOM_PANE_ID)
   }
   const [part, value] = key.slice('room-set:'.length).split(':')
@@ -524,14 +540,14 @@ const titleOf = (data) => t('🧸 Decorations · {n} of {total}', { n: data.deco
 const tvLine = (data) => asleepNow() ? t(TV_OFF) : [t(cardShown(data) ? PORYGON_CARD_WORDS : data.tv, { name: displayName(S.mon) }), ...(data.episode?.caption ? [t(PORYGON_CAPTION)] : [])].join(' ')
 
 // The room set up as you like it: a part a row, its name and its choices, of what you have alone,
-// Automatically first but for the walls and the floor, folded away till opened
+// Automatically first but for the walls and the floor, framed, folded away till opened
 const RUG_NAMES = { plain: 'Plain rug', ball: 'Poké Ball rug', great: 'Great Ball rug', ultra: 'Ultra Ball rug' }
 const CONSOLE_NAMES = { nes: 'NES', snes: 'SNES', n64: 'Nintendo 64' }
-function setupSection(elements, data, columns) {
+function setupSection(elements, data) {
   const { Box, Text } = elements
   const fold = buttonsClient(elements, 'room-setup-fold', [{ key: 'room-setup-fold', label: (data.open ? '▾ ' : '▸ ') + '🛠️ ' + t('Set up your room'), plain: true, bold: true }])
-  const line = Text({ dimColor: true, wrap: 'truncate', children: ['─'.repeat(Math.max(1, columns))] })
-  if (!data.open) return [Box({ flexDirection: 'column', children: [line, fold] })]
+  const framed = { flexDirection: 'column', borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1 }
+  if (!data.open) return [Box({ ...framed, children: [fold] })]
   const earned = (kind) => data.decor.filter((one) => one.kind === kind && isEarned(one))
   const row = (name, buttons) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t(name)] }), buttonsClient(elements, 'room-set-' + name, buttons)] })
   const choice = (part, options) => radioButtons([{ key: 'room-set:' + part + ':auto', label: t('Automatically') }, ...options.map(([value, label]) => ({ key: 'room-set:' + part + ':' + value, label }))], 'room-set:' + part + ':' + (Object.hasOwn(data.setup, part) ? String(data.setup[part]) : 'auto'))
@@ -552,7 +568,7 @@ function setupSection(elements, data, columns) {
     ...(earned('plant').length > 0 ? [row('Berry bush', onOff('plant'))] : []),
     ...(earned('cup').length > 0 ? [row('Battle Tower cup', onOff('cup'))] : []),
   ]
-  return [Box({ flexDirection: 'column', gap: 1, children: [Box({ flexDirection: 'column', children: [line, fold] }), Text({ dimColor: true, children: [t('What you set stays; left on Automatically, the room puts what you earned: the best rug and console, and the plush of your favorite first.')] }), ...rows] })]
+  return [Box({ ...framed, gap: 1, children: [fold, Text({ dimColor: true, children: [t('What you set stays; left on Automatically, the room puts what you earned: the best rug and console, and the plush of your favorite first.')] }), ...rows] })]
 }
 
 // A thing of your journey, and where it came from
@@ -665,6 +681,9 @@ export function roomText(data) {
     ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(' ')] : []),
     ...(herbariumDone(data) ? herbariumLines(data.herbarium) : []),
     ...(data.sandwich && onDesk(data.sandwich) ? ['🥪 ' + t("On your desk, Mom's sandwich and her note:") + ' ' + t(MOM_NOTE)] : []),
+    ...data.couriers.flatMap((view) => ['', ...roleWords(COURIER_BOARD, view)]),
+    ...(data.scout && scoutLine(data.scout) ? [scoutLine(data.scout)] : []),
+    ...(data.couriers.length > 0 && data.work.length > 0 ? [''] : []),
     ...data.work,
   ].join('\n')
 }
@@ -673,7 +692,7 @@ export function roomText(data) {
 export function roomPhoto($) {
   const room = S.roomSent
   if (!room) return Promise.resolve({ text: t('Open your room first.') })
-  return savePhoto($, [layeredShot(room.back, room.front, room.light)], ['🏠 ' + t('Your room')])
+  return savePhoto($, [layeredShot(room.back, room.front, room.light, room.above)], ['🏠 ' + t('Your room')])
 }
 // Till the first click on a thing of the room, a word that they take clicks
 const tapHint = ({ Text }, data) => (data.tapped || clientsDown() ? [] : [Text({ dimColor: true, children: [t('👆 Click what is in your room for a closer look.')] })])
@@ -684,7 +703,7 @@ const tapHint = ({ Text }, data) => (data.tapped || clientsDown() ? [] : [Text({
 export function roomScreen(elements, data, columns, rows = 0) {
   const { Box, Text } = elements
   const scene = roomScene(data)
-  const room = roomPicture(scene)
+  const room = { ...roomPicture(scene), above: courierPicture(scene) }
   S.roomSent = room
   const said = S.roomMom ? '💬 ' + t('Mom') + ': ' + t(S.roomMom.line, { name: displayName(S.mon) }) : null
   const earned = earnedLine(data)
@@ -705,10 +724,34 @@ export function roomScreen(elements, data, columns, rows = 0) {
           ...(nextDecor(data.decor, NEXT_SHOWN).length > 0 ? [Text({ bold: true, children: [t('Next to earn')] }), ...nextDecor(data.decor, NEXT_SHOWN).map((one) => Text({ children: [nextLine(one)] }))] : []),
         ],
       }),
-      ...setupSection(elements, data, columns),
+      ...courierSection(elements, data),
+      ...setupSection(elements, data),
       Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements, { key: 'room-photo', hover: ROOM_TIP + 'photo', words: S.roomTip === 'photo' ? t('Photo of your room') : null })] }),
     ],
   })
+}
+
+// The couriers in your room, their register, and under it, framed with its title, a Sky courier sent
+// to find a mon of today's place, each mon a framed button
+function courierSection(elements, data) {
+  return data.couriers.map((view) => roleSection(elements, COURIER_BOARD, view, { open: Boolean(S.couriersRegisterOpen[view.role]), sort: S.couriersRegisterSort[view.role] ?? 'dex', more: scoutFrame(elements, data.scout) }))
+}
+function scoutFrame(elements, scout) {
+  const { Box, Text } = elements
+  const line = scout && scoutLine(scout)
+  if (!line) return []
+  const mons = scout.mons.map((key) => ({ key: SCOUT_PRESS + key, label: displayName(key), frame: FRAME_GREY }))
+  return [
+    Text({ bold: true, children: [t('Scouting for a mon')] }),
+    Box({ flexDirection: 'column', borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1, children: [Text({ children: [line] }), ...(mons.length > 0 ? [buttonsClient(elements, 'room-courier-scout', mons)] : [])] }),
+  ]
+}
+// The one flying over the room, on its perch and off on an errand, its loop begun where the clock has
+// it, the same picture kept while the same one flies, so it never starts its loop over
+function courierPicture(scene) {
+  if (!scene.courier) return null
+  if (S.courierDrawn?.name !== scene.courier) S.courierDrawn = { name: scene.courier, svg: courierSvg(scene.courier, S.nowMs / 1000) }
+  return S.courierDrawn.svg
 }
 
 // The room's 📷 in the tab's bottom corner as the Ranch's is, its words over it while the pointer is

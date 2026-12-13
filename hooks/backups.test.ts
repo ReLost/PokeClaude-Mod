@@ -560,6 +560,16 @@ test("/pokemon restore keeps the garden's visitor of the later day, followed you
   expect(saved.gardenWork).toEqual(older.gardenWork)
 })
 
+test("/pokemon restore keeps the couriers' day and scout of the later day, as flown and sent", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, courierWork: { legs: { errand: 5, postcard: 6 }, day: { key: '2026-10-26', flown: 10, parcel: false, mon: 'pidgey', by: 'pidgey', delivered: false } } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const day = { key: '2026-10-27', flown: HOUR, parcel: true, mon: 'rattata', by: 'pidgeot', delivered: true }
+  const scout = { key: '2026-10-27', mon: 'rattata', by: 'pidgeot', came: true }
+  saved.courierWork = { legs: { errand: 9, postcard: 9 }, day, scout }
+  await run($, 'restore recent-0')
+  expect(saved.courierWork).toEqual({ legs: { errand: 5, postcard: 6 }, day, scout })
+})
+
 test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the juice held going back with the backup", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30 }, berryJuice: { count: 2, day: '2026-11-01', made: 2 } }
   const sent = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, scarecrow: 'sent' } }

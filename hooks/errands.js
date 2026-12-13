@@ -220,6 +220,26 @@ export function errandsAfter(errands, event, detail) {
   return next
 }
 
+// The running errand a courier runs a step of: of those with a task still to do, no trade, the one
+// furthest from done, or null
+export const errandToHelp = (errands) =>
+  runningErrands(errands)
+    .filter((key) => !ERRANDS[key].trade && ERRANDS[key].goal > 0 && !isFinished(key, errands[key]))
+    .toSorted((a, b) => errands[a].done / ERRANDS[a].goal - errands[b].done / ERRANDS[b].goal)[0] ?? null
+// A courier's step of an errand: a tenth of its goal, at least one
+const courierStep = (key) => Math.max(1, Math.ceil(ERRANDS[key].goal / 10))
+// The errands with a courier's step run: that errand's task moved on by a step
+export function errandsHelped(errands) {
+  const key = errandToHelp(errands)
+  if (!key) return errands
+  return { ...errands, [key]: { ...errands[key], done: Math.min(ERRANDS[key].goal, errands[key].done + courierStep(key)) } }
+}
+// How many steps couriers may still run of the errands, till none is left to help
+export const errandStepsLeft = (errands) =>
+  runningErrands(errands)
+    .filter((key) => !ERRANDS[key].trade && ERRANDS[key].goal > 0 && !isFinished(key, errands[key]))
+    .reduce((sum, key) => sum + Math.ceil((ERRANDS[key].goal - errands[key].done) / courierStep(key)), 0)
+
 // The errand to meet at place, by its name, with what you have now: one not met yet, or the
 // Lab, again, while fossils wait in the bag. isOpen says whether a feature is open, bag is
 // the bag's items.

@@ -210,7 +210,10 @@ export const anyWild = () => (johtoWild() ? [...WILD, ...JOHTO_WILD, ...(S.cozy 
 // and a middle form of three only once the Pokédex dex has its first form caught.
 const LIT_SHARE = 3 / 4
 // A place's mons that come wild there for this Pokédex, the Safari's waiting for its pass
-export const placeWild = (place, dex) => wildWith(wildNow(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari'))
+const passed = (place, keys) => keys.filter((key) => !place.pass?.includes(key) || hasKey('safari'))
+export const placeWild = (place, dex) => passed(place, wildWith(wildNow(place), dex))
+// A place's wild mons at any time of day, as a courier who found one leads it your way
+export const placeWildAnyTime = (place, dex) => passed(place, wildWith(wildOf(place), dex))
 export function wildPool(random, dex) {
   const place = visitNow()
   const here = place ? placeWild(place, dex) : []

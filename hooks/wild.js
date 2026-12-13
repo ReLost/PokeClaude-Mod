@@ -21,12 +21,12 @@ export const ATTACK_JITTER_MS = 2000
 export const WILD_TURNS = 4
 // How many times longer than those a wild mon worth the catch stays: a legend three times, a
 // shiny twice, and half again a kind still to catch or not in the box, the mon of the day, one
-// of the story's or a reason's, an event's, the full moon's, or one Professor Elm's line called;
-// the most of what it is
+// of the story's or a reason's, an event's, the full moon's, one Professor Elm's line called, or
+// one a courier was sent to find; the most of what it is
 const STAY_LEGEND = 3
 const STAY_SHINY = 2
 const STAY_RARE = 1.5
-const RARE_MARKS = ['newKind', 'daily', 'story', 'event', 'moon', 'called']
+const RARE_MARKS = ['newKind', 'daily', 'story', 'event', 'moon', 'called', 'scouted']
 // A ghost no one can tell stays as any wild mon does, so its stay gives nothing away
 export const stayScale = (wild) =>
   wild.ghost ? 1 : Math.max(1, wild.tier === 'legendary' ? STAY_LEGEND : 1, wild.variant === 'shiny' ? STAY_SHINY : 1, RARE_MARKS.some((mark) => wild[mark]) ? STAY_RARE : 1)

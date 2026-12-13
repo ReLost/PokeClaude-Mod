@@ -32,8 +32,8 @@ export async function loadChain($) {
 // it, that no quest of the day (while on) or running errand wants, and not a shiny, a legend, the mon of the day, an
 // event's or the full moon's, a Bug a failed command called, a Ditto in disguise, one of the
 // story's or a reason's, your own come back, one fished on purpose, an Unown Professor Elm's line
-// called, or one of a letter still to catch
-const SPARED = ['daily', 'story', 'runaway', 'fished', 'event', 'moon', 'bug', 'ditto', 'newKind', 'called']
+// called, a courier's scouted mon, or one of a letter still to catch
+const SPARED = ['daily', 'story', 'runaway', 'fished', 'event', 'moon', 'bug', 'ditto', 'newKind', 'called', 'scouted']
 const questWants = (wild) =>
   (S.questsOn && !S.cozy ? (S.quests?.list ?? []) : []).some((q) => q.done < q.goal && (q.kind === 'catch' || (q.kind === 'catchType' && MON_TYPES[keyOf(wild)]?.includes(q.type)))) ||
   (!S.cozy && errandWantsCatch(S.errands, wild.mon))

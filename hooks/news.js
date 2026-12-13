@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.2',
+    icon: '🪽',
+    title: 'Couriers in your room',
+    rank: 1,
+    items: ["🪽 Flying mons from your Box fly errands for you from a perch in your room: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards come now and then."],
+  },
+  {
     version: '1.3.1',
     icon: '🔮',
     title: 'Readers at the Ruins of Alph',

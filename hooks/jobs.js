@@ -14,6 +14,10 @@ export const GIFT_MOST = 5
 // The job of a register, kinds each [power, stamina, rest, knack]; its ranks, each { name, at, pace }
 // from none; and its measures by the gifts: pace(power), how much faster than you alone it works,
 // stamina(stamina), the work before it tires, and rest(rest), how long it rests from its last work
+// How far ahead of now a helper's last work may be as another session's clock runs a little ahead
+// of this one's, now for it being that time; further ahead, a clock was set wrong
+const AHEAD_MS = 10 * 60 * 1000
+const nowFor = (helper, now) => (helper && helper.at > now && helper.at - now <= AHEAD_MS ? helper.at : now)
 export function jobOf({ kinds, ranks, pace, stamina, rest }) {
   const can = (name) => Boolean(kinds[dexKey(name)])
   function giftsOf(name) {
@@ -26,10 +30,11 @@ export function jobOf({ kinds, ranks, pace, stamina, rest }) {
   const restOf = (name) => rest(giftsOf(name).rest)
 
   // A helper's work since it last rested, none once its rest has gone by since it last worked, or
-  // once it last worked ahead of now, as a clock set wrong had it; spent, it rests till then
+  // once it last worked well ahead of now, as a clock set wrong had it; spent, it rests till then
   const doneOf = (state, name, now) => {
     const helper = state.helpers[name]
-    return helper && now >= helper.at && now - helper.at < restOf(name) ? helper.dug : 0
+    const then = nowFor(helper, now)
+    return helper && then >= helper.at && then - helper.at < restOf(name) ? helper.dug : 0
   }
   const isResting = (state, name, now) => doneOf(state, name, now) >= staminaOf(name)
   const strengthOf = (state, name, now) => 1 - doneOf(state, name, now) / staminaOf(name)
@@ -62,7 +67,7 @@ export function jobOf({ kinds, ranks, pace, stamina, rest }) {
     if (!helper) return { state: turned, done: work, paced: 0 }
     const paced = Math.min(work, staminaOf(helper) - doneOf(turned, helper, now))
     const done = paced * paceOf(turned, helper) + (work - paced)
-    const did = { dug: doneOf(turned, helper, now) + paced, at: now, total: (turned.helpers[helper]?.total ?? 0) + paced }
+    const did = { dug: doneOf(turned, helper, now) + paced, at: nowFor(turned.helpers[helper], now), total: (turned.helpers[helper]?.total ?? 0) + paced }
     return { state: rotated({ ...turned, helpers: { ...turned.helpers, [helper]: did } }, helping, now), done, paced }
   }
 

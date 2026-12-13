@@ -65,7 +65,7 @@ export const LETTER_MS = 6 * HOUR_MS
 export const lettersMost = (state, name) => Math.ceil(insightOf(name) / 2) + (knackOf(name) === 'riddle' ? 1 : 0) + (READING.rankOf(state, name) === RANKS.at(-1) ? 1 : 0)
 // The places of a riddle's name read, { letters, caught } given, as its line shows them: those still
 // in shadow, as a letter caught since shows itself
-export const placesRead = (riddle, places) => places.filter((i) => !riddle.caught[riddle.letters[i]])
+export const placesRead = (riddle, places) => places.filter((i) => i < riddle.letters.length && !riddle.caught[riddle.letters[i]])
 // The places a reader may read next: those in shadow not read yet, in an order the week sets
 export function placesToRead(riddle, places, week) {
   const seed = hashBy(week, 7)
@@ -88,7 +88,7 @@ export const skyMore = (name) => 1 + 0.1 * insightOf(name) * (knackOf(name) === 
 
 // The week's riddle as read: its week, the reader's work on it, at its pace, and the places in its
 // name read, in turn
-const riddleOf = (saved) => (typeof saved?.week === 'string' && Number.isFinite(saved.worked) && Array.isArray(saved.places) ? { week: saved.week, worked: Math.max(0, saved.worked), places: saved.places.filter(Number.isInteger) } : null)
+const riddleOf = (saved) => (typeof saved?.week === 'string' && Number.isFinite(saved.worked) && Array.isArray(saved.places) ? { week: saved.week, worked: Math.max(0, saved.worked), places: [...new Set(saved.places.filter((i) => Number.isInteger(i) && i >= 0))] } : null)
 // The readers' work as saved, sound. Fields it doesn't know, as a later version's, are kept as
 // saved, so this version writing it back never drops them.
 export function ruinsWorkOf(saved) {

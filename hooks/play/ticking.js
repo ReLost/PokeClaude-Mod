@@ -70,6 +70,7 @@ import { releaseDigHelper, settleDigHelper } from './ruinsdig.js'
 import { settleGardenHelpers } from './gardenwork.js'
 import { settleIncubatorHelpers } from './incubatorwork.js'
 import { settleReaders } from './ruinswork.js'
+import { settleCouriers } from './courierwork.js'
 import { stepAlph } from './alph.js'
 import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 
@@ -189,7 +190,7 @@ export function tick($) {
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
-    // The dig's, the readers', the garden's, and the incubator's helpers as what may help changes here, before the Ranch counts
+    // The dig's, the readers', the garden's, the incubator's helpers, and the couriers as what may help changes here, before the Ranch counts
     // who's on it; a job shut holds none from the others; the garden's visitor noted, and
     // Shuckle's juice made
     if (S.tick % SETTLE_DIG_TICKS === 0) {
@@ -198,6 +199,7 @@ export function tick($) {
       guarded($, () => settleReaders())
       guarded($, () => settleGardenHelpers())
       guarded($, () => settleIncubatorHelpers())
+      guarded($, () => settleCouriers())
       single($, 'gardenGuest', () => stepGardenGuest($))
       single($, 'shuckleJuice', () => stepShuckleJuice($))
     }

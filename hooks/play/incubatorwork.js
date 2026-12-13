@@ -8,7 +8,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
-import { changeWork, readWork, withRole } from './jobwork.js'
+import { changeWork, readWork, roleWorked } from './jobwork.js'
 import { roleView } from './jobroles.js'
 import { note } from './journaling.js'
 import { tabChanged } from './panes.js'
@@ -66,22 +66,8 @@ function changeIncubatorWork($, change) {
 // with none at it or the work not saved
 export async function incubatorWorked($, role, amount) {
   if (!incubatorHelpersOn()) return null
-  const core = INCUBATOR_JOBS[role]
-  let worked = null
-  const saved = await changeIncubatorWork($, (work) => {
-    // Each try anew, as one lost to another session's write saved none of it
-    worked = null
-    const state = work.roles[role]
-    const helping = incubatorHelpers(role)
-    const name = core.workerOf(state, helping, S.nowMs)
-    if (!name) return null
-    const done = core.workOn(state, amount, { helping, now: S.nowMs })
-    worked = { name, state, paced: done.paced }
-    return withRole(work, role, done.state)
-  })
-  if (!saved || !worked) return null
-  const rank = core.rankOf(saved.roles[role], worked.name)
-  if (rank !== core.rankOf(worked.state, worked.name)) note($, 'egg', '🥚 ' + t("{name} rises to {rank} at Professor Oak's incubator!", { name: nameOf(worked.name), rank: t(rank.name) }))
+  const worked = await roleWorked($, INCUBATOR_JOB, { role, amount })
+  if (worked?.risen) note($, 'egg', '🥚 ' + t("{name} rises to {rank} at Professor Oak's incubator!", { name: nameOf(worked.name), rank: t(worked.risen.name) }))
   return worked
 }
 

@@ -760,6 +760,20 @@ export const S = {
   readerResting: '',
   readersRegisterOpen: {},
   readersRegisterSort: {},
+  // The couriers in your room as play/courierwork.js last read or saved them, the one flying and
+  // those resting as the room was last drawn, their register folded open and how it's sorted, and the
+  // picture of the one flying, by what it was drawn of
+  courierWork: null,
+  courierWorking: null,
+  courierResting: '',
+  couriersRegisterOpen: {},
+  couriersRegisterSort: {},
+  courierDrawn: null,
+  // Whether any courier, of any rank, may scout for a mon you name, as debug's /pokemon courier test
+  // has it for a session
+  courierAnyRank: false,
+  // Whether setting up your room is unfolded, as saved, read again as another fold of the room opens
+  roomSetupOpen: false,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a
   // while passes, and when that last was
   gardenWorkDue: 0,

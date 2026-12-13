@@ -47,6 +47,7 @@ import { freshen, restoreSettled, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
 import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
+import { morningPick, scoutCame, scoutedPick, scoutLed, scoutOut } from './courierwork.js'
 import { storyOn } from '../story.js'
 import { t } from '../i18n.js'
 import { dayKey, shortDate } from '../dates.js'
@@ -95,8 +96,11 @@ export async function usualPace($) {
 // How long a claimed pick waits to show while it can't
 const CLAIM_KEEP_MS = 30 * 60 * 1000
 // Where a claimed pick is met, with its region, so one claimed on a trip never comes at the place
-// of the same number in the other: the trip's for one met on it and a ghost, the journey's else
-const spotOf = (pick) => (pick.onTrip || pick.ghost ? visitRegion() + ':' + visitIndex() : journeyRegion() + ':' + placeIndex())
+// of the same number in the other: the trip's for one met on it, a ghost, and a courier's scouted
+// mon, the journey's else
+const spotOf = (pick) => (pick.onTrip || pick.ghost || pick.scouted ? visitRegion() + ':' + visitIndex() : journeyRegion() + ':' + placeIndex())
+// The Pokédex as saved, sound
+const dexOf = (dex) => (dex && typeof dex === 'object' ? dex : {})
 
 export async function maybeSpawn($) {
   if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
@@ -124,13 +128,14 @@ export async function maybeSpawn($) {
     // A legend claimed here gives way to one another session brought since, the rest as saved;
     // one of your own that ran away is back whatever the legends do
     if (!pick.runaway && ALL_LEGENDARY.includes(pick.key) && restOf(await $.store.get(LEGEND_REST_KEY)) > 0) return
-    // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
-    // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
-    if ((pick.place || pick.ghost) && pick.at !== spotOf(pick)) return
+    // One of a place, its legend, its Snorlax, its Lapras, its ghost, or a courier's scouted mon,
+    // comes only while you are still there, out of Cozy mode; a ghost the Scope now shows comes as
+    // itself
+    if ((pick.place || pick.ghost || pick.scouted) && pick.at !== spotOf(pick)) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
-    // The garden's visitor comes out of Cozy mode only, and once a day: marked come as it shows,
-    // so one claimed here that never shows still follows you later
-    if (pick.follows && S.cozy) return
+    // The garden's visitor and a courier's scouted mon come out of Cozy mode only, and once a day:
+    // marked come as they show, so one claimed here that never shows still comes later
+    if ((pick.follows || pick.scouted) && S.cozy) return
     const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
     if (visit && pick.follows) {
       if (!(await guestFollowed($, pick.mon, pick.follows))) return
@@ -141,12 +146,25 @@ export async function maybeSpawn($) {
         return
       }
     }
+    const led = visit && pick.scouted ? await scoutCame($, true, pick.scouted) : null
+    if (visit && pick.scouted && !led) return
+    if (led && (stripTaken() || isDown() || S.cozy)) {
+      await scoutCame($, false, pick.scouted)
+      return
+    }
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
     if (visit && pick.follows) smallToast($, '🌼 ' + t('The {mon} from your garden followed you!', { mon: displayName(pick.mon) }))
+    if (led) scoutLed($, led)
     return
   }
+  // A courier's scouted mon comes before a mon a moment brings and before your rival, as the next
+  // wild mon to come
+  // As the garden's visitor, only with a restore settled, as a scout can't be marked come till then
+  const scouting = scoutOut() && (await restoreSettled($))
+  const waiting = scouting ? scoutedPick(dexOf(await $.store.get(DEX_KEY))) : null
+  const scoutWaits = Boolean(waiting && visitOf(waiting))
   // A mon a moment brings comes as it happens, not waiting on the gate
-  const special = beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
+  const special = scoutWaits || beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, await researchShiny($, special, Math.random), specialVisit)
   // One further ahead than the longest wait, as a clock set back after running ahead leaves, is
@@ -155,19 +173,19 @@ export async function maybeSpawn($) {
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
   // claimed as one is
-  const trainer = await storyEncounter($, now)
+  const trainer = scoutWaits ? null : await storyEncounter($, now)
   if (trainer) {
     await $.store.set(WILD_AT_KEY, { at: now + nextWait(), by: me })
     S.claimedPick = { trainer, claimedAt: now }
     return
   }
   const event = activeEvent(now)
-  const dex = await $.store.get(DEX_KEY)
-  const seenDex = dex && typeof dex === 'object' ? dex : {}
-  // The story's ghost at its place comes before any wild mon
+  const seenDex = dexOf(await $.store.get(DEX_KEY))
+  // The story's ghost at its place comes before any wild mon, then the mon a courier was sent to find
   const plain = beforeFirstCatch()
   let spirit = spiritPick()
-  let brought = spirit || plain ? null : encounterPick({
+  let scouted = spirit || plain || !scouting ? null : scoutedPick(seenDex)
+  let brought = spirit || plain || scouted ? null : encounterPick({
     downpour: isDownpour(),
     laprasTime: isLaprasTime(now),
     dex: seenDex,
@@ -181,6 +199,7 @@ export async function maybeSpawn($) {
   let pooled = false
   let next =
     spirit ??
+    scouted ??
     // One of yours that ran away comes back all the same
     (plain ? ((await runawayPick($, now)) ?? ((pooled = true), plainPick(seenDex))) : null) ??
     brought ??
@@ -193,12 +212,16 @@ export async function maybeSpawn($) {
     laprasSurfing() ??
     (await gardenFollower($, now, seenDex)) ??
     daily ??
+    // The mon a courier scouted today, now and then
+    morningPick(seenDex) ??
     chainPick(seenDex, Math.random) ??
     ((pooled = true), chancePick(seenDex))
-  // The story's ghost or a mon a reason brings that the band has no room for gives way to one of
-  // the pool, so it never holds every wild mon back while the band stays narrow
-  if ((spirit || brought) && !visitOf(next)) {
+  // The story's ghost, a courier's scouted mon, or a mon a reason brings that the band has no room
+  // for gives way to one of the pool, so it never holds every wild mon back while the band stays
+  // narrow; the scout still out, its mon coming once there is room
+  if ((spirit || scouted || brought) && !visitOf(next)) {
     spirit = null
+    scouted = null
     brought = null
     pooled = true
     next = chancePick(seenDex)
@@ -214,7 +237,7 @@ export async function maybeSpawn($) {
   const own = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
   if (!next.ghost && !next.spirit && (await shinyRoll($, next, seenDex, { own }))) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && !next.ghost && !next.scouted) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })

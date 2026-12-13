@@ -72,6 +72,30 @@ async function saveCalls($, change) {
   await $.store.set(CALLS_KEY, S.calls)
 }
 
+// Mom's parcel of the day taken to send, calls as read, while it is due: out of Cozy mode, claimed,
+// and still not sent as the store holds it now, so of two sessions sending it at once one does, one
+// sent for a later day, as a clock set back has it, counting as sent; marked sent at once, one taker of this session at a time, so her call and a courier never both
+// send it. Whether this one took it.
+let parcelTakers = Promise.resolve()
+function takeParcel($, calls, today) {
+  const run = parcelTakers.then(() => parcelTaken($, calls, today))
+  parcelTakers = run.catch(() => false)
+  return run
+}
+async function parcelTaken($, calls, today) {
+  if (S.cozy || calls.parcel >= today || !(await claimed($, MOM_PARCEL_CLAIM_KEY)) || (await savedCalls($)).parcel >= today) return false
+  await saveCalls($, { parcel: today })
+  return true
+}
+// Mom's parcel of the day flown in by a courier, as her first call sends it, only while she sent
+// none on the day it flew, today unless given; pick picks it. What she sent, or null.
+export async function parcelFlown($, pick, today = dayKey(S.nowMs)) {
+  if (!(await takeParcel($, await savedCalls($), today))) return null
+  const item = pick()
+  await giveOrOwe($, item, t('from Mom'))
+  return item
+}
+
 // A call on the line: who, what they say, the topics left, the moment it's picked up, and who
 // picks up first a while, { who, says }, as Blue at Oak's, or null
 const RELAY_TICKS = 60
@@ -113,9 +137,7 @@ async function dial($, who, random) {
     const busy = momBusy(random)
     return onLine('mom', busy.says, { mimey: busy.mimey })
   }
-  // Claimed, and still not given as the store holds it now, so of two sessions calling at once one gives it
-  const due = !S.cozy && calls.parcel !== dayKey(now) && (await claimed($, MOM_PARCEL_CLAIM_KEY)) && (await savedCalls($)).parcel !== dayKey(now)
-  const parcel = due ? parcelItem(random) : null
+  const parcel = (await takeParcel($, calls, dayKey(now))) ? parcelItem(random) : null
   const facts = await momFacts($, now, parcel, calls)
   // Up late now kept for her next call; your berry thanked once
   await saveCalls($, (fresh) => ({ mom: now, ...(parcel ? { parcel: dayKey(now) } : {}), momLate: isLate(facts.hour) ? dayKey(now) : null, ...(facts.thanks ? { sent: { ...fresh.sent, thanked: true } } : {}), ...talked(fresh) }))

@@ -150,7 +150,9 @@ nothing: what one mode sets aside waits for you in the others.
 - 👆 Click what's in the room: the wardrobe, the TV's channels (it's off while the house sleeps), your mon to pet it, the window's curtains, a do not disturb sign on the door.
 - 🎄 The calendar and the seasons come in, and your journey's key items lie about the room.
 - 🖥️ Your PC holds Oak's study of your week; `/pokemon room` tells it in words.
-- ☕ Cozy mode sets your room aside.
+- 🪽 Once the phone is open, Flying mons from your Box fly errands for you from a perch by your bed: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards bring small gifts.
+- 🔭 A Sky courier, a courier of the top rank, finds a mon of today's place you name once a day: the next wild mon to come.
+- ☕ Cozy mode sets your room and the couriers aside.
 
 ### The phone
 
@@ -365,6 +367,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `radio` | Tune in to the strange radio signal while it lasts |
 | `dig [mon\|none\|auto\|manual\|list [sort]]` | The dig at the Ruins of Alph, its helpers taking turns, one picked by hand, or none, and the diggers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `reader [mon\|none\|auto\|manual\|list [sort]]` | The readers at the Ruins of Alph, taking turns, one picked by hand, or none, and the readers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
+| `courier [mon\|none\|auto\|manual\|list [sort]\|scout [mon]]` | The couriers in your room, taking turns, one picked by hand, or none, the couriers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and a Sky courier sent to find a mon of today's place |
 | `research [mon]` | A kind's research tasks, or how far your research is |
 | `map`, `map on`, `map off` | Kanto's places, and the map in the Pokédex |
 | `photo` | Save a photo of the scene |

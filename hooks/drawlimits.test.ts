@@ -9,6 +9,7 @@ import { dictionaryOf } from './ruinssky.js'
 import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
 import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
+import { COURIER_JOBS } from './courierwork.js'
 import { INCUBATOR_JOBS } from './incubatorwork.js'
 import { RUINS_JOBS } from './ruinswork.js'
 import { LORE_QUESTIONS } from './lorequestions.js'
@@ -216,6 +217,31 @@ test("Professor Oak's Lab stays under the limit at its fullest, each fold open i
   }
   expect(sizes).toHaveLength(SIZES.length * (FOLDS.length + 1))
   console.log("Professor Oak's Lab: " + sizes.join(', '))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+})
+
+test("your room stays under the limit at its fullest, each fold open in turn as they open one at a time: every decoration, the couriers' register of every kind with a Sky courier picked by hand, its scouting's buttons, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+  const roles = { flying: { helper: 'pidgeot', auto: false, helpers: { pidgeot: { dug: 0, at: 0, total: 60 * 60 * 60 * 1000 } } } }
+  const saved = everyMonCaught({ ...researched(), partyPicks: [], specimen: { last: '2026-12-23' }, route: { index: 0, day: '2026-12-23' }, trainerLevel: 60, courierWork: { roles } })
+  for (const kind of Object.keys(COURIER_JOBS.flying.kinds)) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 12).getTime())
+  const FOLDS = [['room-courier-register-fold:flying', 'room-courier-register-fold-flying'], ['room-setup-fold', 'room-setup-fold']]
+  const sizes: number[] = []
+  for (const size of SIZES) {
+    const view = await mountTab($, 'room', size)
+    await clock.advance(200)
+    sizes.push(sizeOf(await view.drawn()))
+    for (const [key, client] of FOLDS) {
+      await view.press({ key, in: client })
+      await clock.advance(200)
+      const tree = await view.drawn()
+      expect(JSON.stringify(tree)).toContain('room-courier-scout:')
+      expect(textOf(tree).includes('💨 szybkość · 🪽 skrzydła · 😴 regeneracja · 🎯 specjalność')).toBe(key.includes('courier'))
+      sizes.push(sizeOf(tree))
+    }
+    await view.unmount()
+  }
+  console.log('Your room: ' + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 

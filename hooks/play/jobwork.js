@@ -1,8 +1,9 @@
-// The helpers' work of a job as the garden's, the incubator's, and the readers' share it: their work
-// saved by one session at a time, a helper picked by hand, how they're picked, and their presses in
+// The helpers' work of a job as the garden's, the incubator's, the readers', and the couriers' share it: their work
+// saved by one session at a time, a turn's work in a role, a helper picked by hand, how they're picked, and their presses in
 // a tab. A job gives its own: its board, roles, cores, each role's job name, the mons that may help
 // in a role, its work as saved, and its tab.
 import { S } from '../state.js'
+import { STATS_KEY } from '../storekeys.js'
 import { flipFold } from './folds.js'
 import { JOB_MODES, withMode, withPick } from './jobs.js'
 import { rolePress } from './jobroles.js'
@@ -49,6 +50,36 @@ export async function readWork($, { name, key, of, settle }) {
 }
 // The work with a role's state as given, or null for none
 export const withRole = (work, role, state) => (state ? { ...work, roles: { ...work.roles, [role]: state } } : null)
+// A turn's work in a job's role, so much of it: its helper at it tiring by it, the next stepping in as
+// it does, more making the rest of the work of it, and the work saved. more is given the work with
+// the role's state, the one at it, and how far it went at its pace, and answers { work, ...told }.
+// The one that worked as { name, state, paced, risen, ...told }: its role's state as it stood, the
+// work it did at its pace, and the rank it reached or null; or null with none at it or the work not
+// saved.
+export async function roleWorked($, job, { role, amount, more = null }) {
+  const core = job.cores[role]
+  // Only mons of your Box as saved, as one evolved in another session meanwhile is no longer
+  const stats = await $.store.get(STATS_KEY)
+  const inBox = (name) => stats == null || typeof stats !== 'object' || Object.hasOwn(stats, name)
+  let worked = null
+  const saved = await changeWork($, job.work, (work) => {
+    // Each try anew, as one lost to another session's write saved none of it
+    worked = null
+    const state = work.roles[role]
+    const helping = job.helping(role).filter(inBox)
+    const name = core.workerOf(state, helping, S.nowMs)
+    if (!name) return null
+    const done = core.workOn(state, amount, { helping, now: S.nowMs })
+    const next = withRole(work, role, done.state)
+    const made = more ? more(next, name, done.done - (amount - done.paced)) : { work: next }
+    worked = { ...made, name, state, paced: done.paced }
+    return made.work
+  })
+  if (!saved || !worked) return null
+  const { work, ...told } = worked
+  const rank = core.rankOf(saved.roles[role], worked.name)
+  return { ...told, risen: rank !== core.rankOf(worked.state, worked.name) ? rank : null }
+}
 
 // A helper picked by hand in a role, or none; one that can't help now changes nothing
 export async function pickHelper($, job, role, name) {

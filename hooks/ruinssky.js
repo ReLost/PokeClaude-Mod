@@ -97,7 +97,8 @@ export function skyRows(report, period, { language, sky, occasion = null, cue = 
   if (sky.once === period) return once
   const noted = sky.seen?.find((seen) => seen.period === period)
   if (noted) return seenWord(noted.words)
-  if (!isWordPeriod(period, more)) return null
+  // A word your work called up comes in its period, the reader changed meanwhile or not
+  if (!isWordPeriod(period, more) && cue?.period !== period) return null
   if (sky.once === null && sky.spelled >= ONCE_AFTER && ONCE_ROWS.every((row) => spellable(row, report))) return once
   const of = (words) => inLanguage(words, language)
   const cued = cue?.period === period ? pickWord(report, period, [of(CUE_WORDS[cue.kind])]) : null

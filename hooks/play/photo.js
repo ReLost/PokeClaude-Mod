@@ -38,9 +38,9 @@ export async function photoCommand($) {
 }
 
 // A tab's picture in its layers as a photo's shot: the back, what moves over it, and the light
-export function layeredShot(back, front, light) {
+export function layeredShot(back, front, light, above = null) {
   const over = (svg) => '<div style="position:absolute;inset:0">' + svg + '</div>'
-  return '<div class="shot" style="position:relative">' + back + over(front) + (light ? over(light) : '') + '</div>'
+  return '<div class="shot" style="position:relative">' + back + over(front) + (above ? over(above) : '') + (light ? over(light) : '') + '</div>'
 }
 // A tab's 📷, a small thing in its bottom corner, words over it while the pointer is, as hover posts
 export function photoCorner(elements, { key, hover, words }) {

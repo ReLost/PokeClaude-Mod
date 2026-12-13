@@ -11,7 +11,7 @@ import { LETTER_MS, mayReadMore, placesRead, placesToRead, READER_KNACKS, RUINS_
 import { S } from '../state.js'
 import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleView } from './jobroles.js'
-import { changeWork, pickHelper, pressHelpers, readWork, setHelperMode, withRole } from './jobwork.js'
+import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
 import { tabChangedAlone } from './panes.js'
 import { ruinsFolds } from './ruinsfolds.js'
@@ -62,30 +62,24 @@ function readOn(saved, riddle, did, may) {
   return worked >= next && may(was.places) ? { ...was, worked, places: [...was.places, placesToRead(riddle, was.places, riddle.week)[0]] } : { ...was, worked }
 }
 
-// A turn's end, its work's time given, and the riddle waiting this week, { week, letters, caught },
-// or null: the one reading at it tiring by it, the next stepping in as it does, a letter of the
+// A turn's end, its work's time given, and what tells the riddle waiting this week, { week, letters,
+// caught }, or null, asked once the readers are at it: the one reading at it tiring by it, the next stepping in as it does, a letter of the
 // riddle read once it has read far enough, and the work saved; a rank it reached, and a letter it
 // read, told in the Journal
-export async function readersTurn($, workMs, riddle) {
+export async function readersTurn($, workMs, riddleNow) {
   if (!(workMs > 0) || !readersOn() || ruinsReaders().length === 0 || !(await restoreSettled($))) return
   await readShownLast($)
-  const core = RUINS_JOBS.psychic
-  let worked = null
-  const saved = await changeRuinsWork($, (work) => {
-    // Each try anew, as one lost to another session's write saved none of it
-    worked = null
-    const state = work.roles.psychic
-    const helping = ruinsReaders()
-    const name = core.workerOf(state, helping, S.nowMs)
-    if (!name) return null
-    const done = core.workOn(state, workMs, { helping, now: S.nowMs })
-    const read = riddle ? readOn(work.riddle, riddle, done.done - (workMs - done.paced), (places) => mayReadMore(done.state, name, riddle, places)) : work.riddle
-    worked = { name, state, letter: Boolean(riddle) && read.places.length > placesOf(riddle.week, work).length }
-    return { ...withRole(work, 'psychic', done.state), riddle: read }
+  const riddle = riddleNow()
+  const worked = await roleWorked($, READERS_JOB, {
+    role: 'psychic',
+    amount: workMs,
+    more: (work, name, did) => {
+      const read = riddle ? readOn(work.riddle, riddle, did, (places) => mayReadMore(work.roles.psychic, name, riddle, places)) : work.riddle
+      return { work: { ...work, riddle: read }, letter: Boolean(riddle) && read.places.length > placesOf(riddle.week, work).length }
+    },
   })
-  if (!saved || !worked) return
-  const rank = core.rankOf(saved.roles.psychic, worked.name)
-  if (rank !== core.rankOf(worked.state, worked.name)) note($, 'quest', '🔮 ' + t('{name} rises to {rank} among the readers of the Ruins of Alph!', { name: nameOf(worked.name), rank: t(rank.name) }))
+  if (!worked) return
+  if (worked.risen) note($, 'quest', '🔮 ' + t('{name} rises to {rank} among the readers of the Ruins of Alph!', { name: nameOf(worked.name), rank: t(worked.risen.name) }))
   if (worked.letter) note($, 'quest', '🔮 ' + t("{name} read a letter of Professor Elm's riddle for you.", { name: nameOf(worked.name) }))
 }
 // The tiles of Professor Elm's puzzle the one reading points at, to slide in turn: the next on a

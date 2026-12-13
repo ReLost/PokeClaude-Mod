@@ -285,3 +285,9 @@ export const NIGHT_TURNS = 10
 const parcelLine = (item) => t('I sent you a parcel: {item}. Look after yourself!', { item: itemName(item) })
 const PARCEL = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 25], ['Razz Berry', 10], ['Super Potion', 10], ['Rare Candy', 5]]
 export const parcelItem = (random) => weightedPick(PARCEL, random)
+// Two picked and the rarer sent, as a courier's luck now and then has it
+const weightOf = (item) => PARCEL.find(([one]) => one === item)[1]
+export function betterParcel(random) {
+  const [a, b] = [parcelItem(random), parcelItem(random)]
+  return weightOf(b) < weightOf(a) ? b : a
+}

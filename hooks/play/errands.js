@@ -3,7 +3,7 @@
 // the person.
 
 import { displayName } from '../names.js'
-import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine, tradeHas } from '../errands.js'
+import { ERRANDS, errandsAfter, errandsHelped, errandsOf, errandToHelp, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine, tradeHas } from '../errands.js'
 import { bagOf, ITEMS } from '../items.js'
 import { storyPlaces } from '../gates.js'
 import { tellKeyItems } from './keynews.js'
@@ -79,7 +79,8 @@ async function setHidden($, key, hidden) {
 }
 
 // What happened moves the errands on: turn, with the turn's ms of work, after which today's
-// place's errand may be met; caught, with the mon; care; or cleanWin. A pick too. One at a
+// place's errand may be met; caught, with the mon; care; cleanWin; or courier, a courier's step of
+// one, answering the errand it stepped. A pick too. One at a
 // time, as the store is read and written for each.
 let errandWrites = Promise.resolve()
 export function errandEvent($, event, detail = null) {
@@ -93,7 +94,8 @@ async function moveErrands($, event, detail) {
   if (S.cozy) return
   const meeting = event === 'turn' ? await meetErrand($) : null
   const saved = errandsOf(await $.store.get(ERRANDS_KEY))
-  let errands = event === 'turn' ? errandsAfter(errandsAfter(saved, 'turn'), 'work', detail) : errandsAfter(saved, event, detail)
+  const helped = event === 'courier' ? errandToHelp(saved) : null
+  let errands = event === 'turn' ? errandsAfter(errandsAfter(saved, 'turn'), 'work', detail) : event === 'courier' ? errandsHelped(saved) : errandsAfter(saved, event, detail)
   // Met by another session meanwhile, the fossils the Lab took here go back
   const meets = meeting && !errands[meeting.key]
   if (meeting && !meets) for (const fossil of meeting.record.took ?? []) await giveItem($, fossil, t('back from the Cinnabar Lab'), true)
@@ -114,6 +116,8 @@ async function moveErrands($, event, detail) {
   }
   // Each gift given here only as marked given here, not by another session meanwhile
   for (const key of giving.filter((k) => errands[k]?.given === wanted[k]?.given)) await giveFor($, key, saved[key] ?? errands[key], errands)
+  // The errand a courier helped, only as its step was saved, not left as another session left it
+  return helped && JSON.stringify(errands[helped]) === JSON.stringify(wanted[helped]) ? helped : null
 }
 
 // What a person says as your task is done, its reward waiting for your Take

@@ -6,7 +6,7 @@
 
 import { compareVersions, isVersion } from './news.js'
 import { furtherHerbarium } from './herbarium.js'
-import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, STATS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
+import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, COURIER_WORK_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, STATS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -463,8 +463,9 @@ const FURTHER_ALONG = {
 const backupAhead = (key, saved, backup) => Object.hasOwn(FURTHER_ALONG, key) && (saved == null || FURTHER_ALONG[key](backup) > FURTHER_ALONG[key](saved))
 // A few moments kept from the save within a key taken from the backup, or with none there, so
 // each comes once: Mom's scarecrow as far along as either has it, the herbarium the further along,
-// the garden's visitor of the later day, followed you already if it did, and Shuckle's juice
-// made, the first told and the day's made, though the juice held goes back with the backup
+// the garden's visitor of the later day, followed you already if it did, Shuckle's juice made,
+// the first told and the day's made, though the juice held goes back with the backup, and the
+// couriers' day and scout of the later day, as flown and sent
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const SCARECROW_ALONG = ['sent', 'told']
 const guestDay = (guest) => (isRecord(guest) && typeof guest.day === 'string' ? guest.day : '')
@@ -473,7 +474,15 @@ const laterGuest = (backup, saved) => {
   if (!day || day < guestDay(backup?.guest) || (day === guestDay(backup?.guest) && saved.guest.came !== true)) return backup?.guest
   return saved.guest
 }
+const dayOf = (one) => (isRecord(one) && typeof one.key === 'string' ? one.key : '')
+const laterDay = (backup, saved) => (dayOf(saved) && dayOf(saved) >= dayOf(backup) ? saved : backup)
 const CARRIED_ON_RESTORE = {
+  [COURIER_WORK_KEY]: (backup, saved) => {
+    const day = laterDay(backup?.day, saved?.day)
+    const scout = laterDay(backup?.scout, saved?.scout)
+    const carried = { ...(day !== backup?.day ? { day } : {}), ...(scout !== backup?.scout ? { scout } : {}) }
+    return Object.keys(carried).length > 0 ? { ...(isRecord(backup) ? backup : {}), ...carried } : backup
+  },
   [GARDEN_WORK_KEY]: (backup, saved) => {
     const scarecrow = SCARECROW_ALONG.findLast((state) => state === saved?.scarecrow || state === backup?.scarecrow)
     const herbarium = furtherHerbarium(backup?.herbarium, saved?.herbarium)

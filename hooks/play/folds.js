@@ -55,6 +55,8 @@ export async function openOnly($, folds, name) {
 }
 // A fold of this session's opened, the others of its tab shut, or shut
 export async function flipFold($, folds, name) {
+  // A press of no fold that unfolds so, as a key no tab draws, changes nothing
+  if (!folds[name]?.unfold) return
   if (folds[name].open()) return folds[name].shut()
   await openOnly($, folds, name)
   folds[name].unfold()

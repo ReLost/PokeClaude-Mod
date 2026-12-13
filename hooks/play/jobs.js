@@ -98,6 +98,8 @@ export function movedOn(core, state, from, into) {
   if (state.helper !== from && !state.helpers[from]) return null
   const { [from]: moved, ...helpers } = state.helpers
   const stays = !moved || !core.can(into) || (helpers[into]?.total ?? 0) > moved.total
+  // The one picked by hand become a kind the job has no place for, the rest take turns
+  if (state.helper === from && !core.can(into)) return { ...state, helper: null, auto: true, helpers }
   return { ...state, helper: state.helper === from ? into : state.helper, helpers: stays ? helpers : { ...helpers, [into]: moved } }
 }
 

@@ -1,5 +1,5 @@
 // A job's roles as its tab and its command show them, as the garden's three, the incubator's two, and
-// the readers' one have them: each role's view, the helper at it in words, its register, its frame on the desktop,
+// the readers' and the couriers' one have them: each role's view, the helper at it in words, its register, its frame on the desktop,
 // its presses, and its command. A board gives a job's own: its press prefix, each role's core and
 // words, the job's words, its register's sorts and knacks, and its view, mode, and pick.
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
@@ -79,7 +79,7 @@ export function rolePress(board, key) {
 // A role in a frame of its own: what it does, its helpers picked so with radio buttons, by hand each
 // one that may help, the one working now, or what could help; and its register in a frame of its own
 // within, folded under its head as ui.open says, sorted as ui.sort, the one working framed in it,
-// that frame gold once every kind is in it
+// that frame gold once every kind is in it; under it, ui.more, the job's own
 const MODE_LABELS = { auto: '🔄 Take turns by themselves', manual: '✋ Picked by hand', none: '🚫 No helper' }
 const SORT_LABELS = { dex: '📖 Pokédex', rest: '😴 Rest', knack: '🎯 Favorite', rank: '🏅 Rank' }
 export function roleSection(elements, board, view, ui) {
@@ -105,6 +105,7 @@ export function roleSection(elements, board, view, ui) {
       ...(view.mode === 'manual' && view.helpers.length > 0 ? [buttonsClient(elements, id('help'), radioButtons(picks, press.help + role + ':' + (view.picked ?? '')))] : []),
       ...(now ? [Text({ children: [now] })] : []),
       ...(view.register.length > 0 ? [Box({ flexDirection: 'column', borderStyle: 'round', borderColor: registerFull(board, view) ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...register] })] : []),
+      ...(ui.more ?? []),
     ],
   })
 }
