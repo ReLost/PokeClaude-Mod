@@ -1,11 +1,13 @@
 import { rnd } from './effects/draw.js'
 import { BALL, BALL_COLORS, FLASH } from './party.js'
+import { lift, shrunk } from './rooms.js'
 
 // The Pokémon Center a fainted mon heals at. The mon turns red and goes into its ball,
 // then the band shows Nurse Joy behind her counter with the ball in the healing
 // machine's tray, flashing to the machine's jingle while pink sparkles rise off it. At
-// the end she bows, and the band goes back to the mon. Every function is pure: the same
-// heal and tick give the same stamps.
+// the end she bows, and the band goes back to the mon. A helper of hers from your Box peeks
+// over a longer counter between the machine and her. Every function is pure: the same heal,
+// tick, and helper give the same stamps.
 // Joy is the FireRed and LeafGreen overworld Nurse Joy from the waist up: K navy
 // outline, W white, b light blue, B blue, h dark hair, P hair, p light hair, k skin
 // outline, s skin shade, S skin, L skin light, E eye.
@@ -109,16 +111,20 @@ const COUNTER_ROWS = 7
 const HEIGHT = JOY.length + COUNTER_ROWS
 const COUNTER_TOP = HEIGHT - COUNTER_ROWS
 const MACHINE_X = 2
-const JOY_X = WIDTH - JOY[0].length - 2
 const BALL_X = MACHINE_X + 5
 const BALL_Y = COUNTER_TOP - BALL.length
-const COUNTER = counter(WIDTH)
+// With a helper, the counter HELPER_ROOM longer, the helper behind it HELPER_X from the left and
+// Joy as far to the right as ever
+const HELPER_ROOM = 16
+const HELPER_X = 15
+const COUNTERS = { [WIDTH]: counter(WIDTH), [WIDTH + HELPER_ROOM]: counter(WIDTH + HELPER_ROOM) }
 
 // The band rows the Pokémon Center needs, two pixels to a row
 export const CENTER_ROWS = Math.ceil(HEIGHT / 2)
 
-// The strip columns it takes
-export const centerSpan = () => WIDTH
+// The strip columns it takes, wider with a helper
+export const centerSpan = (helped = false) => WIDTH + (helped ? HELPER_ROOM : 0)
+const spanOf = (helper) => centerSpan(Boolean(helper))
 
 // A sparkle is a plus, s pink with a w white heart, shrinking to a dot as it fades
 export const SPARKLES = [['.s.', 'sws', '.s.'], ['w']]
@@ -180,31 +186,40 @@ function healGlow(heal, tick) {
   return JINGLE[Math.floor(tick / JINGLE_STEP) % JINGLE.length]
 }
 
+// The helper as it stands behind the counter, its feet on the ground row, as tall as the scene at most
+function helperStamp({ name, variant }, left, ground) {
+  const { rows, colors } = shrunk(name, variant, HEIGHT)
+  return stamp(left + HELPER_X, ground - rows.length + 1 + lift(rows), rows, colors)
+}
+
 // The Pokémon Center this tick, its bottom row on the ground pixel row and its right
-// edge on the right strip column, front to back. Empty outside it.
-// centerStamps({ startTick, endTick }, tick, { ground, right }) -> [{ x, y, rows, colors }]
-export function centerStamps(heal, tick, { ground, right }) {
+// edge on the right strip column, front to back, with Joy's helper, { name, variant }, if
+// any. Empty outside it.
+// centerStamps({ startTick, endTick }, tick, { ground, right, helper }) -> [{ x, y, rows, colors }]
+export function centerStamps(heal, tick, { ground, right, helper = null }) {
   if (!atCenter(heal, tick)) return []
   const at = centerPhase(heal, tick)
-  const left = right - WIDTH + 1
+  const width = spanOf(helper)
+  const left = right - width + 1
   const top = ground - HEIGHT + 1
   const lit = healGlow(heal, tick) >= 0.5
   let joy = tick % BLINK_EVERY < BLINK_TICKS ? BLINK : JOY
   if (at.phase === 'bow') joy = at.t >= BOW_BEAT && at.t < BOW_TICKS - BOW_BEAT ? BOW : JOY
   return [
     stamp(left + BALL_X, top + BALL_Y, BALL, lit ? LIT_BALL_COLORS : BALL_COLORS),
-    stamp(left + JOY_X, top + COUNTER_TOP - joy.length, joy, JOY_COLORS),
-    stamp(left, top + COUNTER_TOP, COUNTER, COUNTER_COLORS),
+    stamp(left + width - JOY[0].length - 2, top + COUNTER_TOP - joy.length, joy, JOY_COLORS),
+    stamp(left, top + COUNTER_TOP, COUNTERS[width], COUNTER_COLORS),
+    ...(helper ? [helperStamp(helper, left, ground)] : []),
     stamp(left + MACHINE_X, top + COUNTER_TOP - MACHINE.length, MACHINE, lit ? LIT_MACHINE_COLORS : MACHINE_COLORS),
   ]
 }
 
 // Sparkles rising off the ball in the tray, one every SPARKLE_EVERY ticks, while it heals
-export function sparkleStamps(heal, tick, { ground, right }, { light = false } = {}) {
+export function sparkleStamps(heal, tick, { ground, right, helper = null }, { light = false } = {}) {
   const at = centerPhase(heal, tick)
   if (at?.phase !== 'heal') return []
   const colors = light ? SPARKLE_LIGHT_COLORS : SPARKLE_COLORS
-  const left = right - WIDTH + 1 + BALL_X
+  const left = right - spanOf(helper) + 1 + BALL_X
   const from = ground - HEIGHT + 1 + BALL_Y
   const newest = Math.floor(at.t / SPARKLE_EVERY)
   const out = []

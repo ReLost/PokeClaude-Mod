@@ -105,6 +105,7 @@ import { elmShows, pressElm, tuneIn } from './alph.js'
 import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
 import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
 import { isReaderPress, pressReaderTab } from './ruinswork.js'
+import { isCenterPress, pressCenterTab } from './centerwork.js'
 import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
@@ -556,6 +557,8 @@ export async function pressButton($, key) {
   if (key.startsWith('box-ranch-')) return keepOnRanch($, key.slice('box-ranch-'.length))
   if (key.startsWith('box-')) return pressBox($, key)
   if (key.startsWith('bag-')) return pressBag($, key)
+  // Nurse Joy's helpers in the Party tab picked so, one picked, or their register folded or sorted
+  if (isCenterPress(key)) return pressCenterTab($, key)
   if (key.startsWith('party-')) return pressParty($, key)
   if (key.startsWith('bday-')) return pressBirthday($, key)
   if (key === 'open-card' || key.startsWith('card-')) return pressCard($, key)

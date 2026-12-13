@@ -27,6 +27,7 @@ import { ask, drop } from './asks.js'
 import { bySurface } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
+import { centerHealPace } from './centerwork.js'
 import { SETTINGS_PANE_ID } from './paneids.js'
 import { DEBUG_KEY, GRAVEYARD_KEY, NUZLOCKE_KEY, STATS_KEY } from '../storekeys.js'
 
@@ -262,7 +263,8 @@ export function stepDown($) {
   S.food = null
 }
 
-// /pokemon revive [<mon>] takes a fainted mon to a Pokémon Center, for the difficulty's centerMs
+// /pokemon revive [<mon>] takes a fainted mon to a Pokémon Center, for the difficulty's centerMs, as
+// much shorter as a helper of Nurse Joy's has it
 export async function reviveCommand($, wanted) {
   const name = wanted || S.mon
   if (!MONS.includes(name)) return { text: t('Unknown mon "{name}". /pokemon box lists yours.', { name: wanted }) }
@@ -282,14 +284,16 @@ export async function reviveCommand($, wanted) {
   return { text: t("You take {name} to a Pokémon Center. It'll be back on its feet in {time}.", { name: shown, time: centerMinutes() }) }
 }
 
-// How long the Pokémon Center takes, in words
+// How long the Pokémon Center takes, a helper of Nurse Joy's at it given, and in words, at least a
+// minute
+const centerMs = () => difficultyOf(S.difficulty).centerMs / centerHealPace()
 const centerMinutes = () => {
-  const minutes = difficultyOf(S.difficulty).centerMs / 60000
+  const minutes = Math.max(1, Math.round(centerMs() / 60000))
   return minutes === 1 ? t('{n} minute', { n: minutes }) : t('{n} minutes', { n: minutes })
 }
 
 async function sendToCenter($, name) {
-  const until = S.nowMs + difficultyOf(S.difficulty).centerMs
+  const until = S.nowMs + centerMs()
   S.stats[name] = { ...S.stats[name], healing: { from: S.nowMs, until } }
   await saveRecords($, [name])
   await meetJoy($).catch((err) => logOnce($, err))

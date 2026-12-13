@@ -89,6 +89,7 @@ import { mapLegendSvg, mapSize, mapSpots } from '../map-art.js'
 import { foggedDetails, placeDetails, placeLine } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
+import { centerOn, centerRoles } from './centerwork.js'
 import { partyText } from './teams.js'
 import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
@@ -1012,7 +1013,8 @@ export function registerTabs(on) {
     const held = heldPane(e)
     if (held) return held
     await loadPartyPicks($)
-    return holdTab(elements, e, partyScreen(elements, await bagNow($), e.props.bodyColumns - 2))
+    const helpers = centerOn() ? await centerRoles($) : []
+    return holdTab(elements, e, partyScreen(elements, await bagNow($), e.props.bodyColumns - 2, helpers))
   })
 
   // Kanto's map in a tab of its own, today's place over it and Fast Travel under it, while the

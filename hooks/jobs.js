@@ -18,7 +18,14 @@ export const GIFT_MOST = 5
 // of this one's, now for it being that time; further ahead, a clock was set wrong
 const AHEAD_MS = 10 * 60 * 1000
 const nowFor = (helper, now) => (helper && helper.at > now && helper.at - now <= AHEAD_MS ? helper.at : now)
-export function jobOf({ kinds, ranks, pace, stamina, rest }) {
+// How many times as fast the helpers of every job rest, as one at the Pokémon Center has them in
+// this session, set by play/centerwork.js as it settles; a job not eased, the Center's own, rests as
+// ever
+let restEased = 1
+export function easeRest(pace) {
+  restEased = pace
+}
+export function jobOf({ kinds, ranks, pace, stamina, rest, eased = true }) {
   const can = (name) => Boolean(kinds[dexKey(name)])
   function giftsOf(name) {
     const [power, staminaGift, restGift, knack] = kinds[dexKey(name)]
@@ -27,7 +34,7 @@ export function jobOf({ kinds, ranks, pace, stamina, rest }) {
   const rankOf = (state, name) => ranks.filter((rank) => (state.helpers[name]?.total ?? 0) >= rank.at).at(-1)
   const paceOf = (state, name) => pace(giftsOf(name).power) * rankOf(state, name).pace
   const staminaOf = (name) => stamina(giftsOf(name).stamina)
-  const restOf = (name) => rest(giftsOf(name).rest)
+  const restOf = (name) => rest(giftsOf(name).rest) / (eased ? restEased : 1)
 
   // A helper's work since it last rested, none once its rest has gone by since it last worked, or
   // once it last worked well ahead of now, as a clock set wrong had it; spent, it rests till then

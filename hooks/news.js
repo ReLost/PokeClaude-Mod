@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.3',
+    icon: '🏥',
+    title: "Nurse Joy's helpers",
+    rank: 1,
+    items: ["🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: your mons are back on their feet sooner, and every other job's helpers rest sooner."],
+  },
+  {
     version: '1.3.2',
     icon: '🪽',
     title: 'Couriers in your room',

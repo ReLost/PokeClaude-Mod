@@ -116,6 +116,7 @@ import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
 import { spellCommand } from './ruinsnotes.js'
 import { digCommand } from './ruinsdig.js'
 import { readerCommand } from './ruinswork.js'
+import { joyCommand } from './centerwork.js'
 import { courierCommand } from './courierwork.js'
 import { dayKey } from '../dates.js'
 import { AUTO_GARDEN_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, RUMOURS_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
@@ -478,6 +479,8 @@ async function answerCommand($, e) {
     return readerCommand($, asked.slice('reader'.length).trim())
   } else if (asked === 'courier' || asked.startsWith('courier ')) {
     return courierCommand($, asked.slice('courier'.length).trim())
+  } else if (asked === 'joy' || asked.startsWith('joy ')) {
+    return joyCommand($, asked.slice('joy'.length).trim())
   } else if ((asked === 'alph' || asked.startsWith('alph ')) && (reply = await alphDebugCommand($, asked.slice('alph'.length).trim()))) {
     if (!reply.ring) return reply
     await ringIn($)
@@ -816,7 +819,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', joy: "Nurse Joy's helpers", lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

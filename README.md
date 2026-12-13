@@ -106,6 +106,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🍓 Each kind has a favorite berry to find, and a mon fond of you learns tricks.
 - 🤝 Buddies of Lv. 30 and up show and play beside it in the Pokémon pane.
 - 🎂 Every year to the day you met, a buddy brings it a cake.
+- 🏥 Healing mons from your Box, Chansey, Clefairy, Jigglypuff, Snubbull, Miltank and their kin, help Nurse Joy: a mon taken to the Pokémon Center is back sooner, and every other job's helpers rest sooner. Their section is in the Party tab, and the helper peeks over Joy's counter; Cozy mode sets them aside.
 
 ### Trainer levels
 
@@ -341,6 +342,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours in the Pokémon pane, or put buddies away |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
+| `joy [mon\|none\|auto\|manual\|list [sort]]` | Nurse Joy's helpers at the Pokémon Center, taking turns, one picked by hand, or none, and the healers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, or cancel |
 
 ### Battles and gyms

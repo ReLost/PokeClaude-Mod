@@ -410,6 +410,7 @@ export const HELP = [
     ['buddy <mon>|off', "Show a mon of Lv. 30+ beside yours, taking one of the party's places; off [mon] puts one or all away"],
     ['center', 'Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty'],
     ['revive [mon]', 'Take a fainted mon to a Pokémon Center'],
+    ['joy [mon|auto|none|list]', "Nurse Joy's helpers at the Pokémon Center: auto has your healing mons from the Box, out of your party, take turns helping her, a mon named or manual picks one by hand, and none does without; while one helps, a mon you take to the Center is back sooner and every other job's helpers rest sooner; list shows the register of healers, with the gifts, knack, and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it"],
     ['evolve [mon]', 'Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes'],
     ['stop', 'Cancel an evolution'],
   ]],

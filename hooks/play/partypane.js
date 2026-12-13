@@ -1,7 +1,7 @@
 // The Party tab beside the mon's on the desktop: the mon on show and the party, its buddies
 // among it and the rest working beside subagents, each with its picture, level, HP, and what
 // it's up to, and the buttons to heal it, show it, order the party, make it a buddy, and give a
-// mon to an agent type.
+// mon to an agent type; and Nurse Joy's helpers at the Pokémon Center.
 
 import { CREW_SIZE, crewTool } from '../crew.js'
 import { toolKind } from '../bubble.js'
@@ -24,6 +24,8 @@ import { AGENT_TYPES, pickShows } from './teams.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from '../clients.js'
+import { CENTER_BOARD } from './centerwork.js'
+import { roleSection } from './jobroles.js'
 
 const PICTURE_PX = 28
 const HP_CELLS = 10
@@ -161,7 +163,7 @@ const movesButton = (name) => {
 }
 
 
-export function partyScreen(elements, bag, columns) {
+export function partyScreen(elements, bag, columns, helpers) {
   const { Box, Text } = elements
   const picked = S.partyPicks !== null
   // The party, its buddies among it, then the mons given to agent types that aren't in it
@@ -215,6 +217,9 @@ export function partyScreen(elements, bag, columns) {
       ...adding,
       ...(buddies.length > 0
         ? [sectionBreak(elements, t('BUDDIES'), columns), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: t('Show') }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]
+        : []),
+      ...(helpers.length > 0
+        ? [sectionBreak(elements, t('Pokémon Center').toUpperCase(), columns), ...helpers.map((view) => roleSection(elements, CENTER_BOARD, view, { open: Boolean(S.centerRegisterOpen[view.role]), sort: S.centerRegisterSort[view.role] ?? 'dex' }))]
         : []),
     ],
   })

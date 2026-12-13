@@ -125,8 +125,9 @@ const homeSpan = () => SPRITES[S.mon].width + gapRightOf(S.mon) - idleBox(S.mon,
 // The strip columns a battle with this foe takes, beside the home mon at the strip's right
 const battleNeeds = (foe, foeVariant) => battleColumns(homeSpan(), idleBox(foe, foeVariant))
 
-// The strip columns a heal takes, with the Pokémon Center in place of the home mon
-const healNeeds = () => centerSpan()
+// The strip columns a heal takes, with the Pokémon Center in place of the home mon, and Nurse
+// Joy's helper behind her counter
+const healNeeds = () => centerSpan(Boolean(S.centerWorking))
 
 // The scene columns left of the panel in a band bodyColumns wide. The small band shows
 // the scene at its scale, so each band column holds more than one of the scene's.

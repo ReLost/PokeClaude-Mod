@@ -26,6 +26,7 @@ import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { digMoved } from './ruinsdig.js'
 import { readersMoved } from './ruinswork.js'
+import { centerMoved } from './centerwork.js'
 import { couriersMoved } from './courierwork.js'
 import { gardenMoved } from './gardenwork.js'
 import { incubatorMoved } from './incubatorwork.js'
@@ -98,13 +99,14 @@ async function moveRecord($, from, into) {
   if ((await $.store.get(FAVORITE_KEY)) === from) await $.store.set(FAVORITE_KEY, into)
   // A mon at Professor Oak's Lab, or asked for, stays so as what it became
   await renameSpecimen($, from, into)
-  // The dig's, the readers', the garden's, the incubator's, and the couriers' helpers after it, so the Lab's mon is what it became when the
+  // The dig's, the readers', the garden's, the incubator's, the couriers', and the Pokémon Center's helpers after it, so the Lab's mon is what it became when the
   // helpers are settled
   await digMoved($, from, into)
   await readersMoved($, from, into)
   await gardenMoved($, from, into)
   await incubatorMoved($, from, into)
   await couriersMoved($, from, into)
+  await centerMoved($, from, into)
   await warmersMoved($, from, into)
   const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))

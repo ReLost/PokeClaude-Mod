@@ -772,6 +772,14 @@ export const S = {
   // Whether any courier, of any rank, may scout for a mon you name, as debug's /pokemon courier test
   // has it for a session
   courierAnyRank: false,
+  // The Pokémon Center's helpers as play/centerwork.js last read or saved them, the one helping Nurse
+  // Joy and those resting as the Party tab was last drawn, and their register folded open and how
+  // it's sorted
+  centerWork: null,
+  centerWorking: null,
+  centerResting: '',
+  centerRegisterOpen: {},
+  centerRegisterSort: {},
   // Whether setting up your room is unfolded, as saved, read again as another fold of the room opens
   roomSetupOpen: false,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

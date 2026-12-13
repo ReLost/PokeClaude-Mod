@@ -16,7 +16,7 @@ import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
-import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
+import { atCenter, centerSpan, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
   bandRows, bandZoom, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
 } from './layout.js'
@@ -76,6 +76,10 @@ function headColumns(pixel, width, x) {
   }
   return right < 0 ? [x, x + width - 1] : [x + left, x + right]
 }
+
+// Nurse Joy's helper from your Box, as your own one looks, while the strip has the room for her
+// longer counter
+const centerHelper = () => (S.centerWorking && S.columns >= centerSpan(true) ? { name: S.centerWorking, variant: S.stats[S.centerWorking]?.variant === 'shiny' ? 'shiny' : 'default' } : null)
 
 // Going to the Pokémon Center, the fainted mon turns red on its way into its ball, as in joy.js
 const mixed = (c, to, k) => {
@@ -1181,8 +1185,9 @@ export function frameNow(full = false) {
   const foeWoken = onStage && isWaking(S.wild, S.tick)
   // A legend just come flashes and shakes the scene, sparkling in its color
   const legend = legendSince()
-  // The Pokémon Center stands on the ground at the right of the mon's columns, clear of the panel
-  const center = { ground: rows * 2 - 1, right: S.columns - 1 }
+  // The Pokémon Center stands on the ground at the right of the mon's columns, clear of the panel,
+  // Nurse Joy's helper behind her counter while the strip has the room
+  const center = { ground: rows * 2 - 1, right: S.columns - 1, helper: centerHelper() }
   // Stars circle over a fainted mon until it goes to the Pokémon Center
   const dizzy = knockedOut && !healing
   // A shrunk band draws the bubble, the Zs, and the berry over the shrunk scene in its own

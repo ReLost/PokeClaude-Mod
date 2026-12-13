@@ -1531,4 +1531,35 @@ export const PL_TABS = {
   'Scouting for a mon': 'Zwiad po mona',
   "{mon} isn't about at {place} today.": 'Dziś w {place} nie ma: {mon}.',
   'No courier may scout for you today.': 'Dziś żaden kurier nie może już dla Ciebie wypatrywać.',
+  // Nurse Joy's helpers at the Pokémon Center
+  '{name} rises to {rank} at the Pokémon Center!': '{name} awansuje w Centrum Pokémon: {rank}!',
+  'Center aide': 'Pomocnik Centrum',
+  'Center healer': 'Uzdrowiciel Centrum',
+  '🏥 Healing': '🏥 Leczenie',
+  "💤 Helpers' rest": '💤 Odpoczynek pomocników',
+  "Nurse Joy's helpers": 'Pomocnicy Siostry Joy',
+  "A mon you take to the Pokémon Center is back on its feet sooner, and every other job's helpers rest sooner.":
+    'Mon zabrany do Centrum Pokémon szybciej staje na nogi, a pomocnicy przy wszystkich innych zajęciach szybciej odpoczywają.',
+  'Helping Nurse Joy now: {name} {bar}': 'Teraz pomaga Siostrze Joy: {name} {bar}',
+  'A healing mon in your Box, out of your party, could help Nurse Joy: Chansey, Clefairy, Jigglypuff, Snubbull, or Miltank, and their kin.':
+    'Mon uzdrowiciel z Twojego Boxa, spoza drużyny, mógłby pomagać Siostrze Joy: Chansey, Clefairy, Jigglypuff, Snubbull albo Miltank i ich krewni.',
+  "📒 Healers' register {n}/{all}": '📒 Rejestr uzdrowicieli {n}/{all}',
+  '{n} more healing kinds still to find for the register.': 'Gatunki uzdrowicieli, których jeszcze brakuje w rejestrze: {n}.',
+  'One more healing kind still to find for the register.': 'Brakuje jeszcze jednego gatunku uzdrowiciela w rejestrze.',
+  '💗 care · 🍬 patience · 😴 rest · 🎯 knack': '💗 troskliwość · 🍬 cierpliwość · 😴 regeneracja · 🎯 specjalność',
+  '💗 Care': '💗 Troskliwość',
+  '🍬 Patience': '🍬 Cierpliwość',
+  '{name} is away from the Pokémon Center; it helps again once it can.': '{name} jest z dala od Centrum Pokémon; wróci do pomocy, gdy znów będzie to możliwe.',
+  '{name} is resting; Nurse Joy does without meanwhile.': '{name} odpoczywa; w tym czasie Siostra Joy radzi sobie sama.',
+  'away from the Pokémon Center': 'z dala od Centrum Pokémon',
+  '{name} keeps to the Pokémon Center now, resting as it tires.': '{name} pomaga teraz w Centrum Pokémon i odpoczywa, gdy się zmęczy.',
+  '{name} helps Nurse Joy now.': '{name} pomaga teraz Siostrze Joy.',
+  "{mon} can't help Nurse Joy now: a healing mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
+    '{mon} nie może teraz pomagać Siostrze Joy: może mon uzdrowiciel z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
+  '🔄 They take turns by themselves; /pokemon joy <mon> picks one by hand, /pokemon joy none does without.':
+    '🔄 Sami się zmieniają; /pokemon joy <mon> wybiera jednego ręcznie, a /pokemon joy none zostawia Siostrę Joy bez pomocnika.',
+  '✋ Picked by hand; /pokemon joy auto has them take turns, /pokemon joy none does without.':
+    '✋ Wybór ręczny; /pokemon joy auto sprawia, że sami się zmieniają, a /pokemon joy none zostawia Siostrę Joy bez pomocnika.',
+  '🚫 No helper: /pokemon joy auto has them take turns, or /pokemon joy <mon> picks one.':
+    '🚫 Bez pomocnika: /pokemon joy auto sprawia, że pomocnicy sami się zmieniają, a /pokemon joy <mon> wybiera jednego.',
 }

@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.3.3
+  "🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: your mons are back on their feet sooner, and every other job's helpers rest sooner.":
+    '🏥 Mony uzdrowiciele z Twojego Boxa pomagają Siostrze Joy w Centrum Pokémon: Twoje mony szybciej stają na nogi, a pomocnicy przy wszystkich innych zajęciach szybciej odpoczywają.',
   'Couriers in your room': 'Kurierzy w Twoim pokoju',
   "🪽 Flying mons from your Box fly errands for you from a perch in your room: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards come now and then.":
     '🪽 Mony typu latającego z Twojego Boxa latają dla Ciebie ze zleceniami z grzędy w Twoim pokoju: paczka od Mamy przychodzi bez dzwonienia, zlecenia idą do przodu, kurier rozgląda się po dzisiejszej okolicy, a co jakiś czas przychodzą pocztówki.',
