@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.4',
+    icon: '🌙',
+    title: 'The night watch',
+    rank: 1,
+    items: ["🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and by night the night's wild mons come more often."],
+  },
+  {
     version: '1.3.3',
     icon: '🏥',
     title: "Nurse Joy's helpers",

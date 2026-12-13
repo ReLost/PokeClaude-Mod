@@ -2,12 +2,12 @@
 // the garden as last saved by any session every GARDEN_TICKS, the helpers working through them as
 // they do, when auto garden also picks the ripe plots and plants the empty ones, so it tends itself
 // beside your work, as the season and the weather grow it; the berries picked grow it a bed now and
-// then, a Spearow snatching one now and then, and at SCARECROW_BEDS Mom sends a scarecrow; and its
+// then, a Spearow snatching one now and then unless the night watch keeps it off, and at SCARECROW_BEDS Mom sends a scarecrow; and its
 // wild visitors, the day's first following you into the wild
 
 import { TICK_MS } from '../constants.js'
 import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, GARDEN_JUICE, JUICE_ITEM, juiceOf, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
-import { ROLE_JOBS, seedMore, twiceChance, waterMore } from '../gardenwork.js'
+import { ROLE_JOBS, scaresOff, seedMore, twiceChance, waterMore } from '../gardenwork.js'
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { bagNow, changeBag, takeItem } from './bag.js'
@@ -203,7 +203,8 @@ const risen = (before, after) =>
 
 // The ripe plots' berries, counted, as many as each berry gives, one more in autumn, twice as many
 // now and then with a helper pollinating, one fewer now and then as a Spearow snatches it, each by
-// its plot, and the garden with those plots left empty: saved before the berries go in the bag, so
+// its plot, none with the night watch at its post, and one more now and then as one it scared off
+// drops a berry, and the garden with those plots left empty: saved before the berries go in the bag, so
 // a session claiming the garden after finds nothing ripe
 function picked(garden, work, workers, season) {
   const picks = []
@@ -212,8 +213,11 @@ function picked(garden, work, workers, season) {
     const [least, most] = GARDEN_BERRIES[p.berry].harvest
     const count = least + Math.floor(Math.random() * (most - least + 1)) + harvestMore(season)
     const twice = Boolean(workers.bug) && Math.random() < twiceChance(work.roles.bug, workers.bug, p.berry)
-    const snatched = spearowSnatches(spearowRoll(S.nowMs, plot), work.scarecrow !== null)
-    picks.push({ plot, at: S.nowMs, berry: p.berry, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0), twice, snatched })
+    // A Spearow coming for the plot snatches a berry, unless the night watch scares it off
+    const spearow = spearowSnatches(spearowRoll(S.nowMs, plot), work.scarecrow !== null)
+    const snatched = spearow && !workers.night
+    const dropped = spearow && Boolean(workers.night) && scaresOff(workers.night)
+    picks.push({ plot, at: S.nowMs, berry: p.berry, item: GARDEN_BERRIES[p.berry].item, count: (twice ? count * 2 : count) - (snatched ? 1 : 0) + (dropped ? 1 : 0), twice, snatched, ...(dropped ? { scaredBy: workers.night } : {}) })
     return { berry: null, water: 0 }
   })
   return { garden: { ...garden, plots }, picks }
@@ -265,14 +269,14 @@ async function herbariumTold($, { stamped, gold, complete }) {
   await oakExplains($, 'herbarium')
 }
 
-// The berries picked into the bag, each told, and a Spearow that snatched one circling the garden
-// a while
+// The berries picked into the bag, each told, a Spearow that snatched one circling the garden a
+// while, and one scared off that dropped one told
 const SPEAROW_MS = 2 * 60 * 1000
 async function bagPicks($, picks) {
-  for (const { item, count, twice, snatched } of picks) {
+  for (const { item, count, twice, snatched, scaredBy } of picks) {
     await changeBag($, (bag) => withItem(bag, item, count))
     const words = t('{count} {berries}', { count, berries: count === 1 ? item : item.slice(0, -1) + 'ies', item: itemName(item) })
-    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A passing Spearow snatched one!') : ''))
+    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A passing Spearow snatched one!') : '') + (scaredBy ? ' ' + t('A Spearow scared off by {name} dropped one more!', { name: nameOf(scaredBy) }) : ''))
     note($, 'garden', t('Picked {picked} from the garden', { picked: words }))
     if (!snatched) continue
     note($, 'garden', t('A Spearow snatched a berry from your garden!'))

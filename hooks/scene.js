@@ -16,9 +16,9 @@ import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
-import { atCenter, centerSpan, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
+import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
-  bandRows, bandZoom, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
+  bandRows, bandZoom, centerHelperName, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, helperFits, leadWild, sceneColumns, stripColumns, wildAt,
 } from './layout.js'
 import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
@@ -77,9 +77,12 @@ function headColumns(pixel, width, x) {
   return right < 0 ? [x, x + width - 1] : [x + left, x + right]
 }
 
-// Nurse Joy's helper from your Box, as your own one looks, while the strip has the room for her
-// longer counter
-const centerHelper = () => (S.centerWorking && S.columns >= centerSpan(true) ? { name: S.centerWorking, variant: S.stats[S.centerWorking]?.variant === 'shiny' ? 'shiny' : 'default' } : null)
+// Nurse Joy's helper from your Box, as your own one looks, while the lead's strip, right of the
+// party mons, has the room for her longer counter
+function centerHelper() {
+  const name = centerHelperName()
+  return name && helperFits(S.columns - S.crewWidth) ? { name, variant: S.stats[name].variant === 'shiny' ? 'shiny' : 'default' } : null
+}
 
 // Going to the Pokémon Center, the fainted mon turns red on its way into its ball, as in joy.js
 const mixed = (c, to, k) => {

@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.3.4
+  'The night watch': 'Nocna warta',
+  "🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and by night the night's wild mons come more often.":
+    '🌙 Mony typu duchowego i mrocznego z Twojego Boxa pilnują ogrodu z płotu: żaden Spearow nie porywa jagód, a nocą częściej przychodzą nocne dzikie mony.',
   // 1.3.3
   "🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: your mons are back on their feet sooner, and every other job's helpers rest sooner.":
     '🏥 Mony uzdrowiciele z Twojego Boxa pomagają Siostrze Joy w Centrum Pokémon: Twoje mony szybciej stają na nogi, a pomocnicy przy wszystkich innych zajęciach szybciej odpoczywają.',

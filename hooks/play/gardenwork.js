@@ -1,9 +1,10 @@
-// The garden's helpers as the save keeps them: three roles at once, watering, picking the seeds, and
-// pollinating, each with its helpers from the Box taking turns, picked by hand, or none, tiring by
+// The garden's helpers as the save keeps them: four roles at once, watering, picking the seeds,
+// pollinating, and keeping the night watch, each with its helpers from the Box taking turns, picked by hand, or none, tiring by
 // the waterings they work through and resting; the berries picked, which grow the garden its beds;
 // and the helpers in words, as the Garden tab and /pokemon garden tell them.
-import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES } from '../gardenwork.js'
-import { itemName } from '../i18n.js'
+import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES, nightChance, WATCH_KNACKS } from '../gardenwork.js'
+import { timeOfDay } from '../evolutions.js'
+import { itemName, t } from '../i18n.js'
 import { S } from '../state.js'
 import { helpersOf, movedOn, REGISTER_SORTS, registerJob, rolesStanding } from './jobs.js'
 import { changeWork } from './jobwork.js'
@@ -55,6 +56,12 @@ export function guestNow(garden = S.garden) {
 export const spearowNow = () => S.nowMs < S.gardenSpearowUntil
 // Your mon on the garden's bench while it isn't battling, asleep at night as in your room, or null
 export const benchNow = () => (SPRITES[S.mon] && !isOnStage(S.wild) ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', asleep: asleepAt(new Date(S.nowMs).getHours()) } : null)
+
+// The night watch at its post now, or null
+export const watchNow = () => (gardenOn() ? (S.gardenWorking.night ?? null) : null)
+// How often one of the night's wild kinds comes in place of one by chance now: by night with the
+// watch at its post, none by day
+export const nightOdds = () => (watchNow() && timeOfDay(S.nowMs) === 'night' ? nightChance(S.gardenWork.roles.night, watchNow()) : 0)
 
 // The roles at work: the seed picker's only while auto garden plants, as you plant by hand without it
 export const rolesAtWork = () => ROLES.filter((role) => role !== 'grass' || S.autoGarden)
@@ -165,18 +172,33 @@ export const ROLE_WORDS = {
     marks: '🐝 pollinating power · 🦋 wings · 😴 rest · 🎯 favorite',
     sorts: { power: '🐝 Pollinating power', stamina: '🦋 Wings' },
   },
+  night: {
+    icon: '🌙',
+    name: 'Night watch',
+    does: "No Spearow snatches a berry, and by night the night's wild mons come more often.",
+    acts: 'Keeping watch now: {name} {bar}',
+    could: 'A Ghost or Dark mon in your Box, out of your party, could keep watch over the garden.',
+    register: "📒 Night watch register {n}/{all}",
+    missing: '{n} more Ghost or Dark kinds still to find for the register.',
+    missingOne: 'One more Ghost or Dark kind still to find for the register.',
+    powerMark: '👁️',
+    staminaMark: '🕯️',
+    marks: '👁️ watchfulness · 🕯️ wakefulness · 😴 rest · 🎯 knack',
+    sorts: { power: '👁️ Watchfulness', stamina: '🕯️ Wakefulness', knack: '🎯 Knack' },
+  },
 }
 
 // The garden's roles as play/jobroles.js shows them: its presses, each role's core and words, the
 // garden's own words, and its register's sorts and favorite berries
-const KNACK_ORDER = Object.keys(KNACK_NAMES)
+const WATCH_KNACK_WORDS = { scare: '🐦 Scaring', night: '🌙 Night mons' }
+const KNACK_ORDER = [...Object.keys(KNACK_NAMES), ...WATCH_KNACKS]
 export const GARDEN_BOARD = {
   prefix: 'garden',
   cores: ROLE_JOBS,
   roles: ROLE_WORDS,
   sorts: REGISTER_SORTS,
   knackOrder: KNACK_ORDER,
-  knackOf: (entry) => itemName(KNACK_NAMES[entry.gifts.knack]),
+  knackOf: (entry) => (KNACK_NAMES[entry.gifts.knack] ? itemName(KNACK_NAMES[entry.gifts.knack]) : t(WATCH_KNACK_WORDS[entry.gifts.knack])),
   words: {
     waiting: 'Seed picking waits for auto garden; you plant by hand now.',
     away: '{name} is away from the garden; it helps again once it can.',

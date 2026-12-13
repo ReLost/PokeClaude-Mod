@@ -1,9 +1,10 @@
-// The garden's helpers from your Box, in three roles at once, each a job of its own as hooks/jobs.js
+// The garden's helpers from your Box, in four roles at once, each a job of its own as hooks/jobs.js
 // has them, its helpers taking turns, tiring by the waterings they work through: a Water mon
 // watering, the plots growing faster, and its knack's berry faster still; a Grass mon picking the
 // seeds auto garden plants, its knack's berry twice as often and the rarer ones more often by its
-// power; and a Bug mon pollinating, a ripe plot giving twice its berries now and then, its knack's
-// berry more often. Kept in the store apart from the plots, under gardenWork, as { picked, roles,
+// power; a Bug mon pollinating, a ripe plot giving twice its berries now and then, its knack's
+// berry more often; and a Ghost or Dark mon keeping the night watch, no Spearow snatching a berry
+// while it does, and by night the night's wild kinds coming more often. Kept in the store apart from the plots, under gardenWork, as { picked, roles,
 // scarecrow, guest, herbarium }, picked the berries ever picked, which grow the garden its beds,
 // roles each role's { helper, auto, helpers }, scarecrow how far Mom's scarecrow has come, guest
 // the day's visitor to follow you, as gardenguests.js has it, and herbarium the gardener's cards
@@ -12,9 +13,12 @@ import { bedsSaved, GARDEN_BERRIES, pickedFor } from './garden.js'
 import { jobOf, jobStateOf } from './jobs.js'
 import { guestOf } from './gardenguests.js'
 import { herbariumOf } from './herbarium.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
+import { ROUTES } from './routes.js'
+import { MON_TYPES } from './types.js'
 
 const HOUR_MS = 60 * 60 * 1000
-export const ROLES = ['water', 'grass', 'bug']
+export const ROLES = ['water', 'grass', 'bug', 'night']
 
 // Each kind of a role, in the Pokédex's order, by its gifts out of 5: power, stamina, and rest, and
 // its knack, the berry it does best by
@@ -120,6 +124,20 @@ const POLLINATORS = {
   shuckle: [1, 5, 3, 'sitrus'],
   heracross: [4, 4, 2, 'sitrus'],
 }
+// The night watch's kinds, its knack scaring the Spearow off or the night's wild kinds
+const WATCHERS = {
+  gastly: [2, 2, 4, 'night'],
+  haunter: [3, 3, 3, 'night'],
+  gengar: [4, 4, 3, 'night'],
+  umbreon: [4, 5, 3, 'night'],
+  murkrow: [3, 2, 4, 'scare'],
+  misdreavus: [3, 3, 4, 'scare'],
+  sneasel: [3, 2, 4, 'scare'],
+  houndour: [2, 3, 3, 'scare'],
+  houndoom: [4, 4, 2, 'scare'],
+  tyranitar: [5, 5, 1, 'scare'],
+}
+export const WATCH_KNACKS = ['scare', 'night']
 
 // The ranks a helper's waterings bring, each a little better; how much work it does before it tires,
 // in waterings; how long it rests from its last; and by its power, how much more each role does:
@@ -134,6 +152,7 @@ export const ROLE_JOBS = {
   water: jobOf({ ...shared, kinds: WATERERS, pace: (power) => 1.1 + 0.02 * power }),
   grass: jobOf({ ...shared, kinds: PICKERS, pace: (power) => 1 + 0.15 * power }),
   bug: jobOf({ ...shared, kinds: POLLINATORS, pace: (power) => 1.1 + 0.02 * power }),
+  night: jobOf({ ...shared, kinds: WATCHERS, pace: (power) => 1.1 + 0.02 * power }),
 }
 
 // What each role's helper at work does, by its pace and knack: the times its water a plot takes, a
@@ -143,6 +162,17 @@ const RARE = ['razz', 'sitrus']
 export const waterMore = (state, name) => (berry) => ROLE_JOBS.water.paceOf(state, name) + (berry === ROLE_JOBS.water.giftsOf(name).knack ? 0.25 : 0)
 export const seedMore = (state, name) => (berry) => (berry === ROLE_JOBS.grass.giftsOf(name).knack ? 2 : 1) * (RARE.includes(berry) ? ROLE_JOBS.grass.paceOf(state, name) : 1)
 export const twiceChance = (state, name, berry) => (ROLE_JOBS.bug.paceOf(state, name) - 1) * (berry === ROLE_JOBS.bug.giftsOf(name).knack ? 1.5 : 1)
+// The watch at its post: by night, how often one of the night's wild kinds comes in place of one by
+// chance, half again with the night's knack; and whether, with the scaring knack, a Spearow it scares
+// off drops a berry of its own at the ripe plot it came for
+export const nightChance = (state, name) => (ROLE_JOBS.night.paceOf(state, name) - 1) * (ROLE_JOBS.night.giftsOf(name).knack === 'night' ? 1.5 : 1)
+export const scaresOff = (name) => ROLE_JOBS.night.giftsOf(name).knack === 'scare'
+// The night's wild kinds: those that come by night and never by day anywhere, and the Ghost and Dark ones
+const BY_DAY = new Set([...ROUTES, ...JOHTO_ROUTES].flatMap((place) => [...place.mons, ...(place.day ?? [])]))
+export const NIGHT_KINDS = new Set([
+  ...JOHTO_ROUTES.flatMap((place) => place.night ?? []).filter((key) => !BY_DAY.has(key)),
+  ...Object.keys(MON_TYPES).filter((key) => MON_TYPES[key].some((type) => type === 'Ghost' || type === 'Dark')),
+])
 export const KNACK_NAMES = Object.fromEntries(Object.entries(GARDEN_BERRIES).map(([key, berry]) => [key, berry.item]))
 
 // The helpers' work as saved, each role sound, taking turns unless saved otherwise; the berries
@@ -155,5 +185,7 @@ export function gardenWorkOf(saved, garden) {
   const picked = Number.isFinite(saved?.picked) ? Math.max(0, Math.floor(saved.picked)) : pickedFor(bedsSaved(garden))
   const scarecrow = SCARECROW_STATES.includes(saved?.scarecrow) ? saved.scarecrow : null
   const later = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
-  return { ...later, picked, roles: Object.fromEntries(ROLES.map((role) => [role, jobStateOf(ROLE_JOBS[role], saved?.roles?.[role])])), scarecrow, guest: guestOf(saved?.guest), herbarium: herbariumOf(saved?.herbarium) }
+  // The roles a later version adds kept as saved, beside this one's, each sound
+  const laterRoles = later.roles && typeof later.roles === 'object' && !Array.isArray(later.roles) ? later.roles : {}
+  return { ...later, picked, roles: { ...laterRoles, ...Object.fromEntries(ROLES.map((role) => [role, jobStateOf(ROLE_JOBS[role], saved?.roles?.[role])])) }, scarecrow, guest: guestOf(saved?.guest), herbarium: herbariumOf(saved?.herbarium) }
 }

@@ -1288,7 +1288,7 @@ export const PL_TABS = {
     '✋ Wybór ręczny; /pokemon garden {role} auto sprawia, że sami się zmieniają, a /pokemon garden {role} none zostawia tę pracę bez pomocnika.',
   '🚫 No helper: /pokemon garden {role} auto has them take turns, or /pokemon garden {role} <mon> picks one.':
     '🚫 Bez pomocnika: /pokemon garden {role} auto sprawia, że pomocnicy sami się zmieniają, a /pokemon garden {role} <mon> wybiera jednego.',
-  'The garden has three roles: {roles}.': 'Ogród ma trzy role: {roles}.',
+  'The garden has four roles: {roles}.': 'Ogród ma cztery role: {roles}.',
   "{mon} can't help in that role now: a mon of the role's type in your Box can, while it's out of your party, off the show, at no other job, and not down.":
     '{mon} nie może teraz pomagać w tej roli: może mon jej typu z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
   '{name} helps in the garden now.': '{name} pomaga teraz w ogrodzie.',
@@ -1333,6 +1333,20 @@ export const PL_TABS = {
   "📒 Pollinators' register {n}/{all}": '📒 Rejestr zapylaczy {n}/{all}',
   '{n} more Bug kinds still to find for the register.': 'Gatunki typu robaczego, których jeszcze brakuje w rejestrze: {n}.',
   'One more Bug kind still to find for the register.': 'Brakuje jeszcze jednego gatunku typu robaczego w rejestrze.',
+  // The night watch
+  'Night watch': 'Nocna warta',
+  "No Spearow snatches a berry, and by night the night's wild mons come more often.": 'Żaden Spearow nie porywa jagód, a nocą częściej przychodzą nocne dzikie mony.',
+  'Keeping watch now: {name} {bar}': 'Teraz trzyma wartę: {name} {bar}',
+  'A Ghost or Dark mon in your Box, out of your party, could keep watch over the garden.': 'Mon typu duchowego albo mrocznego z Twojego Boxa, spoza drużyny, mógłby pilnować ogrodu.',
+  '📒 Night watch register {n}/{all}': '📒 Rejestr nocnej warty {n}/{all}',
+  '{n} more Ghost or Dark kinds still to find for the register.': 'Gatunki typu duchowego albo mrocznego, których jeszcze brakuje w rejestrze: {n}.',
+  'One more Ghost or Dark kind still to find for the register.': 'Brakuje jeszcze jednego gatunku typu duchowego albo mrocznego w rejestrze.',
+  '👁️ watchfulness · 🕯️ wakefulness · 😴 rest · 🎯 knack': '👁️ czujność · 🕯️ czuwanie · 😴 regeneracja · 🎯 specjalność',
+  '👁️ Watchfulness': '👁️ Czujność',
+  '🕯️ Wakefulness': '🕯️ Czuwanie',
+  '🐦 Scaring': '🐦 Straszenie',
+  '🌙 Night mons': '🌙 Nocne mony',
+  'A Spearow scared off by {name} dropped one more!': '{name} płoszy Spearowa, który gubi jeszcze jedną!',
   "{mon} can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
     '{mon} nie może teraz pomóc przy wykopaliskach: może mon typu ziemnego albo kamiennego z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
   'at the dig site of the Ruins of Alph':
@@ -1552,7 +1566,7 @@ export const PL_TABS = {
   '{name} is away from the Pokémon Center; it helps again once it can.': '{name} jest z dala od Centrum Pokémon; wróci do pomocy, gdy znów będzie to możliwe.',
   '{name} is resting; Nurse Joy does without meanwhile.': '{name} odpoczywa; w tym czasie Siostra Joy radzi sobie sama.',
   'away from the Pokémon Center': 'z dala od Centrum Pokémon',
-  '{name} keeps to the Pokémon Center now, resting as it tires.': '{name} pomaga teraz w Centrum Pokémon i odpoczywa, gdy się zmęczy.',
+  '{name} keeps to the Pokémon Center now, resting as it tires.': '{name} zostaje teraz w Centrum Pokémon i odpoczywa, gdy się zmęczy.',
   '{name} helps Nurse Joy now.': '{name} pomaga teraz Siostrze Joy.',
   "{mon} can't help Nurse Joy now: a healing mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
     '{mon} nie może teraz pomagać Siostrze Joy: może mon uzdrowiciel z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',

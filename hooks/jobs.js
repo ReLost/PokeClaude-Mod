@@ -1,5 +1,5 @@
 // A job mons from your Box do beside your work, as the dig at the Ruins of Alph and the garden's
-// three roles have them: a register of the kinds that do it, each with its gifts out of GIFT_MOST,
+// four roles have them: a register of the kinds that do it, each with its gifts out of GIFT_MOST,
 // its power, how fast it works; its stamina, how much work before it tires; its rest, how soon it's
 // rested again; and its knack; ranks its work reaches, a little faster each; and the helpers taking
 // turns by themselves, the next rested one, the fastest, stepping in as one tires, unless one is

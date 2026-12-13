@@ -9,6 +9,7 @@ import { dictionaryOf } from './ruinssky.js'
 import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
 import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
+import { CENTER_JOBS } from './centerwork.js'
 import { COURIER_JOBS } from './courierwork.js'
 import { INCUBATOR_JOBS } from './incubatorwork.js'
 import { RUINS_JOBS } from './ruinswork.js'
@@ -242,6 +243,29 @@ test("your room stays under the limit at its fullest, each fold open in turn as 
     await view.unmount()
   }
   console.log('Your room: ' + sizes.join(', '))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+})
+
+test("the Party tab stays under the limit at its fullest: a full party, Nurse Joy's helpers with their register of every kind open and one picked by hand, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+  const roles = { normal: { helper: 'blissey', auto: false, helpers: { blissey: { dug: 0, at: 0, total: 60 * 60 * 60 * 1000 } } } }
+  const saved = everyMonCaught({ ...researched(), partyPicks: ['pikachu', 'bulbasaur', 'squirtle', 'mewtwo', 'tyranitar', 'lugia'], specimen: { last: '2026-12-23' }, route: { index: 0, day: '2026-12-23' }, trainerLevel: 60, centerWork: { roles } })
+  for (const kind of Object.keys(CENTER_JOBS.normal.kinds)) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 12).getTime())
+  const sizes: number[] = []
+  for (const size of SIZES) {
+    const view = await mountTab($, 'party', size)
+    await clock.advance(200)
+    const folded = await view.drawn()
+    sizes.push(sizeOf(folded))
+    // The register's fold, kept open from the size before
+    if (!JSON.stringify(folded).includes('party-joy-register-sort')) await view.press({ key: 'party-joy-register-fold:normal', in: 'party-joy-register-fold-normal' })
+    await clock.advance(200)
+    const tree = await view.drawn()
+    expect(textOf(tree)).toContain('💗 troskliwość · 🍬 cierpliwość · 😴 regeneracja · 🎯 specjalność')
+    sizes.push(sizeOf(tree))
+    await view.unmount()
+  }
+  console.log('Party: ' + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 

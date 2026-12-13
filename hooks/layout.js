@@ -125,9 +125,15 @@ const homeSpan = () => SPRITES[S.mon].width + gapRightOf(S.mon) - idleBox(S.mon,
 // The strip columns a battle with this foe takes, beside the home mon at the strip's right
 const battleNeeds = (foe, foeVariant) => battleColumns(homeSpan(), idleBox(foe, foeVariant))
 
-// The strip columns a heal takes, with the Pokémon Center in place of the home mon, and Nurse
-// Joy's helper behind her counter
-const healNeeds = () => centerSpan(Boolean(S.centerWorking))
+// Nurse Joy's helper from your Box, out of Cozy mode and still yours, or null; the scene draws it
+// only in a lead's strip with the room for her longer counter, the room a heal asks for only where
+// there is that much
+export const centerHelperName = () => (S.centerWorking && !S.cozy && S.stats[S.centerWorking] ? S.centerWorking : null)
+export const helperFits = (columns) => columns >= centerSpan(true)
+
+// The strip columns a heal takes in room scene columns, with the Pokémon Center in place of the
+// home mon, and Nurse Joy's helper behind her counter if there is room for it
+const healNeeds = (room) => centerSpan(Boolean(centerHelperName()) && helperFits(room))
 
 // The scene columns left of the panel in a band bodyColumns wide. The small band shows
 // the scene at its scale, so each band column holds more than one of the scene's.
@@ -155,7 +161,7 @@ export function baseStrip(room) {
   const battleRoom = S.sceneFills ? Infinity : room
   if (isOnStage(S.wild) && isAtBuddy(S.wild) && visitedBuddy()) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), wildDrawn(S.wild), S.wild.variant), battleRoom))
   if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), battleRoom))
-  return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(), room)) : strip
+  return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(room), room)) : strip
 }
 
 // The strip's width in a band bodyColumns wide. While a party mon is out, or one is due

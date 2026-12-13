@@ -1,13 +1,14 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { bedsOf, GARDEN_BERRIES, gardenOf, harvestMore, juiceOf, pickSeed, stageOf, toNextBed, WATER_UNITS, weatherMore, withWater } from './garden.js'
-import { gardenMovingSvg, gardenRoom } from './garden-art.js'
-import { gardenWorkOf, ROLE_JOBS, ROLES, seedMore, twiceChance, waterMore } from './gardenwork.js'
+import { gardenMovingSvg, gardenRoom, lanternSvg } from './garden-art.js'
+import { gardenWorkOf, nightChance, NIGHT_KINDS, ROLE_JOBS, ROLES, scaresOff, seedMore, twiceChance, waterMore } from './gardenwork.js'
 import { S } from './state.js'
 import { atWork } from './status.js'
 import { ranchCandidates } from './ranch.js'
 import { digOf } from './ruinsdig.js'
 import { settleDigHelper } from './play/ruinsdig.js'
-import { settleGardenHelpers } from './play/gardenwork.js'
+import { nightOdds, settleGardenHelpers } from './play/gardenwork.js'
+import { nightPick } from './play/spawning.js'
 import { ANSWERED, HOUR, MINUTE, nodesOf, propsOf, working } from '../tests/helpers.ts'
 import { followerOf, GARDEN_GUESTS, GUEST_SLOT_MS, GUEST_STAY_MS, guestAt, guestOf, spearowRoll, spearowSnatches } from './gardenguests.js'
 import { dayKey } from './dates.js'
@@ -293,7 +294,7 @@ test('/pokemon garden picks a helper for a role, has them take turns, or none, a
   expect(saved.gardenWork.roles.grass).toMatchObject({ helper: null, auto: false })
   expect(await run($, 'garden water auto')).toBe('A Water mon in your Box, out of your party, could water the garden.')
   expect(await run($, 'garden grass list')).toContain("📒 Seed pickers' register 2/24")
-  expect(await run($, 'garden fire')).toBe('The garden has three roles: water, grass, bug.')
+  expect(await run($, 'garden fire')).toBe('The garden has four roles: water, grass, bug, night.')
 })
 
 test('one mon, one job: a mon helping at the dig is no helper in the garden', async ($, on) => {
@@ -929,4 +930,71 @@ test('the Garden tab frames the herbarium gold once complete', async ($, on) => 
   await clock.advance(30000)
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
   expect(nodesOf(await tab.drawn()).some((n) => propsOf(n).borderColor === 'warning' && JSON.stringify(n).includes('garden-herbarium-fold'))).toBe(true)
+})
+
+test("the night watch: night mons more often by night by its pace, half again with that knack, the other scaring Spearows off", () => {
+  const novice = (name: string) => ({ helper: null, auto: true, helpers: { [name]: { dug: 0, at: 0, total: 0 } } })
+  expect(near(nightChance(novice('gengar'), 'gengar'))).toBe(near(0.18 * 1.5))
+  expect(near(nightChance(novice('murkrow'), 'murkrow'))).toBe(0.16)
+  expect([scaresOff('gengar'), scaresOff('murkrow')]).toEqual([false, true])
+  // Those that come by night and never by day, and the Ghost and Dark ones
+  expect(['hoothoot', 'spinarak', 'gastly', 'umbreon', 'sneasel', 'tyranitar'].every((key) => NIGHT_KINDS.has(key))).toBe(true)
+  expect(['pidgey', 'rattata', 'zubat', 'oddish', 'wooper'].some((key) => NIGHT_KINDS.has(key))).toBe(false)
+  expect(ROLE_JOBS.night.can('houndoom') && !ROLE_JOBS.night.can('pidgey')).toBe(true)
+})
+
+test('with the night watch at its post no Spearow snatches a berry, a minute one would', async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  // A summer minute when a Spearow snatches from the first plot without a watch, Mom's scarecrow there or not
+  let at = SUMMER
+  while (!spearowSnatches(spearowRoll(at, 0), true)) at += MINUTE
+  const { saved, clock } = await startedWith($, on, { ...withMons('gengar'), gardenWork: { picked: 200 }, gardenPlots: { plots: Array(6).fill(ripe), units: WATER_UNITS } }, at)
+  await clock.advance(30000)
+  const notes = saved.journal.map((entry) => entry.text)
+  expect(notes.filter((text) => text.startsWith('Picked '))).toHaveLength(6)
+  expect(notes.some((text) => text.includes('Spearow'))).toBe(false)
+})
+
+test('a Spearow the scaring watch scares off drops a berry of its own, told with the pick', async ($, on) => {
+  const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
+  let at = SUMMER
+  while (!spearowSnatches(spearowRoll(at, 0), true)) at += MINUTE
+  // Misdreavus, of Johto, in your Box once you set off for it
+  const { toasts, clock } = await startedWith($, on, { ...withMons('misdreavus'), johto: { departed: '2026-01-01' }, gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe], units: WATER_UNITS } }, at)
+  await clock.advance(30000)
+  // The pick told once the burst of toasts at the start has had its turn
+  await clock.advance(60000)
+  expect(toasts.some((text) => text.includes('A Spearow scared off by Misdreavus dropped one more!'))).toBe(true)
+})
+
+test('by night the watch brings the night’s wild mons in place of one by chance, never by day nor in Cozy mode', () => {
+  const kept = { gardenWork: S.gardenWork, gardenWorking: S.gardenWorking, nowMs: S.nowMs, trainerLevel: S.trainerLevel, cozy: S.cozy }
+  try {
+    Object.assign(S, { gardenWork: gardenWorkOf({}, null), gardenWorking: { night: 'gengar' }, nowMs: new Date(2026, 6, 1, 23).getTime(), trainerLevel: null, cozy: false })
+    expect(near(nightOdds())).toBe(near(0.18 * 1.5))
+    const picks = Array.from({ length: 300 }, () => nightPick({})).filter(Boolean)
+    expect(picks.length).toBeGreaterThan(40)
+    // Each one of them, or the final form one by chance may come as
+    expect(picks.every((pick) => NIGHT_KINDS.has(pick.key) || ['noctowl', 'ariados'].includes(pick.key))).toBe(true)
+    S.nowMs = new Date(2026, 6, 1, 12).getTime()
+    expect(nightOdds()).toBe(0)
+    expect(Array.from({ length: 50 }, () => nightPick({})).some(Boolean)).toBe(false)
+    Object.assign(S, { nowMs: new Date(2026, 6, 1, 23).getTime(), cozy: true })
+    expect(nightOdds()).toBe(0)
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test('the night watch sits on the fence with its lantern, lit at dusk and by night, and /pokemon garden night tells it', async ($, on) => {
+  const svg = (scene: Record<string, unknown>) => gardenMovingSvg({ workers: {}, rain: false, ...scene })
+  expect(svg({ workers: { night: 'umbreon' } })).not.toBeNull()
+  // The lantern a layer of its own, over the night's light
+  expect(lanternSvg(true)).toContain('<circle')
+  expect(lanternSvg(false)).not.toContain('<circle')
+  const { saved } = await startedWith($, on, withMons('murkrow'))
+  expect(await run($, 'garden night')).toContain("🌙 Night watch · No Spearow snatches a berry, and by night the night's wild mons come more often.")
+  expect(await run($, 'garden night list')).toContain('👁️ watchfulness · 🕯️ wakefulness · 😴 rest · 🎯 knack')
+  expect(await run($, 'garden night murkrow')).toBe('Murkrow helps in the garden now.')
+  expect(saved.gardenWork.roles.night).toMatchObject({ helper: 'murkrow', auto: false })
 })

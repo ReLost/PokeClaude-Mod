@@ -201,6 +201,7 @@ export const PL_TOASTS = {
   "Nuzlocke is on, so {name} can't be revived.": 'Nuzlocke jest włączony, więc nie da się ocucić {name}.',
   "You take {name} to a Pokémon Center. It'll be back on its feet in {time}.": 'Zabierasz {name} do Centrum Pokémon. Stanie na nogi za {time}.',
   "You take {name} to a Pokémon Center. It'll be back at full HP in {time}.": 'Zabierasz {name} do Centrum Pokémon. Odzyska całe HP za {time}.',
+  'less than a minute': 'mniej niż minutę',
   '{n} minute': (v) => minutes(v.n),
   '{n} minutes': (v) => minutes(v.n),
   'Nuzlocke would lose for good the mons fainted already: {names}. Its Yes in Settings turns it on.': 'Nuzlocke zabrałby na zawsze mony, które już zemdlały: {names}. Włączysz go przyciskiem „Tak” w Ustawieniach.',

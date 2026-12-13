@@ -191,17 +191,18 @@ export function tick($) {
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
-    // The dig's, the readers', the garden's, the incubator's helpers, the couriers, and the Pokémon Center's as what may help changes here, before the Ranch counts
-    // who's on it; a job shut holds none from the others; the garden's visitor noted, and
-    // Shuckle's juice made
+    // The Pokémon Center's helpers first, as theirs eases the others' rest, then the dig's, the
+    // readers', the garden's, the incubator's helpers, and the couriers, as what may help changes
+    // here, before the Ranch counts who's on it; a job shut holds none from the others; the
+    // garden's visitor noted, and Shuckle's juice made
     if (S.tick % SETTLE_DIG_TICKS === 0) {
+      guarded($, () => settleCenter())
       if (ruinsOpen()) guarded($, () => settleDigHelper())
       else releaseDigHelper()
       guarded($, () => settleReaders())
       guarded($, () => settleGardenHelpers())
       guarded($, () => settleIncubatorHelpers())
       guarded($, () => settleCouriers())
-      guarded($, () => settleCenter())
       single($, 'gardenGuest', () => stepGardenGuest($))
       single($, 'shuckleJuice', () => stepShuckleJuice($))
     }

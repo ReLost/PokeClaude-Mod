@@ -7,8 +7,9 @@
 // by the back row once Mom sent it, and your mon sits on the bench by the house. Over it, moving on
 // its own by SMIL so the tab never draws again for it, the helpers at work: the waterer by the
 // first bed with drops falling on it, the seed picker in front stooping now and then, and the
-// pollinator flying over the beds with pollen drifting down, sparkles over them all while all three
-// work; your mon on the bench, bobbing or asleep; a wild visitor by a plant in flower, or hovering
+// pollinator flying over the beds with pollen drifting down, sparkles over them all while those
+// three work, and the night watch on the fence between the back beds, its lantern lit at dusk and
+// by night; your mon on the bench, bobbing or asleep; a wild visitor by a plant in flower, or hovering
 // over it; the Spearow that snatched a berry circling; the rain or the snow, and the night's light
 // over all.
 
@@ -352,11 +353,27 @@ function guestSvg({ mon, flies, bed }, begin) {
 const SPEAROW_MOST = 22
 const SPEAROW_AT = [96, 24]
 const CIRCLE = steps((i) => [Math.round(40 * Math.cos((i / MOVE_STEPS) * 2 * Math.PI)), Math.round(6 * Math.sin((i / MOVE_STEPS) * 2 * Math.PI))])
+// The night watch sits on the fence between the back row's first two beds, rising a pixel now and
+// then, its lantern on the post beside it, lit and glowing at dusk and by night
+// clear of the lantern even at its widest
+const WATCH_AT = [58, 27]
+// As tall as the tallest watcher's sprite, so none is shrunk to half
+const WATCH_MOST = 26
+const LANTERN = ['..k..', '.kkk.', 'kyYyk', 'kYwYk', 'kyYyk', '.kkk.']
+const LANTERN_AT = [71, 19]
+const LANTERN_INKS = { k: 0x3a2a1a, y: 0x8a7a50, Y: 0x6e5e40, w: 0x9a8a60 }
+const LANTERN_LIT = { k: 0x3a2a1a, y: 0xffd54f, Y: 0xffb300, w: 0xfff8e0 }
+// A soft glow around it, fading out before it reaches the watcher
+const GLOW = `<defs><radialGradient id="lantern-glow"><stop offset="0" stop-color="#ffd54f" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient></defs><circle cx="${LANTERN_AT[0] + 2}" cy="${LANTERN_AT[1] + 3}" r="10" fill="url(#lantern-glow)"/>`
+const watchSvg = (name, begin) => moving(steps((i) => [0, i % 16 < 4 ? -1 : 0]), begin, paths([monStamp(name, ...WATCH_AT, { centred: true, most: WATCH_MOST })]))
+// The lantern as a layer of its own, over the night's light so it shines through it, lit or not
+const LANTERNS = Object.fromEntries([false, true].map((lit) => [lit, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${lit ? GLOW : ''}${paths([stamp(...LANTERN_AT, LANTERN, lit ? LANTERN_LIT : LANTERN_INKS)])}</svg>`]))
+export const lanternSvg = (lit) => LANTERNS[lit]
 const spearowSvg = (begin) => moving(CIRCLE, begin, paths([monStamp('spearow', ...SPEAROW_AT, { centred: true, most: SPEAROW_MOST })]))
 
 // What moves, over the back: your mon on the bench, as its name, variant and whether asleep, the
-// helpers working, as names in their roles, over the garden's beds, a wild visitor as { mon, flies,
-// bed }, the Spearow, and the rain or the snow, begun begin seconds into its loop, or null with
+// helpers working, as names in their roles, over the garden's beds, a wild
+// visitor as { mon, flies, bed }, the Spearow, and the rain or the snow, begun begin seconds into its loop, or null with
 // nothing moving
 export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.length, bench = null, guest = null, spearow = false }, begin = 0) {
   const parts = [
@@ -365,6 +382,7 @@ export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.lengt
     workers.water ? watererSvg(workers.water, begin) : '',
     workers.grass ? pickerSvg(workers.grass, begin) : '',
     workers.bug ? pollinatorSvg(workers.bug, begin, beds) : '',
+    workers.night ? watchSvg(workers.night, begin) : '',
     workers.water && workers.grass && workers.bug ? sparklesSvg(begin) : '',
     spearow ? spearowSvg(begin) : '',
     rain ? rainSvg(begin, snow) : '',

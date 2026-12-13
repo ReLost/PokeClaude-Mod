@@ -284,11 +284,12 @@ export async function reviveCommand($, wanted) {
   return { text: t("You take {name} to a Pokémon Center. It'll be back on its feet in {time}.", { name: shown, time: centerMinutes() }) }
 }
 
-// How long the Pokémon Center takes, a helper of Nurse Joy's at it given, and in words, at least a
-// minute
+// How long the Pokémon Center takes, a helper of Nurse Joy's at it given, and in words, as less than
+// a minute while a helper has it under one
 const centerMs = () => difficultyOf(S.difficulty).centerMs / centerHealPace()
 const centerMinutes = () => {
-  const minutes = Math.max(1, Math.round(centerMs() / 60000))
+  if (centerMs() < 60000) return t('less than a minute')
+  const minutes = Math.round(centerMs() / 60000)
   return minutes === 1 ? t('{n} minute', { n: minutes }) : t('{n} minutes', { n: minutes })
 }
 

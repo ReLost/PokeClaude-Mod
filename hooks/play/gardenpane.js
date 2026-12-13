@@ -3,12 +3,12 @@
 // its bench, a wild visitor at a plot in flower, the Spearow that snatched a berry; under it how
 // many plots it has and the berries to its next, what the season and the weather do, the visitor,
 // each plot in words, planting and picking by hand with auto garden off, the herbarium's cards
-// folded under its head, and the helpers in their three roles, how each role's helpers are picked with its radio buttons, by hand each one
+// folded under its head, and the helpers in their four roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
 import { buttonsClient, FRAME_GOLD, FRAME_GREY } from '../clients.js'
 import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
-import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, MOVE_LOOP_S } from '../garden-art.js'
+import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, lanternSvg, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
 import { roleFold } from './folds.js'
 import { cardLines, herbariumHead, herbariumLines, isComplete, isGold } from '../herbarium.js'
@@ -96,7 +96,10 @@ function movingOf(data) {
 function gardenPicture(elements, data, columns) {
   const { season, beds, hot } = data.weather
   const room = gardenRoom({ sky: skyOf(S.nowMs), plots: data.garden.plots, season, dry: hot, glass: greenhouseOn(beds), scarecrow: data.scarecrow })
-  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingOf(data) }, { alt: t('Your garden'), columns, size: GARDEN_SIZE })] })
+  // The night watch's lantern, lit at dusk and by night
+  const watching = data.roles.some((view) => view.role === 'night' && view.working)
+  const glow = watching ? lanternSvg(['dusk', 'night'].includes(skyOf(S.nowMs))) : null
+  return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingOf(data), glow }, { alt: t('Your garden'), columns, size: GARDEN_SIZE })] })
 }
 
 // The garden's presses: its roles' as play/jobroles.js has them, and the herbarium's fold among them
@@ -143,7 +146,7 @@ export const gardenText = (data, auto) =>
     ...data.roles.flatMap((view) => roleWords(GARDEN_BOARD, view)),
   ].join('\n')
 
-// /pokemon garden [water|grass|bug [auto|manual|none|<mon>|list [sort]]]: the garden, a role's
+// /pokemon garden [water|grass|bug|night [auto|manual|none|<mon>|list [sort]]]: the garden, a role's
 // helpers picked so, one picked, none, or its register sorted as asked
 export async function gardenCommand($, typed) {
   const [role, ...rest] = typed.toLowerCase().split(' ')
@@ -153,7 +156,7 @@ export async function gardenCommand($, typed) {
     if (data.guest) await seeGuest($, data.guest)
     return { text: gardenText(data, S.autoGarden) }
   }
-  if (!ROLES.includes(role)) return { text: t('The garden has three roles: {roles}.', { roles: ROLES.join(', ') }) }
+  if (!ROLES.includes(role)) return { text: t('The garden has four roles: {roles}.', { roles: ROLES.join(', ') }) }
   const acts = { view: async () => (await gardenRoles($)).find((view) => view.role === role), setMode: (mode) => setHelperMode($, GARDEN_JOB, role, mode), pick: (name) => pickHelper($, GARDEN_JOB, role, name) }
   return roleCommand(GARDEN_BOARD, role, { asked, typed: typed.split(' ').slice(1).join(' ') }, acts)
 }

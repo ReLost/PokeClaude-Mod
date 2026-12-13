@@ -113,10 +113,9 @@ const COUNTER_TOP = HEIGHT - COUNTER_ROWS
 const MACHINE_X = 2
 const BALL_X = MACHINE_X + 5
 const BALL_Y = COUNTER_TOP - BALL.length
-// With a helper, the counter HELPER_ROOM longer, the helper behind it HELPER_X from the left and
-// Joy as far to the right as ever
+// With a helper, the counter HELPER_ROOM longer, the helper behind it in the middle between the
+// machine and Joy, as far to the right as ever
 const HELPER_ROOM = 16
-const HELPER_X = 15
 const COUNTERS = { [WIDTH]: counter(WIDTH), [WIDTH + HELPER_ROOM]: counter(WIDTH + HELPER_ROOM) }
 
 // The band rows the Pokémon Center needs, two pixels to a row
@@ -186,10 +185,15 @@ function healGlow(heal, tick) {
   return JINGLE[Math.floor(tick / JINGLE_STEP) % JINGLE.length]
 }
 
-// The helper as it stands behind the counter, its feet on the ground row, as tall as the scene at most
-function helperStamp({ name, variant }, left, ground) {
-  const { rows, colors } = shrunk(name, variant, HEIGHT)
-  return stamp(left + HELPER_X, ground - rows.length + 1 + lift(rows), rows, colors)
+// The helper as it stands behind the counter, its feet on the ground row, as tall as the scene at
+// most, kept once shrunk, and centred between the machine and Joy at joyX
+const helpers = new Map()
+function helperStamp({ name, variant }, left, ground, joyX) {
+  const key = name + ':' + variant
+  if (!helpers.has(key)) helpers.set(key, shrunk(name, variant, HEIGHT))
+  const { rows, colors } = helpers.get(key)
+  const machineEnd = left + MACHINE_X + MACHINE[0].length
+  return stamp(Math.floor((machineEnd + joyX - rows[0].length) / 2), ground - rows.length + 1 + lift(rows), rows, colors)
 }
 
 // The Pokémon Center this tick, its bottom row on the ground pixel row and its right
@@ -205,12 +209,13 @@ export function centerStamps(heal, tick, { ground, right, helper = null }) {
   const lit = healGlow(heal, tick) >= 0.5
   let joy = tick % BLINK_EVERY < BLINK_TICKS ? BLINK : JOY
   if (at.phase === 'bow') joy = at.t >= BOW_BEAT && at.t < BOW_TICKS - BOW_BEAT ? BOW : JOY
+  const joyX = left + width - JOY[0].length - 2
   return [
     stamp(left + BALL_X, top + BALL_Y, BALL, lit ? LIT_BALL_COLORS : BALL_COLORS),
-    stamp(left + width - JOY[0].length - 2, top + COUNTER_TOP - joy.length, joy, JOY_COLORS),
+    stamp(joyX, top + COUNTER_TOP - joy.length, joy, JOY_COLORS),
     stamp(left, top + COUNTER_TOP, COUNTERS[width], COUNTER_COLORS),
-    ...(helper ? [helperStamp(helper, left, ground)] : []),
     stamp(left + MACHINE_X, top + COUNTER_TOP - MACHINE.length, MACHINE, lit ? LIT_MACHINE_COLORS : MACHINE_COLORS),
+    ...(helper ? [helperStamp(helper, left, ground, joyX)] : []),
   ]
 }
 

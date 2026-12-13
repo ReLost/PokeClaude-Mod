@@ -292,6 +292,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 🌱 Berries grow in front of your house, watered by your work, in two plots at first and a plot more as you pick them, up to six, and feed your mon better than any other.
 - 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
+- 🌙 Ghost and Dark ones keep the night watch from the fence, a lantern lit beside them at night: no Spearow snatches a berry, and by night the night's wild mons come more often.
 - 🌦️ It lives with the year: blossom in spring, more berries in autumn, a slower winter till its greenhouse works, rain that waters it, Mom's scarecrow, and a bench where your mon sits.
 - 🌼 Wild mons visit its plots in flower, one a day following you out into the wild, and a Spearow eyes your berries.
 - 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling more than a garden berry and healing 20 HP.
@@ -393,7 +394,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `bag` | Your items |
 | `use <item> [mon]` | Use an item, like `/pokemon use rare candy pidgey` |
-| `garden [water\|grass\|bug ...]` | Your berry garden, and its helpers in each role |
+| `garden [water\|grass\|bug\|night ...]` | Your berry garden, and its helpers in each role |
 | `incubator [fire\|electric ...]` | The helpers at Professor Oak's incubator, in each role |
 | `hatch`, `open` | Hatch the Egg once it's ready, or open a present |
 | `gift`, `redeem <code>` | Send a friend today's Mystery box, or open theirs |

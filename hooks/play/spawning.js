@@ -31,7 +31,8 @@ import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
 import { followerOf } from '../gardenguests.js'
-import { gardenWorkOf } from '../gardenwork.js'
+import { gardenWorkOf, NIGHT_KINDS } from '../gardenwork.js'
+import { nightOdds } from './gardenwork.js'
 import { guestFollowed } from './garden.js'
 import { logOnce } from './errors.js'
 import { chainPick, markNewKind } from './chaining.js'
@@ -197,6 +198,7 @@ export async function maybeSpawn($) {
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
   // The random pool rolls its own shininess; a mon picked any other way takes the roll here
   let pooled = false
+  let night = null
   let next =
     spirit ??
     scouted ??
@@ -215,6 +217,9 @@ export async function maybeSpawn($) {
     // The mon a courier scouted today, now and then
     morningPick(seenDex) ??
     chainPick(seenDex, Math.random) ??
+    // One of the night's wild mons, by night with the garden's night watch at its post, in place of
+    // one by chance and picked from the pool as it is
+    ((night = nightPick(seenDex)) ? ((pooled = true), night) : null) ??
     ((pooled = true), chancePick(seenDex))
   // The story's ghost, a courier's scouted mon, or a mon a reason brings that the band has no room
   // for gives way to one of the pool, so it never holds every wild mon back while the band stays
@@ -523,11 +528,22 @@ export function plainPick(dex) {
 // The wild mon that comes by chance: of today's place or any, and with the Super Repel, one
 // of a species caught already is picked again one time in two, so new ones come more; the
 // last form of its line now and then in its place, once the whole map has been gone round
-function chancePick(dex) {
-  const pick = pickWild(Math.random, wildPool(Math.random, dex))
-  const kept = hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random, dex)) : pick
+function chancePick(dex, pool = () => wildPool(Math.random, dex)) {
+  const pick = pickWild(Math.random, pool())
+  const kept = hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, pool()) : pick
   // A Pokémon Tower ghost stays one, never a final form showing through
   return isGhostHere(kept.key) ? kept : finalFormOf(kept, { passes: S.tourPasses, dex }, Math.random)
+}
+
+// One of the night's wild kinds, as nightOdds has it, picked as one by chance is from those that may
+// come now, the place's or any wild mon's; or null, none of them coming
+const nightOf = (keys) => keys.filter((key) => NIGHT_KINDS.has(key))
+export function nightPick(dex) {
+  if (!(Math.random() < nightOdds()) || nightOf(wildWith(anyWild(), dex)).length === 0) return null
+  return chancePick(dex, () => {
+    const here = nightOf(wildPool(Math.random, dex))
+    return here.length > 0 ? here : nightOf(wildWith(anyWild(), dex))
+  })
 }
 
 // Surfing at a place with water, a Lapras now and then, with the place it came at

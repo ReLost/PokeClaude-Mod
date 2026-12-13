@@ -387,7 +387,7 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 const TAB_KEYS = {
   [DEX_PANE_ID]: [DEX_KEY, ROUTE_KEY, TRIP_KEY, TOUR_KEY, STATS_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY, SPECIMENS_KEY],
   [BOX_PANE_ID]: [STATS_KEY, DEX_KEY, RELEASED_KEY, TRADES_OUT_KEY, BUDDIES_KEY, PARTY_PICKS_KEY, FAVORITE_KEY, BAG_KEY],
-  [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY, CENTER_WORK_KEY],
+  [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY],
   [BAG_PANE_ID]: [BAG_KEY, BERRY_JUICE_KEY, STATS_KEY, QUESTS_KEY],
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
   // that looks different draws every tab, the room's bush too
@@ -427,13 +427,15 @@ let hpSeen = null
 let minuteSeen = null
 // Keys written as work goes, a turn's or a tool call's, too often to draw a tab again for each:
 // the tabs that show them look again once a minute
-const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY, COURIER_WORK_KEY] }
+const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY, COURIER_WORK_KEY], [PARTY_PANE_ID]: [CENTER_WORK_KEY] }
 // Of a key written with every tending, only what those tabs show of it: the herbarium's gold cards
 // The couriers' work changes each turn one flies; the room shows who flies and how they're picked,
 // the mailbox's flag, and the scout
 const MINUTE_VIEWS = {
   [GARDEN_WORK_KEY]: (work) => goldCount(herbariumOf(work?.herbarium)),
   [COURIER_WORK_KEY]: (work) => [work?.roles?.flying?.helper, work?.roles?.flying?.auto, work?.day?.key, work?.day?.delivered, work?.scout],
+  // Nurse Joy's helpers work each turn too; the Party tab shows who helps and how they're picked
+  [CENTER_WORK_KEY]: (work) => [work?.roles?.normal?.helper, work?.roles?.normal?.auto],
 }
 const minuteView = (key, value) => (Object.hasOwn(MINUTE_VIEWS, key) ? MINUTE_VIEWS[key](value) : value)
 const minuteKeysSeen = new Map()

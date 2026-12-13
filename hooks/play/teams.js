@@ -12,14 +12,23 @@ import { inBox, isAway, isDead, isFainted, isGone } from '../status.js'
 import { canWork, partyList, partyMons, typesOf } from '../team.js'
 import { removeBuddies } from './buddying.js'
 import { loadPartyPicks } from './loading.js'
+import { CENTER_BOARD, centerOn, centerRoles } from './centerwork.js'
+import { roleWords } from './jobroles.js'
 import { freshen } from './saving.js'
 import { t } from '../i18n.js'
 import { AGENT_TYPES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, STATS_KEY } from '../storekeys.js'
 
 // The box's mons beside the one on show that come out of subagents' balls, one a line,
 // like "Sparky (Pikachu), Lv. 12, working for Count files", with the agent named by its
-// description in the agent list
+// description in the agent list, and Nurse Joy's helpers under them as the Party tab has them, once
+// a mon of your Box could help her
 export async function partyText($) {
+  const party = await partyLines($)
+  const views = centerOn() ? (await centerRoles($)).filter((view) => view.helpers.length > 0 || view.picked) : []
+  const helpers = views.flatMap((view) => roleWords(CENTER_BOARD, view))
+  return [party, ...helpers].join('\n')
+}
+async function partyLines($) {
   const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   await loadPartyPicks($)

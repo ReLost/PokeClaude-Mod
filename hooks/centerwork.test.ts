@@ -6,6 +6,7 @@ import { COURIER_JOBS } from './courierwork.js'
 import { difficultyOf } from './difficulty.js'
 import { centerSpan, centerStamps } from './joy.js'
 import { easeRest } from './jobs.js'
+import { centerHelperName, helperFits } from './layout.js'
 import { S } from './state.js'
 
 // Nurse Joy's helpers: healing mons from your Box at the Pokémon Center, a mon taken there back
@@ -114,15 +115,33 @@ test('/pokemon joy tells the helpers, picks one, and lists its register', async 
   expect(await run($, 'joy none')).toContain('🚫 No helper: /pokemon joy auto')
 })
 
-test('in Cozy mode no helper works at the Pokémon Center', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { ...BASE, mode: 'cozy', ...withMons('chansey') }, {}, { now: NOON })
+test('in Cozy mode no helper works at the Pokémon Center, a mon taken there back in its full time', async ($, on) => {
+  const stats = { ...withMons('chansey').stats, pidgey: { xp: 1000, ...FED, fainted: { ms: 0, at: NOON } } }
+  const { saved, clock } = await startedWith($, on, { ...BASE, mode: 'cozy', stats }, {}, { now: NOON })
   await turn($, clock)
   expect(saved.centerWork).toBeUndefined()
   expect(await run($, 'joy')).toContain('Cozy mode')
-  expect(S.centerWorking).toBe(null)
+  await run($, 'revive pidgey')
+  const { from, until } = saved.stats.pidgey.healing
+  expect(until - from).toBe(difficultyOf('indigo').centerMs)
 })
 
-test("the helper peeks over a counter 16 longer, between the machine and Joy, Joy as far right as ever", () => {
+test('a helper is drawn only in a lead strip with room for it, out of Cozy mode, and while still yours', () => {
+  const kept = { centerWorking: S.centerWorking, cozy: S.cozy, stats: S.stats }
+  try {
+    Object.assign(S, { centerWorking: 'chansey', cozy: false, stats: { chansey: { xp: 1000 } } })
+    expect(centerHelperName()).toBe('chansey')
+    expect([helperFits(centerSpan(true)), helperFits(centerSpan(true) - 1)]).toEqual([true, false])
+    S.cozy = true
+    expect(centerHelperName()).toBe(null)
+    Object.assign(S, { cozy: false, stats: {} })
+    expect(centerHelperName()).toBe(null)
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test("the helper peeks over a counter 16 longer, between the machine and Joy and behind both, Joy as far right as ever", () => {
   const heal = { startTick: 0, endTick: 10000 }
   const plain = centerStamps(heal, 100, { ground: 40, right: 79 })
   const helped = centerStamps(heal, 100, { ground: 40, right: 79, helper: { name: 'chansey', variant: 'default' } })
@@ -130,7 +149,30 @@ test("the helper peeks over a counter 16 longer, between the machine and Joy, Jo
   expect(helped).toHaveLength(plain.length + 1)
   expect(helped[1].x).toBe(plain[1].x)
   expect(helped[2].rows[0].length).toBe(plain[2].rows[0].length + 16)
-  expect(helped[3].x).toBe(helped[2].x + 15)
-  expect(helped[3].y).toBeGreaterThanOrEqual(helped[2].y + 7 - 24)
+  const [machine, helper] = [helped[3], helped[4]]
+  expect(machine.x).toBe(plain[3].x - 16)
+  // Centred between the machine's right edge and Joy's left
+  expect(Math.abs(helper.x - machine.x - machine.rows[0].length - (helped[1].x - helper.x - helper.rows[0].length))).toBeLessThanOrEqual(1)
+  expect(helper.y).toBeGreaterThanOrEqual(helped[2].y + 7 - 24)
   expect(Math.min(...helped.map((s) => s.x))).toBe(79 - centerSpan(true) + 1)
+})
+
+test("a helper settled eases the other jobs' rest, and as it stops their rest is as long as ever", async ($, on) => {
+  // A courier tired out most of its rest ago: rested sooner by the ease, resting without it
+  const tired = { dug: Number.MAX_SAFE_INTEGER, at: NOON - 0.95 * COURIER_JOBS.flying.restOf('pidgey'), total: 0 }
+  const courierWork = { roles: { flying: { helper: 'pidgey', auto: false, helpers: { pidgey: tired } } } }
+  const { clock } = await startedWith($, on, { ...BASE, courierWork, ...withMons('chansey', 'pidgey') }, {}, { now: NOON })
+  await turn($, clock)
+  expect(await run($, 'courier')).toContain('Flying for you now: Pidgey')
+  expect(await run($, 'joy none')).toContain('🚫 No helper')
+  await clock.advance(3000)
+  expect(await run($, 'courier')).toContain('Pidgey is resting')
+})
+
+test('in Pallet Town a helper has a fainted mon back in less than a minute, as the reply says, and /pokemon party tells the helpers', async ($, on) => {
+  const stats = { ...withMons('chansey').stats, pidgey: { xp: 1000, ...FED, fainted: { ms: 0, at: NOON } } }
+  const { clock } = await startedWith($, on, { ...BASE, difficulty: 'pallet', stats }, {}, { now: NOON })
+  await turn($, clock)
+  expect(await run($, 'revive pidgey')).toContain('back on its feet in less than a minute')
+  expect(await run($, 'party')).toContain("🏥 Nurse Joy's helpers")
 })
