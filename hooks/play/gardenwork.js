@@ -35,7 +35,13 @@ export const gardenOn = () => !S.cozy && isOpen('garden')
 // picked as the garden as saved has its beds
 // The work as saved, sound, as a change reads it anew: none saved yet, the one this session read
 // with the garden's beds, as readGardenWork has it
-const gardenWorkNow = (raw) => (raw == null && S.gardenWork ? S.gardenWork : gardenWorkOf(raw, null))
+// with the garden's beds, as readGardenWork has it; saved with no berries picked counted, as a
+// backup from before the helpers brings it back, the count this session read
+const isRecord = (raw) => raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+const gardenWorkNow = (raw) => {
+  if (raw == null && S.gardenWork) return S.gardenWork
+  return gardenWorkOf(isRecord(raw) && !Number.isFinite(raw.picked) && S.gardenWork ? { ...raw, picked: S.gardenWork.picked } : raw, null)
+}
 export async function readGardenWork($) {
   const raw = await $.store.get(GARDEN_WORK_KEY)
   S.gardenWork = gardenWorkOf(raw, Number.isFinite(raw?.picked) ? null : await savedGarden($))
@@ -89,7 +95,10 @@ export function settleGardenHelpers() {
 // work as the first saved it, as play/jobwork.js has it; with none saved yet, the berries picked are
 // written down at once, so the beds the garden has stay
 const GARDEN_WORK = { name: 'gardenWork', key: GARDEN_WORK_KEY, claimKey: GARDEN_WORK_CLAIM_KEY, of: gardenWorkNow, settle: settleGardenHelpers, firstWrite: true }
-export function changeGardenWork($, change) {
+// Read first, if this session hasn't yet, as in Cozy mode, so a change never counts the berries
+// picked from none
+export async function changeGardenWork($, change) {
+  if (!S.gardenWork) await readGardenWork($)
   return changeWork($, GARDEN_WORK, change)
 }
 
@@ -175,7 +184,7 @@ export const ROLE_WORDS = {
   night: {
     icon: '🌙',
     name: 'Night watch',
-    does: "No Spearow snatches a berry, and by night the night's wild mons come more often.",
+    does: "No Spearow snatches a berry, and after dark the wild mons of the night come more often.",
     acts: 'Keeping watch now: {name} {bar}',
     could: 'A Ghost or Dark mon in your Box, out of your party, could keep watch over the garden.',
     register: "📒 Night watch register {n}/{all}",

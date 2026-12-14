@@ -96,6 +96,12 @@ test('the dig goes on by your work, its find put in the Bag quietly', { timeoutM
   expect(saved.bag['Fire Stone']).toBe(1)
 })
 
+test('a turn left waiting overnight, as on a question, digs an hour of work at most', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, { ...OPEN, alphDig: { worked: 0, helper: null, finds: [], auto: false } }, {}, { now: NOON })
+  await $.turn.complete({ ...ANSWERED, durationMs: 10 * HOUR })
+  expect(saved.alphDig.worked).toBe(HOUR)
+})
+
 test('with the Ruins shut nothing is dug', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { ...OPEN, unown: { caught: {}, shown: null, fullAt: null } }, {}, { now: NOON })
   await turn($)
@@ -626,11 +632,13 @@ test('while a backup is being written back, a pick or a mode changes nothing', a
   expect(store.alphDig).toEqual({ worked: 0, helper: 'geodude', auto: false, finds: [] })
 })
 
-test('one picked by hand and gone from the Box for good is no helper', { timeoutMs: 60000 }, async ($, on) => {
-  await startedWith($, on, { ...OPEN, ...GRAVELER, alphDig: { worked: 0, helper: 'onix', auto: false, finds: [] } }, {}, { now: NOON })
+test('one picked by hand and gone from the Box for good has the helpers take turns again', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, { ...OPEN, ...GRAVELER, alphDig: { worked: 0, helper: 'onix', auto: false, finds: [] } }, {}, { now: NOON })
   const text = await run($, 'dig')
-  expect(text).toContain('🚫 No helper')
+  expect(text).toContain('🔄 Your helpers take turns by themselves')
   expect(text).not.toContain('away from the dig')
+  await turn($)
+  expect(saved.alphDig).toMatchObject({ auto: true, helper: 'graveler' })
 })
 
 test('with no mon that may help, /pokemon dig manual leaves the dig as it was', { timeoutMs: 60000 }, async ($, on) => {

@@ -9,7 +9,7 @@ import { openNewsPane, panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
-import { NEWS_BEFORE_KEY, NEWS_SEEN_KEY, VERSION_BEFORE_KEY } from '../storekeys.js'
+import { NEWS_BEFORE_KEY, NEWS_SEEN_KEY, NEWS_TOLD_KEY, VERSION_BEFORE_KEY } from '../storekeys.js'
 
 // The newest news of the mod running: the top of NEWS, never past the version it says it is, as
 // news written ahead of its release would be, so it's marked seen only once that version runs
@@ -27,7 +27,8 @@ async function newsDue($) {
   const ahead = await $.store.get(NEWS_SEEN_KEY)
   if (isVersion(ahead) && compareVersions(ahead, top) > 0) await $.store.set(NEWS_SEEN_KEY, top)
   const seen = await $.store.get(NEWS_SEEN_KEY)
-  if (typeof seen === 'string' && compareVersions(seen, top) >= 0) {
+  // Told for this version already, though an older session open set the news seen back to its own
+  if ((typeof seen === 'string' && compareVersions(seen, top) >= 0) || (await $.store.get(NEWS_TOLD_KEY)) === top) {
     // Told already, maybe by a session that started with this one: its version before taken
     const before = await $.store.get(NEWS_BEFORE_KEY)
     S.newsBefore = isVersion(before) ? before : null
@@ -39,6 +40,7 @@ async function newsDue($) {
     panesChanged()
   }
   await $.store.set(NEWS_SEEN_KEY, top)
+  await $.store.set(NEWS_TOLD_KEY, top)
   return !S.choosing
 }
 

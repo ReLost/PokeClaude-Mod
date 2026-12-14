@@ -11,7 +11,7 @@ import { isFriendCode } from '../friends.js'
 import { addBond } from './bonds.js'
 import { oakTells } from './guide.js'
 import { openHint, wrap } from './presents.js'
-import { claimedAsRead } from './saving.js'
+import { claimedAsRead, stillClaimed } from './saving.js'
 import { markId } from './sessions.js'
 import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
@@ -172,7 +172,7 @@ async function tookHeld($, held, saved) {
   if (!(await claimedAsRead($, HELD_CLAIM_KEY, HELD_BOXES_KEY, saved))) return false
   const me = await markId($)
   await $.store.set(HELD_BOXES_KEY, held.map((box) => ({ ...box, by: me })))
-  return (await $.store.get(HELD_CLAIM_KEY))?.by === me
+  return stillClaimed($, HELD_CLAIM_KEY)
 }
 
 // Mom's word on the boxes she kept, like "heldboxes:2"

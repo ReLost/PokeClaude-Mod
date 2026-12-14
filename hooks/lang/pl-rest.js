@@ -442,7 +442,7 @@ export const PL_REST = {
   ', as you asked: "{prompt}"': ', na Twoją prośbę: „{prompt}”',
   // The League's fixes to the team, as buttons
   'Swap {from} → {to}': 'Zamień {from} → {to}',
-  'Show {name}': 'Pokaż {name}',
+  'Show {name}': 'Wystaw {name}',
   'Add {name}': 'Dodaj {name}',
   // The buttons' tips and replies
   'Photo of the scene': 'Zdjęcie sceny',
@@ -513,4 +513,6 @@ export const PL_REST = {
   'A feather of seven colors: with it, the legend of the Bell Tower may show itself': 'Pióro w siedmiu kolorach: z nim legenda Bell Tower może się ukazać',
   'A Kimono Girl': 'Tancerka w kimonie',
   'The Kimono Girls': 'Tancerki w kimonach',
+  'Made at the ice cream stand on the Ranch, up to {most} at a time. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship':
+    'Robi go lodziarnia na Ranczu, najwyżej {most} naraz. Przy następnym głaskaniu Twój mon najpierw dostaje jeden: daje dwa razy więcej szczęścia niż samo głaskanie i trochę przyjaźni',
 }

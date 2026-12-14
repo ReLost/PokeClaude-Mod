@@ -63,6 +63,7 @@ import { readDig } from './ruinsdig.js'
 import { readersOn, readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
 import { dojoOn, readDojoWork } from './dojowork.js'
+import { iceOn, readIceWork } from './icework.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { savedIncubator } from './labwork.js'
 import { gardenOn, readGardenWork } from './gardenwork.js'
@@ -307,11 +308,14 @@ export async function loadSave($) {
   // the buddies, read later, settle it again within a sync
   await readDig($).catch((err) => logOnce($, err))
   if (readersOn()) await readRuinsWork($).catch((err) => logOnce($, err))
+  // Read anew, the save's own, or none so a change reads it first, as one restored may have none
+  S.gardenWork = null
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   if (couriersOn()) await readCourierWork($).catch((err) => logOnce($, err))
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
   if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
+  if (iceOn()) await readIceWork($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
   await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : []), ...(labOpen() ? [LAB_OPTION] : [])])
 }

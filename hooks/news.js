@@ -10,25 +10,32 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.6',
+    icon: '🍦',
+    title: 'Ice cream stand',
+    rank: 1,
+    items: ['🍦 Ice mons from your Box serve at an ice cream stand on the Ranch, now and then making an Ice Cream for your Bag; the next time you pet your mon, it gets one.'],
+  },
+  {
     version: '1.3.5',
     icon: '🥊',
     title: 'Training partners',
     rank: 1,
-    items: ["🥊 Fighting mons from your Box spar by the gym with another of your Box mons, helping it grow a little with each of your turns, though never as far as evolving."],
+    items: ["🥊 Fighting mons from your Box spar by the gym with another mon of your Box, helping it grow a little with each of your turns, though never as far as evolving."],
   },
   {
     version: '1.3.4',
     icon: '🌙',
     title: 'The night watch',
     rank: 1,
-    items: ["🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and by night the night's wild mons come more often."],
+    items: ["🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and after dark the wild mons of the night come more often."],
   },
   {
     version: '1.3.3',
     icon: '🏥',
     title: "Nurse Joy's helpers",
     rank: 1,
-    items: ["🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: your mons are back on their feet sooner, and every other job's helpers rest sooner."],
+    items: ["🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: a mon you take there is back on its feet sooner, and every other job's helpers rest sooner."],
   },
   {
     version: '1.3.2',
@@ -59,7 +66,7 @@ export const NEWS = [
     rank: 2,
     items: [
       '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.',
-      '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and rarer.',
+      '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and is more often a rarer one.',
     ],
   },
   {
@@ -93,7 +100,7 @@ export const NEWS = [
     rank: 1,
     items: [
       "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.",
-      '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.',
+      '🏡 Mom sends your garden a present as it grows; once full-grown it gets a working greenhouse, and your mon a bench out there.',
     ],
   },
   {
@@ -118,7 +125,7 @@ export const NEWS = [
     icon: '📚',
     title: "Professor Oak's lore quiz",
     rank: 1,
-    items: ['📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.'],
+    items: ['📚 Once a week from Friday, and from Trainer Lv. 4, Professor Oak asks about the history of Pokémon, with a berry for the right answer.'],
   },
   {
     version: '1.1.4',
@@ -1552,12 +1559,17 @@ export function newsFitting(entries, sizeOf) {
   return fits < 0 ? entries : entries.slice(0, fits)
 }
 
-// The entries as the terminal says them, every one unless given fewer, as /pokemon news says the
-// latest and /pokemon news all every one, given the version you had before marked
+// The entries as the terminal says them, every one unless given fewer, as /pokemon news says those
+// since the version you had before and /pokemon news all every one, that version marked
 export function newsText(entries = NEWS, before = null) {
   const lines = entries.map((n) => n.version + '\n' + groupsOf(n).map((g) => '  [' + headlineOf(g) + ']\n' + g.items.map((item) => '  • ' + t(item)).join('\n')).join('\n'))
   const at = beforeAt(entries, before)
   if (at >= 0) lines.splice(at, 0, '── ' + beforeLabel(before) + ' ──')
   return t("What's new") + ':\n' + lines.join('\n')
 }
-export const latestNewsText = () => newsText(NEWS.slice(0, 1)) + '\n' + t('/pokemon news all lists every update.')
+// Those since the version you had before, its minor series with them, or the latest with none
+export const sinceNews = (entries, before) => {
+  const at = beforeAt(entries, before)
+  return entries.slice(0, at > 0 ? at + seriesUnder(entries, before) : 1)
+}
+export const latestNewsText = (before = null) => newsText(sinceNews(NEWS, before), before) + '\n' + t('/pokemon news all lists every update.')

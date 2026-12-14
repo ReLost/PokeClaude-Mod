@@ -9,6 +9,7 @@ import { readDig } from './ruinsdig.js'
 import { readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
 import { dojoOn, readDojoWork } from './dojowork.js'
+import { iceOn, readIceWork } from './icework.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { readShownLast } from './jobs.js'
 import { savedIncubator } from './labwork.js'
@@ -391,13 +392,14 @@ async function syncBonuses($, settingsDue) {
     S.ranchSeed = seedOf(await $.store.get(RANCH_SEED_KEY)) ?? S.ranchSeed
   }
   // The dig's helper and the reader another session picked or turned to, so they're off the Ranch and the Lab here
-  // The garden's, the incubator's, the couriers', the Pokémon Center's, and the dojo's too, with the mon on show in another session, which the dig
+  // The garden's, the incubator's, the couriers', the Pokémon Center's, the dojo's, and the ice cream stand's too, with the mon on show in another session, which the dig
   // reads with it, and where the incubator stands, as its helpers work only while it has work
   if (ruinsOpen()) await Promise.all([readDig($), readRuinsWork($)]).catch((err) => logOnce($, err))
-  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn() || dojoOn()) await readShownLast($).catch((err) => logOnce($, err))
+  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn() || dojoOn() || iceOn()) await readShownLast($).catch((err) => logOnce($, err))
   if (couriersOn()) await readCourierWork($).catch((err) => logOnce($, err))
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
   if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
+  if (iceOn()) await readIceWork($).catch((err) => logOnce($, err))
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   if (settingsDue) await syncFolds($)
@@ -585,6 +587,7 @@ async function beatNow($) {
   const saved = await $.store.get(SEEN_AT_KEY)
   const now = await $.clock.now()
   const since = typeof saved === 'number' && saved <= now ? saved : null
+  const lastBeat = S.beatAt
   S.nowMs = now
   S.beatAt = now
   // Of the sessions waking together, the one whose claim held with the mark still as it read it
@@ -602,7 +605,7 @@ async function beatNow($) {
       throw err
     })
   }
-  await markSession($, now)
+  await markSession($, now, lastBeat)
   await maybeVisit($)
   maybeTeamVisit()
 }
@@ -632,10 +635,14 @@ export async function markId($) {
   return S.markId
 }
 
-async function markSession($, now) {
+// A beat after a gap past SESSION_GONE_MS, as the computer waking leaves, counts the marks open as
+// they were at the beat before, so the sessions waking with this one, their marks as old as the
+// sleep, aren't taken for gone till they've had a beat of their own to mark themselves again
+async function markSession($, now, lastBeat = null) {
   const saved = await $.store.get(SESSIONS_KEY)
   const marks = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
-  const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && now - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
+  const from = lastBeat !== null && lastBeat < now && now - lastBeat > SESSION_GONE_MS ? lastBeat : now
+  const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && from - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
   const id = await markId($)
   const mine = open[id]
   // Each with its mon on show, written again as it changes, so the dojo here trains none of theirs
@@ -652,6 +659,8 @@ async function markSession($, now) {
 }
 // No other session open, as the marks tell, so nothing but this one writes the store
 export const alone = () => S.sessionsOpen.length <= 1
+// This the only session open, as the marks read once at least tell; none read yet tells nothing
+export const soleSession = () => S.sessionsOpen.length === 1
 const placeOf = (cwd) => (typeof cwd === 'string' ? cwd.replaceAll('\\', '/').replace(/\/$/, '').split('/').pop() || cwd : 'a session')
 
 // A session ending takes its mark away, so the others count it gone at once

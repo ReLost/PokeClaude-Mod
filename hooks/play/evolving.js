@@ -3,7 +3,7 @@
 
 import { callBuddy, renamedPairs } from '../buddy.js'
 import { moveKey } from '../commands.js'
-import { evolutionsOf, itemsFor, timeOfDay } from '../evolutions.js'
+import { itemsFor, ownWaysOf, timeOfDay } from '../evolutions.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName, orList } from '../names.js'
@@ -28,6 +28,7 @@ import { digMoved } from './ruinsdig.js'
 import { readersMoved } from './ruinswork.js'
 import { centerMoved } from './centerwork.js'
 import { dojoMoved } from './dojowork.js'
+import { iceMoved } from './icework.js'
 import { couriersMoved } from './courierwork.js'
 import { gardenMoved } from './gardenwork.js'
 import { incubatorMoved } from './incubatorwork.js'
@@ -109,6 +110,7 @@ async function moveRecord($, from, into) {
   await couriersMoved($, from, into)
   await centerMoved($, from, into)
   await dojoMoved($, from, into)
+  await iceMoved($, from, into)
   await warmersMoved($, from, into)
   const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))
@@ -201,7 +203,8 @@ async function lackingWords($, needs, name, into) {
 // as it is for one still owed that evolution, evolved by hand.
 export async function evolveCommand($, wanted, { traded = false } = {}) {
   const name = nameOf(S.mon)
-  const entries = evolutionsOf(S.mon)
+  // The ways this mon itself may take, as one Tyrogue in three goes its balanced way alone
+  const entries = ownWaysOf(S.mon, S.stats[S.mon])
   if (entries.length === 0) return { text: t("{name} doesn't evolve.", { name }) }
   if (isDown()) return downReply()
   if (S.attack || S.food) return { text: t('{name} is busy right now.', { name }) }

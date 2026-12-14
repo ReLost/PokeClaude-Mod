@@ -877,7 +877,8 @@ test("the herbarium complete is told with a toast and Oak's word, its last card'
 
 test('picks whose count another session held off are counted with the next, once, dated when they were picked', async ($, on) => {
   const ripe = { berry: 'oran', water: GARDEN_BERRIES.oran.water }
-  const { saved, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS } }, SUMMER)
+  const another = (at: number) => ({ another: { at, place: 'other', mon: 'rattata' } })
+  const { saved, clock } = await startedWith($, on, { gardenWork: { picked: 200 }, gardenPlots: { plots: [ripe, ripe], units: WATER_UNITS }, sessions: another(SUMMER) }, SUMMER)
   // Another session holds the garden helpers' work a while
   let held = true
   let claim = saved.gardenWorkClaim
@@ -888,6 +889,7 @@ test('picks whose count another session held off are counted with the next, once
   expect(saved.gardenWork).toEqual({ picked: 200 })
   const pickedAt = SUMMER + 30000
   held = false
+  saved.sessions = { ...saved.sessions, ...another(pickedAt) }
   saved.gardenPlots = { plots: [ripe, { berry: null, water: 0 }, { berry: null, water: 0 }], units: WATER_UNITS }
   await clock.advance(60000)
   const card = saved.gardenWork.herbarium.oran
@@ -993,7 +995,7 @@ test('the night watch sits on the fence with its lantern, lit at dusk and by nig
   expect(lanternSvg(true)).toContain('<circle')
   expect(lanternSvg(false)).not.toContain('<circle')
   const { saved } = await startedWith($, on, withMons('murkrow'))
-  expect(await run($, 'garden night')).toContain("🌙 Night watch · No Spearow snatches a berry, and by night the night's wild mons come more often.")
+  expect(await run($, 'garden night')).toContain("🌙 Night watch · No Spearow snatches a berry, and after dark the wild mons of the night come more often.")
   expect(await run($, 'garden night list')).toContain('👁️ watchfulness · 🕯️ wakefulness · 😴 rest · 🎯 knack')
   expect(await run($, 'garden night murkrow')).toBe('Murkrow helps in the garden now.')
   expect(saved.gardenWork.roles.night).toMatchObject({ helper: 'murkrow', auto: false })

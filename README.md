@@ -108,6 +108,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎂 Every year to the day you met, a buddy brings it a cake.
 - 🏥 Healing mons from your Box, Chansey, Clefairy, Jigglypuff, Snubbull, Miltank and their kin, help Nurse Joy: a mon taken to the Pokémon Center is back sooner, and every other job's helpers rest sooner. Their section is in the Party tab, and the helper peeks over Joy's counter; Cozy mode sets them aside.
 - 🥊 Fighting mons from your Box, Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan, Heracross and their kin, spar by the gym with a mon of your Box, the lowest level first or one you pick: it grows a little with each of your turns, never as far as evolving nor past your mon on show's level. Their DOJO is in the Gyms tab, with the sparring drawn in a new round each minute; Cozy mode sets it aside.
+- 🍦 Ice mons from your Box, Seel, Shellder, Jynx, Lapras, Swinub, Sneasel, Delibird, Articuno and their kin, serve at an ice cream stand on the Ranch: every few hours of your work an Ice Cream goes to the Bag, sooner in summer and later in winter, up to 5, and the next time you pet your mon, it gets one, for twice the happiness and a little friendship. The Ranch's 🍦 opens the stand, as does a click on its cart, and pointing at the cart says what it is and who serves; the cart sits on the meadow with snow on its parasol in winter, and your mons come by for a cone; Cozy mode sets it aside.
 
 ### Trainer levels
 
@@ -137,7 +138,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎯 What to catch next, his research map, his tip of the day, and how your Pokédex rates.
 - 🔍 From Lv. 6 he borrows a spare mon now and then for a day of study, sending it back with a gift; the mons he studied go up on his corkboard.
 - 🥚 From Lv. 8 his incubator warms a second Egg for you, better as your research grows.
-- 🔥 Mons from your Box help at the incubator: Fire ones warm its Egg, an Egg of their own type faster still, and Electric ones power it while it stands empty, so his own Egg comes sooner and rarer. The Egg's hatch in the Journal names who warmed it.
+- 🔥 Mons from your Box help at the incubator: Fire ones warm its Egg, an Egg of their own type faster still, and Electric ones power it while it stands empty, so his own Egg comes sooner and is more often a rarer one. The Egg's hatch in the Journal names who warmed it.
 - 👆 Rest the pointer on anything in the Lab for a closer look.
 - 📜 His notes, his quiz shelves, and the research desk; `/pokemon lab` tells the main things in words.
 - ☕ Cozy mode sets the Lab aside.
@@ -152,7 +153,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 👆 Click what's in the room: the wardrobe, the TV's channels (it's off while the house sleeps), your mon to pet it, the window's curtains, a do not disturb sign on the door.
 - 🎄 The calendar and the seasons come in, and your journey's key items lie about the room.
 - 🖥️ Your PC holds Oak's study of your week; `/pokemon room` tells it in words.
-- 🪽 Once the phone is open, Flying mons from your Box fly errands for you from a perch by your bed: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards bring small gifts.
+- 🪽 Once the phone is open, Flying mons from your Box fly errands for you from a perch by your bed, a click on it telling who flies and what came today: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards bring small gifts.
 - 🔭 A Sky courier, a courier of the top rank, finds a mon of today's place you name once a day: the next wild mon to come.
 - ☕ Cozy mode sets your room and the couriers aside.
 
@@ -263,6 +264,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🐦 Wild mons, your trainer, and Professor Oak drop by now and then.
 - 🌧️ The weather, night, and the year's events show on the meadow too.
 - 🧺 Extras lets you put away or bring back what the levels brought.
+- 🍦 An ice cream stand serves on the meadow once an Ice mon of your Box is there to serve.
 
 ### Research tasks
 
@@ -294,7 +296,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 🌱 Berries grow in front of your house, watered by your work, in two plots at first and a plot more as you pick them, up to six, and feed your mon better than any other.
 - 🧑‍🌾 Mons from your Box help in the garden: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.
-- 🌙 Ghost and Dark ones keep the night watch from the fence, a lantern lit beside them at night: no Spearow snatches a berry, and by night the night's wild mons come more often.
+- 🌙 Ghost and Dark ones keep the night watch from the fence, a lantern lit beside them at night: no Spearow snatches a berry, and after dark the wild mons of the night come more often.
 - 🌦️ It lives with the year: blossom in spring, more berries in autumn, a slower winter till its greenhouse works, rain that waters it, Mom's scarecrow, and a bench where your mon sits.
 - 🌼 Wild mons visit its plots in flower, one a day following you out into the wild, and a Spearow eyes your berries.
 - 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling more than a garden berry and healing 20 HP.
@@ -347,6 +349,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `joy [mon\|none\|auto\|manual\|list [sort]]` | Nurse Joy's helpers at the Pokémon Center, taking turns, one picked by hand, or none, and the healers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `dojo [mon\|none\|auto\|manual\|list [sort]\|train [mon\|auto]]` | The dojo's training partners by the gym, taking turns, one picked by hand, or none, the sparring partners' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the trainee, picked with `train` |
+| `icecream [mon\|none\|auto\|manual\|list [sort]]` | The ice cream stand on the Ranch, taking turns, one picked by hand, or none, the servers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the next Ice Cream |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, or cancel |
 
 ### Battles and gyms
@@ -379,6 +382,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `photo` | Save a photo of the scene |
 | `travel <place>`, `travel back` | Fast Travel to a place you've worked at, and back |
 | `travel stay <place>` | Once in Johto, move the journey back to the other region for good |
+| `back` | From a day in the past, go back to today with Celebi once it offers |
 | `truck` | Look under the old truck at Vermilion Harbor, once Lt. Surge is beaten, on a day you're there |
 | `johto go`, `johto <mon>` | Set off for Johto once Champion, and pick Professor Elm's starter |
 | `johto intro` | What Johto brings, and on the desktop its tab |
@@ -425,7 +429,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, and what each level opens |
 | `look [roll\|boy\|girl]` | Make your trainer on the desktop, keeping looks as presets; in the terminal roll a new look, or pick boy or girl |
-| `news`, `news all` | What the latest update added, or every update |
+| `news`, `news all` | What the updates since your previous version added, or every update |
 | `backup`, `restore [backup]`, `check` | Back up the save, bring a backup back, or look the save over |
 
 <details>
@@ -442,6 +446,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `difficulty pallet`, `indigo` | How hard wild mons hit, and how fast your mon heals |
 | `foes`, `nuzlocke`, `needs` | Wild mons hitting back, fainted mons lost for good, food and happiness |
 | `showall on\|off` | In Free and Cozy mode, open every feature at once |
+| `specimen auto`, `specimen ask`, `specimen send` | Whether Professor Oak borrows a mon of your Box for a day of study by himself or asks first, and send the one he asked for |
 | `autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet`, `autogarden` | Let the chores run themselves |
 | `autoevolve`, `stones` | Evolve on its own, and a button for a stone's evolution |
 | `bugs`, `events`, `weather` | Bugs from failed commands, the calendar's events, and the sky |

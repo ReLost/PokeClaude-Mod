@@ -543,7 +543,7 @@ async function refreshByMinute($, changed, behind) {
   if (!S.openTabs.has(SETTINGS_PANE_ID) || behind.has(SETTINGS_PANE_ID)) return
   const health = await saveHealth($)
   if (JSON.stringify(health) !== JSON.stringify(S.saveHealth?.health)) changed.push(SETTINGS_PANE_ID)
-  S.saveHealth = { at: await $.clock.now(), health }
+  S.saveHealth = { at: await $.clock.now(), language: S.language, health }
 }
 const paneKey = (e) => S.paneVersion + ' ' + (S.tabDraws.get(e.requestId) ?? 0) + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
 export function heldPane(e) {

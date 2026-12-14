@@ -28,14 +28,24 @@ export { withArticle }
 // The bag changed by change, given it as last saved and answering it changed or null for no
 // change, one change at a time, so two of this session's never write over each other.
 // Answers what change answered. Items this version doesn't know, as a later one's, are written
-// back as saved, never dropped.
+// back as saved, never dropped. The bag read again just before it's written, and the change made
+// again on it if another session wrote it meanwhile, so its item isn't written over; the last try
+// is written on the Bag as it last read, with no read after it.
 let bagWrites = Promise.resolve()
+const BAG_TRIES = 3
 export function changeBag($, change) {
   const run = bagWrites.then(async () => {
-    const saved = await $.store.get(BAG_KEY)
-    const changed = change(bagOf(saved))
-    if (changed) await $.store.set(BAG_KEY, { ...unknownItems(saved), ...changed })
-    return changed
+    let saved = await $.store.get(BAG_KEY)
+    for (let tries = 1; ; tries++) {
+      const changed = change(bagOf(saved))
+      if (!changed) return changed
+      const now = tries < BAG_TRIES ? await $.store.get(BAG_KEY) : saved
+      if (JSON.stringify(now) === JSON.stringify(saved)) {
+        await $.store.set(BAG_KEY, { ...unknownItems(saved), ...changed })
+        return changed
+      }
+      saved = now
+    }
   })
   bagWrites = run.catch(() => null)
   return run
@@ -98,6 +108,9 @@ async function payOwed($) {
     if (owed.length === 0 || (await $.store.get(ITEMS_OWED_CLAIM_KEY))?.by !== me) return
     const [first, ...rest] = owed
     await setOwed($, rest)
+    // Another session that took the claim over meanwhile, as it claims before it reads the line,
+    // may have read it with this one still on, and gives it instead
+    if ((await $.store.get(ITEMS_OWED_CLAIM_KEY))?.by !== me) return
     let given = false
     try {
       given = first.items ? await bundleIn($, first.items, first.from) : await giveItem($, first.item, first.from, true)

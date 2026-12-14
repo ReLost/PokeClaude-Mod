@@ -83,6 +83,8 @@ export async function grandparentsVisit($) {
   if (visited.year === year) return visited.given || visitBusy() || S.nowMs < visited.until ? undefined : giveSweetheart($, true)
   if (!grandparentsDay(S.nowMs)) return
   if (S.wild || visitBusy() || !(await claimed($, GRANDPARENTS_CLAIM_KEY))) return
+  // Read again under the claim, as a session that claimed a moment before may have begun it
+  if (visitedOf(await $.store.get(GRANDPARENTS_KEY)).year === year) return
   // Saved with when the scene ends, so a session it isn't playing in waits for it
   await $.store.set(GRANDPARENTS_KEY, { year, given: false, until: S.nowMs + GRANDPARENTS_BEATS.length * BEAT_MS })
   playGrandparents($)

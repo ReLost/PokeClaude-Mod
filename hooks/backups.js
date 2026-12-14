@@ -6,7 +6,8 @@
 
 import { compareVersions, isVersion } from './news.js'
 import { furtherHerbarium } from './herbarium.js'
-import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, COURIER_WORK_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, STATS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
+import { bedsSaved, pickedFor } from './garden.js'
+import { ALPH_NOTEBOOK_KEY, ARCHIVE_KEY, AWAY_TOLD_KEY, BERRY_JUICE_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, COURIER_WORK_KEY, GARDEN_KEY, GARDEN_PLOTS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, INNER_CHAMBER_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KADABRA_BINDER_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, MOM_SANDWICH_KEY, OAK_DAWN_KEY, OAK_SLIPS_KEY, PORYGON_TV_KEY, RUMOURS_KEY, TRUCK_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, NEWS_TOLD_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, STATS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -14,11 +15,16 @@ export const SESSION_GAP_MS = 60 * 60 * 1000
 const SLOT_FILE = /^((?:recent|daily)-\d+|before-\d+\.\d+\.\d+)\.json$/
 export const VERSION_SLOT = 'before-'
 
-// ~/.claude, or null with no home folder
-export async function claudeDir($) {
+// The home folder, with forward slashes, or null with none
+export async function homeDir($) {
   const unread = () => undefined
   const home = (await $.env.get('USERPROFILE').catch(unread)) ?? (await $.env.get('HOME').catch(unread))
-  return home ? home.replaceAll('\\', '/').replace(/\/$/, '') + '/.claude' : null
+  return home ? home.replaceAll('\\', '/').replace(/\/$/, '') : null
+}
+// ~/.claude, or null with no home folder
+export async function claudeDir($) {
+  const home = await homeDir($)
+  return home ? home + '/.claude' : null
 }
 
 // The folder the backups go in, or null with no home folder to put it under
@@ -375,7 +381,7 @@ export const cutShortOf = (saved, now) => (typeof saved?.restoring === 'number' 
 // on, under RESTORED_AT_KEY.
 const KEPT_ON_RESTORE = [
   TRAINER_ID_KEY, GIFT_CODE_KEY, REDEEMED_KEY, HELD_BOXES_KEY, GIFT_OPENED_KEY, UNLOCKED_KEY, MASTER_BALL_KEY, KUDOS_OPENED_KEY, FRIEND_VISITS_KEY, BONDS_KEY, BUDDY_GIFT_KEY, TRADES_IN_KEY, BUDDY_TAUGHT_KEY,
-  TRAINER_LOOK_KEY, LOOK_PRESETS_KEY, LOOKS_TRIED_KEY, OUTFITS_TOLD_KEY, SEEN_AT_KEY, SESSIONS_KEY, RESTORED_AT_KEY, OAK_NOTES_KEY, DEX_RATED_KEY, OAK_CALL_KEY, ARCHIVE_KEY, MONTH_KEY, CALL_RUNS_KEY, RIVAL_LETTER_KEY, OAK_MIXUP_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, OAK_SLIPS_KEY, OAK_DAWN_KEY, MOM_SANDWICH_KEY, LOST_LETTER_KEY, REMEMBERED_KEY, AWAY_TOLD_KEY, LEVEL_YEARS_KEY, GRANDPARENTS_KEY, JOURNEY_START_KEY, JOURNEY_CELEBRATED_KEY, NEWS_SEEN_KEY, NEWS_BEFORE_KEY, VERSION_SEEN_KEY, VERSION_BEFORE_KEY, LOOK_BY_NAME_KEY, LANGUAGE_KEY, OPTIONS_SEEN_KEY, UPDATE_TOLD_KEY, UPDATE_CHECK_KEY, RANCH_SEED_KEY, RANCH_LOOKED_KEY, RANCH_DIGEST_KEY, RESTORE_CLAIM_KEY, SETTINGS_FOLDED_KEY, RANCH_FOLDED_KEY, CALLS_KEY, PHONE_TOLD_KEY, LAB_TOLD_KEY, QUIZ_SHELF_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY, LAB_WORK_TOLD_KEY, WORK_DAYS_KEY, SPECIMENS_KEY, LORE_TOLD_KEY, FRIENDS_KEY, TRAINER_KEY, JOHTO_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, INNER_CHAMBER_TOLD_KEY, ALPH_NOTEBOOK_KEY,
+  TRAINER_LOOK_KEY, LOOK_PRESETS_KEY, LOOKS_TRIED_KEY, OUTFITS_TOLD_KEY, SEEN_AT_KEY, SESSIONS_KEY, RESTORED_AT_KEY, OAK_NOTES_KEY, DEX_RATED_KEY, OAK_CALL_KEY, ARCHIVE_KEY, MONTH_KEY, CALL_RUNS_KEY, RIVAL_LETTER_KEY, OAK_MIXUP_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, LORE_QUIZ_KEY, LORE_QUIZ_SHELF_KEY, LEGEND_FAN_KEY, RUMOURS_KEY, TRUCK_KEY, PORYGON_TV_KEY, KADABRA_BINDER_KEY, OAK_SLIPS_KEY, OAK_DAWN_KEY, MOM_SANDWICH_KEY, LOST_LETTER_KEY, REMEMBERED_KEY, AWAY_TOLD_KEY, LEVEL_YEARS_KEY, GRANDPARENTS_KEY, JOURNEY_START_KEY, JOURNEY_CELEBRATED_KEY, NEWS_SEEN_KEY, NEWS_BEFORE_KEY, NEWS_TOLD_KEY, VERSION_SEEN_KEY, VERSION_BEFORE_KEY, LOOK_BY_NAME_KEY, LANGUAGE_KEY, OPTIONS_SEEN_KEY, UPDATE_TOLD_KEY, UPDATE_CHECK_KEY, RANCH_SEED_KEY, RANCH_LOOKED_KEY, RANCH_DIGEST_KEY, RESTORE_CLAIM_KEY, SETTINGS_FOLDED_KEY, RANCH_FOLDED_KEY, CALLS_KEY, PHONE_TOLD_KEY, LAB_TOLD_KEY, QUIZ_SHELF_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY, LAB_WORK_TOLD_KEY, WORK_DAYS_KEY, SPECIMENS_KEY, LORE_TOLD_KEY, FRIENDS_KEY, TRAINER_KEY, JOHTO_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, INNER_CHAMBER_TOLD_KEY, ALPH_NOTEBOOK_KEY,
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
@@ -483,20 +489,25 @@ const CARRIED_ON_RESTORE = {
     const carried = { ...(day !== backup?.day ? { day } : {}), ...(scout !== backup?.scout ? { scout } : {}) }
     return Object.keys(carried).length > 0 ? { ...(isRecord(backup) ? backup : {}), ...carried } : backup
   },
-  [GARDEN_WORK_KEY]: (backup, saved) => {
+  // A backup from before the helpers, its work carried on with no berries picked counted, counts
+  // them as its garden had to have its beds, so a change made later never counts them from none
+  [GARDEN_WORK_KEY]: (backup, saved, data) => {
     const scarecrow = SCARECROW_ALONG.findLast((state) => state === saved?.scarecrow || state === backup?.scarecrow)
     const herbarium = furtherHerbarium(backup?.herbarium, saved?.herbarium)
     const guest = laterGuest(backup, saved)
     const carried = { ...(scarecrow && scarecrow !== backup?.scarecrow ? { scarecrow } : {}), ...(herbarium !== backup?.herbarium ? { herbarium } : {}), ...(guest !== backup?.guest ? { guest } : {}) }
-    return Object.keys(carried).length > 0 ? { ...(isRecord(backup) ? backup : {}), ...carried } : backup
+    if (Object.keys(carried).length === 0) return backup
+    const kept = isRecord(backup) ? backup : {}
+    const picked = Number.isFinite(kept.picked) ? 0 : pickedFor(bedsSaved(data[GARDEN_PLOTS_KEY] ?? data[GARDEN_KEY]))
+    return { ...kept, ...(picked > 0 ? { picked } : {}), ...carried }
   },
   [BERRY_JUICE_KEY]: (backup, saved) => {
     const made = Math.max(Number(backup?.made) || 0, Number(saved?.made) || 0)
     return made > 0 ? { ...(isRecord(backup) ? backup : {}), made, day: isRecord(saved) && typeof saved.day === 'string' ? saved.day : backup?.day } : backup
   },
 }
-async function carried($, key, backup) {
-  return CARRIED_ON_RESTORE[key](backup, await $.store.get(key))
+async function carried($, key, data) {
+  return CARRIED_ON_RESTORE[key](data[key], await $.store.get(key), data)
 }
 // Mew found under the truck, but no Mew of yours in the box put back: the truck as the backup had
 // it, so Mew can be found there again, never lost to a restore
@@ -513,7 +524,7 @@ async function dropOwnedSlips($) {
 }
 async function writeKeys($, data) {
   const kept = {}
-  for (const key of Object.keys(CARRIED_ON_RESTORE)) kept[key] = await carried($, key, data[key])
+  for (const key of Object.keys(CARRIED_ON_RESTORE)) kept[key] = await carried($, key, data)
   for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key) && kept[key] === undefined) await $.store.delete(key)
   for (const [key, value] of Object.entries({ ...data, ...kept })) {
     if (value === undefined) continue

@@ -67,7 +67,7 @@ export async function readDojoWork($) {
 const ANY_KIND = { can: () => true }
 const capOf = (name) => trainingCap(name, levelOf(S.mon))
 const atCap = (name) => xpOf(name) >= trainingXpMost(capOf(name))
-const mayTrain = () => helpersOf('dojo-trainee', ANY_KIND).filter((name) => !S.shownElsewhere.includes(name) && name !== S.jobWorkers[jobName('fighting')])
+const mayTrain = () => helpersOf('dojo-trainee', ANY_KIND).filter((name) => name !== S.jobWorkers[jobName('fighting')])
 const lowestFirst = (names) => [...names].sort((a, b) => levelOf(a) - levelOf(b) || nameOf(a).localeCompare(nameOf(b)))
 export const trainees = () => lowestFirst(mayTrain().filter((name) => !atCap(name)))
 export function traineeNow(besides = null) {
@@ -83,12 +83,19 @@ export function traineeNow(besides = null) {
 const roleOf = (role) => ({ job: jobName(role), core: DOJO_JOBS[role], state: S.dojoWork?.roles[role] })
 export function settleDojo() {
   const { working, resting } = rolesStanding(DOJO_ROLES, S.dojoWork && dojoOn() ? DOJO_ROLES : [], roleOf)
+  // The trainee picked by hand, saved as the last to spar, trains rather than spars, the next partner
+  // sparring in its place
+  if (working.fighting && !partners().includes(working.fighting)) {
+    working.fighting = DOJO_JOBS.fighting.workerOf(S.dojoWork.roles.fighting, partners(), S.nowMs)
+    setWorking(jobName('fighting'), working.fighting)
+  }
   const trainee = working.fighting ? traineeNow() : null
+  // Held as it stands each time, as the one picked by hand may change while the one training doesn't
+  setWorking('dojo-trainee', trainee && trainee === pickedTrainee() ? trainee : null)
   if (working.fighting === S.dojoWorking && resting === S.dojoResting && trainee === S.dojoTrainee) return
   S.dojoWorking = working.fighting
   S.dojoResting = resting
   S.dojoTrainee = trainee
-  setWorking('dojo-trainee', trainee && trainee === pickedTrainee() ? trainee : null)
   tabChangedAlone(GYMS_PANE_ID)
 }
 
@@ -154,7 +161,7 @@ export const DOJO_BOARD = {
       name: 'Training partners',
       does: 'A mon of your Box spars with its trainee by the gym, the trainee growing a little with each of your turns, never as far as evolving.',
       acts: 'Sparring now: {name} {bar}',
-      could: 'A Fighting mon in your Box, out of your party, could spar with your Box mons: Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan, or Heracross, and their kin.',
+      could: 'A Fighting mon in your Box, out of your party, could spar with the mons of your Box: Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan, or Heracross, and their kin.',
       register: "📒 Sparring partners' register {n}/{all}",
       missing: '{n} more Fighting kinds still to find for the register.',
       missingOne: 'One more Fighting kind still to find for the register.',
@@ -192,6 +199,7 @@ const DOJO_JOB = { board: DOJO_BOARD, roles: DOJO_ROLES, cores: DOJO_JOBS, jobNa
 // till it's back
 function pickedAside(picked) {
   if (!mayTrain().includes(picked)) return t('{name} trains again once it can.', { name: nameOf(picked) })
+  if (levelOf(picked) >= MAX_LEVEL) return t('{name} is at Lv. {level}, so there is no more training for it.', { name: nameOf(picked), level: MAX_LEVEL })
   const needs = levelAt(xpOf(picked) + 1)
   const evolving = trainingCap(picked, MAX_LEVEL)
   if (needs > evolving) return t('{name} has trained as far as it can: Lv. {cap}, a level short of evolving.', { name: nameOf(picked), cap: evolving })

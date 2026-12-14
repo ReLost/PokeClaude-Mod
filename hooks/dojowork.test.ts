@@ -290,7 +290,7 @@ test('with no Fighting mon the dojo tells what could spar, with no trainee to pi
   const { clock } = await startedWith($, on, { ...BASE, ...withMons({ rattata: 125 }), tabsOpen: ['gyms-dojo'] }, {}, { now: NOON })
   await clock.advance(1000)
   const drawn = await (await mount($, 'gyms', 'Gyms', 80)).drawn()
-  expect(textOf(drawn)).toContain('could spar with your Box mons')
+  expect(textOf(drawn)).toContain('could spar with the mons of your Box')
   expect(buttonsOf(drawn, 'gyms-dojo-trainee:')).toEqual([])
 })
 

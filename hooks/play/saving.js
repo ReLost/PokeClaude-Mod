@@ -12,7 +12,7 @@ import { note } from './journaling.js'
 import { panesChanged, tabsChanged, tabsShowing, wroteDrawn } from './panes.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
-import { markId, SYNC_TICKS } from './sessions.js'
+import { markId, soleSession, SYNC_TICKS } from './sessions.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { isOpen } from '../trainerlevel.js'
 import { oakExplains } from './lore.js'
@@ -367,9 +367,14 @@ export async function claimOnce($, key, holds, value) {
   return (await $.store.get(key))?.by === me
 }
 // Claimed under claim, and key still as read before, saved, so of two sessions acting on it at
-// once, as both answering a quiz, one does
+// once, as both answering a quiz, one does; the only session open writes no claim, as none other
+// writes the store
 export async function claimedAsRead($, claim, key, saved) {
-  return (await claimed($, claim)) && JSON.stringify(await $.store.get(key)) === JSON.stringify(saved)
+  return (soleSession() || (await claimed($, claim))) && JSON.stringify(await $.store.get(key)) === JSON.stringify(saved)
+}
+// Whether claim, as claimedAsRead takes it, is still this session's
+export async function stillClaimed($, claim) {
+  return soleSession() || (await $.store.get(claim))?.by === (await markId($))
 }
 
 export async function holdRecords() {

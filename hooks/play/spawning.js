@@ -27,6 +27,7 @@ import { fleesFirst, roamerPick } from '../roaming.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { isDownpour, skyOf } from '../weather.js'
+import { runOnHost } from './host.js'
 import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
@@ -349,7 +350,7 @@ async function dugIntoOldFile($, now) {
     // monitor would, so those are turned off for the one log asked of it, and no remote is
     // reached, as a partial clone's missing objects would be fetched
     const argv = ['git', '--literal-pathspecs', '-c', 'core.fsmonitor=false', '-c', 'protocol.allow=never', '-C', dir, 'log', '--no-show-signature', '-1', '--format=%ct', '--', file]
-    const { exitCode, stdout } = await $.process.run(argv, { timeoutMs: GIT_WAIT_MS })
+    const { exitCode, stdout } = await runOnHost($, argv, { timeoutMs: GIT_WAIT_MS })
     const at = Number(stdout.trim()) * 1000
     S.oldFileDue = exitCode === 0 && at > 0 && now - at > OLD_FILE_MS
     if (S.oldFileDue) S.oldFile = { file, at }

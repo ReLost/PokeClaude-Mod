@@ -16,6 +16,7 @@ import { GYMS } from './gyms.js'
 import { terrainNow } from './terrain.js'
 import { grownOvals, heightOf, homeOf, layoutOf, ovalBox, PATH_AT, pathAt, seeded, SPILL, startOvals, terrainOvals, widthOf, zoneIn, zonePixels } from './ranchlayout.js'
 import { stampsSvg } from './svg.js'
+import { CART_RISE_MOST, CART_ROOM } from './icecart.js'
 
 // How far apart the beds in front of the barn are, along each of their two rows
 export const BED_STEP = 20
@@ -172,6 +173,8 @@ const LEVEL_DECOR = {
   hive: { art: BEEHIVE, tall: true },
   scarecrow: { art: SCARECROW, tall: true },
   windmill: { art: WINDMILL, tall: true },
+  // The ice cream stand's cart, its room kept whether the stand serves or not, drawn with the mons
+  icecart: { art: CART_ROOM, tall: true },
 }
 // The new biomes' things: snowy pines, a snowman, and ice on the snow; lava rocks, cracks of lava,
 // and steam on the volcano; houses, lampposts, and paving stones in the city; palms and shells on
@@ -354,6 +357,17 @@ function seaOf(beach, width, height) {
 // the barn, the paths, the water, and each other
 const DECORS_KEPT = 4
 const LEVEL_DECOR_TRIES = 300
+// The first place on the meadow, row by row, a step at a time, where art of this size fits
+const CART_STEP = 2
+function cartRoom(art, width, height, fitsAt) {
+  for (let top = LAYOUT_BASE + 2; top + art.length <= height; top += CART_STEP) {
+    for (let left = 0; left + art[0].length <= width; left += CART_STEP) {
+      const at = { left, right: left + art[0].length, top, base: top + art.length }
+      if (fitsAt(at)) return at
+    }
+  }
+  return null
+}
 const decors = new Map()
 export function decorOf(width, height, terrain = terrainNow()) {
   const seed = S.ranchSeed ?? 1
@@ -499,13 +513,15 @@ export function decorOf(width, height, terrain = terrainNow()) {
   // where the mons sleep as there's room, in front of their beds, its flames clear of the sleepers,
   // or beside them, else where its seed puts it
   const order = (list) => [...list.filter((name) => name !== 'campfire'), ...list.filter((name) => name === 'campfire')]
+  // The ice cream stand's cart after them all, so none of them moves for it
+  const placing = [...order(ranchPerks(RANCH_LEVEL_MOST).decor), 'icecart']
   // Clear of the Hall of Fame's avenue of statues down the path from the beds, as wide as a statue
   // either side of it, a statue standing by the path where its base is, so none of them moves for it
   const onAvenue = (spot) =>
     spot.base > beds.base + 1 &&
     Array.from({ length: spot.base - spot.top + STATUE_TALL + 1 }, (_, k) => spot.top + k).some((y) => spot.right >= pathMiddle(y) - pathHalf(y) - 3 - STATUE_WIDE && spot.left <= pathMiddle(y) + pathHalf(y) + 3 + STATUE_WIDE)
   const byBeds = nearBeds(barn, width).filter((spot) => !onAvenue(spot))
-  for (const { name, tall: high } of order(ranchPerks(RANCH_LEVEL_MOST).decor).map((name) => ({ name, ...LEVEL_DECOR[name] }))) {
+  for (const { name, tall: high } of placing.map((name) => ({ name, ...LEVEL_DECOR[name] }))) {
     // The grown bush takes the young one's seed, so it grows where that one stood
     const seededAs = name === 'bigBush' ? 'bush' : name
     const place = seeded((idOf([seededAs, seed, width, height].join(' ')) % 2147483646) + 1)
@@ -520,12 +536,17 @@ export function decorOf(width, height, terrain = terrainNow()) {
         const left = Math.round(place() * (width - young[0].length))
         const top = LAYOUT_BASE + 2 + Math.round(place() * Math.max(0, height - LAYOUT_BASE - 2 - young.length))
         const at = { left, right: left + young[0].length, top, base: top + young.length }
-        // The campfire, low as it is, kept off the beds and the avenue all the same
-        if (fits(at, high || name === 'campfire', strict) && !(name === 'campfire' && onAvenue(at))) spot = at
+        // The campfire, low as it is, kept off the beds and the avenue all the same, and the ice
+        // cream stand's cart off the avenue, so the statues never move for it
+        if (fits(at, high || name === 'campfire', strict) && !((name === 'campfire' || name === 'icecart') && onAvenue(at))) spot = at
       }
       if (spot) break
     }
+    // The cart, as big as it is, its seed finding it no room, looked for row by row
+    if (!spot && name === 'icecart') spot = cartRoom(young, width, height, (at) => fits(at, high, false) && !onAvenue(at))
     if (!spot) continue
+    // The rows its parasol may rise over its room, short of the beds over it, so it hides no sleeper
+    if (name === 'icecart') spot = { ...spot, rise: overlaps({ ...spot, top: spot.top - CART_RISE_MOST }, beds, 0) ? Math.max(0, spot.top - beds.base) : CART_RISE_MOST }
     placed.push(spot)
     spots.set(seededAs, spot)
     // One of a level to come, its place kept for it
@@ -544,8 +565,9 @@ export function decorOf(width, height, terrain = terrainNow()) {
   // the trails, and what the levels brought, on the other side should its own have none; a tree
   // or a tuft standing there gives way to it, so the rest of the meadow stays as it stood
   const statues = []
+  const cart = spots.get('icecart')
   const clearFor = (at) =>
-    at.left >= 0 && at.right <= width && at.base <= height && !overlaps(at, beds, 0) && !overlaps(at, taken[0]) && !wet(at) && !onTrail(at) && ![...earned, ...statues].some((other) => overlaps(at, other))
+    at.left >= 0 && at.right <= width && at.base <= height && !overlaps(at, beds, 0) && !overlaps(at, taken[0]) && !wet(at) && !onTrail(at) && ![...earned, ...statues, ...(cart ? [cart] : [])].some((other) => overlaps(at, other))
   let below = beds.base + 2
   shownTeam().forEach((name, k) => {
     const art = statueRows(name)
@@ -560,7 +582,8 @@ export function decorOf(width, height, terrain = terrainNow()) {
       }
     }
   })
-  const brought = [...tall, ...flat, ...statues].filter((piece) => piece.brought)
+  // A tree or a tuft where the cart stands gives way to it too, the stand open or not
+  const brought = [...tall, ...flat, ...statues, ...(cart ? [{ ...cart, brought: 'icecart' }] : [])].filter((piece) => piece.brought)
   const givesWay = (piece) => !piece.brought && brought.some((thing) => overlaps(piece, thing, 0))
   const standing = [...tall.filter((piece) => !givesWay(piece)), ...statues]
   const made = { barn, path, pathMiddle, pond, waters, inPond, spots, trails, ends, forks, tall: standing.sort((a, b) => b.base - a.base), flat: flat.filter((piece) => !givesWay(piece)) }

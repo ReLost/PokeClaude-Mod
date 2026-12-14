@@ -21,7 +21,7 @@ const BEAT_WORDS = {
   hideout: "🚀 Find Team Rocket's hideout under Celadon City's Game Corner.",
   marowak: "👻 Solve the mystery of the Pokémon Tower's restless ghost.",
   tower: '🚀 Free Mr. Fuji from Team Rocket at the Pokémon Tower.',
-  silph: '🚀 Drive Team Rocket out of Silph Co.',
+  silph: "🚀 Drive Team Rocket out of Silph Co., by Saffron's gate on Route 5.",
   return1: '🚀 Team Rocket is back: stop its grunts in Celadon City.',
   return2: "🚀 Track Team Rocket's Executive down to Cinnabar Mansion.",
   return3: '🚀 Face Giovanni once more on Route 23.',

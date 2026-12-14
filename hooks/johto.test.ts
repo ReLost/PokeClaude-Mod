@@ -603,6 +603,14 @@ test("every Johto kind can be caught: Unown at the Ruins of Alph alone, and Hitm
   expect(JOHTO_DEX.filter((key) => !reached.has(key))).toEqual([])
 })
 
+test('/pokemon evolve takes a Tyrogue its own ways alone, so one not balanced never becomes Hitmontop', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'tyrogue', wander: false, stats: { tyrogue: { xp: xpAt(25), caught: true, met: 3001, food: FULL, happiness: FULL } } }
+  await startedWith($, on, saved, NOON)
+  const reply = await run($, 'evolve hitmontop')
+  expect(reply).toContain('can become')
+  expect(reply).not.toContain('Hitmontop')
+})
+
 test("a gen 2 mon caught before Johto, as Winter's Delibird, is listed at once, to be shown and kept in the Box", () => {
   const before = { caughtCount: S.caughtCount, legendDex: S.legendDex, dexShiny: S.dexShiny, caughtKinds: S.caughtKinds }
   try {

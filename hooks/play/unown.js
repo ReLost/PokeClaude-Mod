@@ -121,12 +121,15 @@ export async function pickLetter($, typed) {
 // though it were clicked, the room, and this reply show a Report of a dozen letters, of all 26, or
 // of all 28 with a shiny K, in place of yours for this session, nothing saved
 const PREVIEW_LETTERS = 'abcdefgkqrsx'
+// The preview over, the inner chamber it opened closed with it
+export function endPreview() {
+  S.unownPreview = null
+  if (S.ruinsWall === INNER_CHAMBER) S.ruinsWall = null
+}
 export async function previewCommand($, rest) {
   if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (rest === 'off') {
-    S.unownPreview = null
-    // The inner chamber the preview opened, closed with it
-    if (S.ruinsWall === INNER_CHAMBER) S.ruinsWall = null
+    endPreview()
     panesChanged()
     return { text: 'The Unown Report preview is over.' }
   }

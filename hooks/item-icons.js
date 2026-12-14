@@ -467,6 +467,16 @@ const SECRET_KEY = {
 const SECRET_POTION = { ...ITEM_ART.Potion, colors: { ...ITEM_ART.Potion.colors, h: 0xc8f0a0, i: 0x2a6a3a, j: 0x4aa060, k: 0x7ccc84 } }
 // Shuckle's Berry Juice: a Potion's bottle of orange juice
 const BERRY_JUICE_ICON = { ...ITEM_ART.Potion, colors: { ...ITEM_ART.Potion.colors, h: 0xffe2a8, i: 0xb85a10, j: 0xe88a2a, k: 0xf2b050 } }
+// The ice cream stand's Ice Cream: a pink scoop on a waffle cone
+const ICE_CREAM_ICON = {
+  rows: [
+    '................', '.....oooooo.....', '....offffffo....', '...offhfffffo...',
+    '...ofhffffffo...', '...offfffffFo...', '...oFfffffFFo...', '....oooooooo....',
+    '....oCcCcCco....', '.....oCcCco.....', '.....ocCcCo.....', '......oCco......',
+    '......ocCo......', '.......oo.......', '................', '................',
+  ],
+  colors: { o: 0x313131, f: 0xf4a0c0, F: 0xd87098, h: 0xfff0f6, C: 0xe0a860, c: 0xb87830 },
+}
 
 // A wing: a feather up to the right, its quill white from the tip at the lower left, its vane
 // colored by how far up it is, a band of colors each its stretch of the length, outlined; o the
@@ -513,6 +523,7 @@ const ITEM_ICONS = {
   'HM Strength': tmIcon('Normal'),
   SecretPotion: SECRET_POTION,
   'Berry Juice': BERRY_JUICE_ICON,
+  'Ice Cream': ICE_CREAM_ICON,
   'S.S. Ticket': SS_TICKET,
   'S.S. Aqua Ticket': SS_AQUA_TICKET,
   'Secret Key': SECRET_KEY,

@@ -892,13 +892,16 @@ export const PL_TOASTS = {
   'A strange signal crackles on the radio... Tune in within {n} minutes with /pokemon radio.':
     'W radiu trzeszczy dziwny sygnał… Dostrój się w ciągu {n} minut przez /pokemon radio.',
   'A strange signal crackles on the radio...':
-    'W radiu trzeszczy dziwny sygnał...',
+    'W radiu trzeszczy dziwny sygnał…',
   'A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes: 📻 under the scene, or /pokemon radio.':
     'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje… Dostrój się w ciągu {n} minut: 📻 pod sceną albo /pokemon radio.',
   'A strange signal crackles on the radio, and something glitters in it... Tune in within {n} minutes with /pokemon radio.':
     'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje… Dostrój się w ciągu {n} minut przez /pokemon radio.',
   'A strange signal crackles on the radio, and something glitters in it...':
-    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje...',
+    'W radiu trzeszczy dziwny sygnał, a coś w nim połyskuje…',
   '📻 Tune in':
     '📻 Dostrój',
+  '{name} made an Ice Cream at the stand': '{name} robi w lodziarni lód w wafelku',
+  '{name} made {n} Ice Creams at the stand': (v) => v.name + ' robi w lodziarni ' + v.n + ' ' + plural(v.n, 'lód', 'lody', 'lodów') + ' w wafelku',
+  'The next time you pet your mon, it gets one.': 'Przy następnym głaskaniu Twój mon dostanie jeden.',
 }

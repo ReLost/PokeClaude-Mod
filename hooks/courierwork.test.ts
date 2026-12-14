@@ -184,6 +184,15 @@ test("a clock set back a day neither scouts nor sends Mom's parcel again: the da
   expect(notes(saved).some((text) => text.startsWith('📦') || text.startsWith('🌅'))).toBe(false)
 })
 
+test("a day saved a month ahead, as a clock set wrong once leaves, is passed: today's place scouted and Mom's parcel flown again", { timeoutMs: 60000 }, async ($, on) => {
+  const ahead = '1970-02-01'
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('pidgey'), calls: { parcel: ahead }, courierWork: { roles: { flying: FRESH }, legs: legs(), day: day({ key: ahead, flown: 5 * HOUR, parcel: true, mon: 'pidgey', delivered: true }), scout: { key: ahead } } }, {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  await clock.advance(100)
+  expect(saved.courierWork.day).toMatchObject({ key: TODAY, by: 'pidgey' })
+  expect(notes(saved).some((text) => text.startsWith('🌅'))).toBe(true)
+})
+
 test("a new day's first turn starts the day's flying anew: the parcel to come again and today's place scouted", { timeoutMs: 60000 }, async ($, on) => {
   const yesterday = day({ key: '1969-12-31', flown: 5 * HOUR, parcel: true, mon: 'pidgey', delivered: true })
   const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('pidgey'), courierWork: { roles: { flying: FRESH }, legs: legs(), day: yesterday } }, {}, { now: NOON })
@@ -245,6 +254,22 @@ test("your room's tab has the couriers, picked with radio buttons, its register 
   expect(await run($, 'courier scout')).toContain('can find a mon of Route 1 for you today')
   expect(await run($, 'courier none')).toContain('No courier')
   expect(await run($, 'room')).toContain('🪽 Couriers')
+})
+
+test("the couriers' perch in your room takes a click, on it or on the one sitting there, opening what it is", { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { ...BASE, ...withMons('spearow') }, {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  await clock.advance(100)
+  const view = await mount($, 'room', 'Your room', 80)
+  const layer = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots?.some((s) => s.press === 'room-thing:perch'))
+  const perches = propsOf(layer).props.spots.filter((s) => s.press.startsWith('room-thing:perch'))
+  expect(perches.map((s) => s.press)).toEqual(['room-thing:perch', 'room-thing:perch#2'])
+  expect(perches[0].card).toEqual(["🪽 The couriers' perch"])
+  await view.post({ press: 'room-thing:perch#2' }, { in: layer.key ?? propsOf(layer).key })
+  await clock.advance(100)
+  const text = textOf(await view.drawn())
+  expect(text).toContain('Spearow flies your errands from here.')
+  expect(text).toContain('The mailbox flag goes up when something comes.')
 })
 
 test('a Sky courier sent for a mon of today\'s place brings it as the next wild mon, once a day, by its button or /pokemon courier scout', { timeoutMs: 120000 }, async ($, on) => {

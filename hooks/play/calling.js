@@ -27,7 +27,7 @@ import { placeWild, visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { onDesktop } from '../surface.js'
 import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
-import { runOn } from '../workdays.js'
+import { dayStill, runOn } from '../workdays.js'
 import { bagNow, giveOrOwe, takeItem, withArticle } from './bag.js'
 import { seeOptions } from './newoptions.js'
 import { challengeRegion, nextFoe, visitBusy } from './gyms.js'
@@ -83,7 +83,7 @@ function takeParcel($, calls, today) {
   return run
 }
 async function parcelTaken($, calls, today) {
-  if (S.cozy || calls.parcel >= today || !(await claimed($, MOM_PARCEL_CLAIM_KEY)) || (await savedCalls($)).parcel >= today) return false
+  if (S.cozy || dayStill(calls.parcel, today) || !(await claimed($, MOM_PARCEL_CLAIM_KEY)) || dayStill((await savedCalls($)).parcel, today)) return false
   await saveCalls($, { parcel: today })
   return true
 }

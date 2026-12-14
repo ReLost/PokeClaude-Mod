@@ -178,7 +178,7 @@ test('a trade code given to /pokemon redeem says where it goes', async ($, hooks
 })
 
 test('a hand-over that loses its claim to another session stands back, then tries once more and hands the box over', async ($, hooks) => {
-  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free' }
+  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free', sessions: { another: { at: LATE, place: 'other', mon: 'rattata' } } }
   // Another session's claim, read in place of this one's once, just as this one re-reads it
   let claim: any
   let reads = 0

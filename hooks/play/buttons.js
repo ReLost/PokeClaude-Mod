@@ -10,8 +10,9 @@ import { JOURNAL_FILTERS } from '../journal.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
 import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
-import { isOpen } from '../trainerlevel.js'
-import { inBox, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
+import { isOpen, shutReply } from '../trainerlevel.js'
+import { inBox, isDown, isFainted, isGone, isHealing, losesFainted, markActive } from '../status.js'
+import { isAtBuddy } from '../wild.js'
 import { buttonsClient, clientKey, clientsDown, FRAME_GOLD, ofThisGeneration } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { evolutionsOf, itemsFor } from '../evolutions.js'
@@ -73,7 +74,7 @@ import { journalMark, openMapPane, openNewsPane, openRanchPane, openRumoursPane 
 import { isIncubatorPress, LAB_PHOTO, LAB_SPOT, labFolds, pressIncubatorTab } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
-import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
+import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchStand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { depart, pickElmStarter } from './departing.js'
 import { openJohtoIntro } from './johtointro.js'
@@ -107,6 +108,7 @@ import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
 import { isReaderPress, pressReaderTab } from './ruinswork.js'
 import { isCenterPress, pressCenterTab } from './centerwork.js'
 import { isDojoPress, pressDojoTab } from './dojowork.js'
+import { isIcePress, pressIceStand } from './icework.js'
 import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
@@ -198,10 +200,14 @@ export function stepClients($) {
 // The desktop app stops the running turn when you send it a message, and a foe only
 // fights mid-turn, so the desktop band attacks and throws the ball from buttons instead.
 // They can't be disabled, so while the mon is evolving, busy or down they draw dim and a
-// press only says why, as /pokemon catch and attack would.
+// press only says why, as /pokemon catch and attack would. Out of a battle, the mon fainted
+// has its way to a Pokémon Center there instead, but for one Nuzlocke keeps down, and while a foe
+// at a buddy's row has the buttons under that buddy.
 export function battleButtons(elements) {
+  const center = isFainted(S.mon) && !isHealing(S.mon) && !losesFainted(S.mon) && !isAtBuddy(S.wild)
+  if (S.wild?.phase !== 'battle') return center ? [buttonsClient(elements, 'center', [{ key: 'party-center', label: t('🏥 Center'), variant: 'primary' }])] : []
   // Nothing touches a ghost, so it has no buttons
-  if (S.wild?.phase !== 'battle' || S.wild.ghost) return []
+  if (S.wild.ghost) return []
   const dimColor = battleWait() !== null
   // A foe asleep across the way wakes to the Poké Flute, one in the bag as the panes last read it
   const flute = S.wild.asleep && !S.cozy && isOpen('bag') && S.bagRead?.bag?.['Poké Flute'] > 0
@@ -579,6 +585,9 @@ export async function pressButton($, key) {
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()
   if (key === 'ranch-info') return toggleRanchInfo()
+  if (key === 'ranch-stand') return toggleRanchStand()
+  // The ice cream stand's servers in its frame over the meadow picked so, one picked, their register
+  if (isIcePress(key)) return pressIceStand($, key)
   if (key === 'ranch-levels') return toggleRanchLevels($)
   if (key === 'ranch-photo') return replyToast($, (await ranchPhoto($)).text)
   if (key.startsWith('ranch-sizes:')) return setSizesMode($, key.slice('ranch-sizes:'.length))
@@ -597,6 +606,7 @@ export async function pressButton($, key) {
   }
   // The barn's and the statues' spots only show their cards, and an Extras choice already made
   // changes nothing
+  if (key === 'ranch-look-stand') return toggleRanchStand()
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('tab-fold-')) {
@@ -780,7 +790,7 @@ export async function pressButton($, key) {
     return
   }
   // The Lab's Send, for the mon Professor Oak asked for
-  if (key === 'specimen-send') return replyToast($, (await sendAsked($)).text)
+  if (key === 'specimen-send') return replyToast($, S.cozy ? cozyAside("Professor Oak's Lab and his tips").text : (await sendAsked($)).text)
   // Your room set up as you like it
   if (key === 'room-setup-fold' || key.startsWith('room-set:') || key.startsWith('room-thing') || key.startsWith('room-go:') || key === 'room-photo') return pressRoom($, key)
   // Two buttons trading places in the order, as ▲ and ▼ ask, ▼ putting the button after the other
@@ -1043,6 +1053,7 @@ async function pressGuide($, key) {
 // The garden's buttons, set aside in Cozy mode: a berry planted, the ripe ones picked, and its helpers
 async function pressGarden($, key) {
   if (S.cozy) replyToast($, cozyAside('The garden and its berries').text)
+  else if (!gardenOn()) replyToast($, shutReply('garden').text)
   else if (key.startsWith('garden-plant-')) replyToast($, (await plantBerry($, key.slice('garden-plant-'.length))).text)
   else if (key === 'garden-harvest') replyToast($, (await harvestGarden($)).text)
   else if (isGardenPress(key)) await pressGardenTab($, key)
@@ -1092,7 +1103,8 @@ async function pressPages($, key) {
   } else if (key === 'dex-legend-fold') {
     S.mapLegendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) !== true
     await $.store.set(MAP_LEGEND_OPEN_KEY, S.mapLegendOpen)
-    if (S.mapLegendOpen) await openOnly($, dexFolds(), 'marks')
+    // Drawn in the Pokédex only with the map there, else in a Map tab of its own, whose fold shuts none of the Pokédex's
+    if (S.mapLegendOpen && S.mapOn) await openOnly($, dexFolds(), 'marks')
     panesChanged()
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)

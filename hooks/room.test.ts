@@ -502,7 +502,7 @@ test('the bed tells the beddings earned in a line and the two nearest, the rest 
   for (const type of ['down', 'up']) await tab.pointer({ type, x, y, button: 'left', in: 'room-spots' })
   await clock.advance(100)
   const bed = textOf(await tab.drawn()).split('\n')
-  expect(bed).toContain('✓ Fire bedding')
+  expect(bed).toContain('✓ Bedding: Fire')
   expect(bed.filter((line) => line.includes(' bedding · Catch half')).length).toBe(2)
 })
 

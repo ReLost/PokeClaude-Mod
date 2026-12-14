@@ -9,7 +9,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { boxNames, inBox, isAway, isFainted, isGone, isHealing } from '../status.js'
 import { partyList } from '../team.js'
-import { MON_KEY } from '../storekeys.js'
+import { EVOLVED_KEY, MON_KEY, STATS_KEY } from '../storekeys.js'
 
 export const JOB_MODES = ['auto', 'manual', 'none']
 
@@ -32,15 +32,20 @@ const handPicked = (job, name) => {
   const state = jobStates[job]?.()
   return state?.auto === false && state.helper === name
 }
-const keepsIt = (other, job, name) => (handPicked(other, name) !== handPicked(job, name) ? handPicked(other, name) : lastWorked(other, name) >= lastWorked(job, name))
+// Of two that worked it as long ago, or never, the job first by name
+const keepsIt = (other, job, name) => {
+  if (handPicked(other, name) !== handPicked(job, name)) return handPicked(other, name)
+  const [theirs, ours] = [lastWorked(other, name), lastWorked(job, name)]
+  return theirs > ours || (theirs === ours && other < job)
+}
 const workingElsewhere = (job, name) => Object.entries(S.jobWorkers).some(([other, worker]) => other !== job && worker === name && keepsIt(other, job, name))
 
-// A mon that may help at a job: of its kinds, in your Box, out of your party, off the show here and
-// in the session that picked last, no buddy, not kept on the Ranch, neither given to an agent type
+// A mon that may help at a job: of its kinds, in your Box, out of your party, off the show here, in
+// the session that picked last, and in every session open that marks its mon, no buddy, not kept on the Ranch, neither given to an agent type
 // nor out working for a subagent, neither fainted nor healing, neither asked for nor away at the Lab,
 // and not working at another job
 const mayHelp = (job, core, name, party = partyList()) =>
-  core.can(name) && !party.includes(name) && name !== S.mon && name !== S.shownLast && !S.buddies.some((b) => b.name === name) && name !== S.ranchKept && !Object.values(S.partyAgents).includes(name) && !S.crew.some((m) => m.mon === name) && !isFainted(name) && !isHealing(name) && name !== S.labAsking && !isAway(name) && !workingElsewhere(job, name)
+  core.can(name) && !party.includes(name) && name !== S.mon && name !== S.shownLast && !S.shownElsewhere.includes(name) && !S.buddies.some((b) => b.name === name) && name !== S.ranchKept && !Object.values(S.partyAgents).includes(name) && !S.crew.some((m) => m.mon === name) && !isFainted(name) && !isHealing(name) && name !== S.labAsking && !isAway(name) && !workingElsewhere(job, name)
 export function helpersOf(job, core) {
   const party = partyList()
   return boxNames()
@@ -76,8 +81,21 @@ export function rolesStanding(roles, atWork, of) {
   return { working, resting: resting.join() }
 }
 // How the helpers are picked: taking turns by themselves, by hand, or none at all, as one picked by
-// hand that left your Box for good is none
-export const modeOf = (state) => (state.auto ? 'auto' : state.helper && inTheBox(state.helper) ? 'manual' : 'none')
+// hand that left your Box for good has them take turns again
+export const modeOf = (state) => (state.auto || (state.helper && !inTheBox(state.helper)) ? 'auto' : state.helper ? 'manual' : 'none')
+// Whether a mon is in your Box as saved, neither dead nor run away, so one evolved, traded or
+// released in another session meanwhile counts as it stands there; one evolving counts as the kind
+// it becomes, its record moved before the jobs' picks are; every one with the Box unread
+export async function savedBox($) {
+  const stats = await $.store.get(STATS_KEY)
+  const evolved = await $.store.get(EVOLVED_KEY)
+  const read = stats != null && typeof stats === 'object'
+  const kept = (name) => Boolean(stats[name]) && typeof stats[name] === 'object' && !stats[name].dead && !stats[name].ranAway
+  return (name) => !read || kept(name) || (typeof evolved?.[name] === 'string' && kept(evolved[name]))
+}
+// The state with one picked by hand that left your Box as saved for good taking turns again, the
+// Box as savedBox gives it
+export const turnsAgain = (state, inSave) => (!state.auto && state.helper && !inSave(state.helper) ? { ...state, auto: true } : state)
 // One picked by hand that can't work now, in your party, on show, at the Lab, kept on the Ranch, at
 // another job, or down, to work again once it can
 export const awayOf = (job, core, state) => (modeOf(state) === 'manual' && !pickedOf(job, core, state) ? state.helper : null)

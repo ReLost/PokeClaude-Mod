@@ -4,6 +4,7 @@
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
 import { FEED_ITEMS } from '../garden.js'
+import { ICE_CREAM_ITEM } from '../icework.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, itemNamed, itemUse, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS, withItem } from '../items.js'
 import { homeX } from '../layout.js'
@@ -16,7 +17,7 @@ import { isFainted, isGone, isHealing, markActive } from '../status.js'
 import { changeBag, changeTurns, takeItem, withArticle } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { evolveCommand } from './evolving.js'
-import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
+import { befriend, buddyGrew, evolutionDueNow, learnMove, monGrew } from './growth.js'
 import { freshen, saveRecords } from './saving.js'
 import { FOSSILS } from '../errands.js'
 import { itemName, t } from '../i18n.js'
@@ -33,6 +34,7 @@ export async function useCommand($, wanted) {
   const item = at === -1 ? null : itemNamed(words.slice(0, at + 1).join(' '))
   if (!item) return { text: t('Use what? /pokemon bag lists your items.') }
   if (FEED_ITEMS.includes(item)) return { text: t("Your garden's berries and Shuckle's juice go to the next feed: /pokemon feed.") }
+  if (item === ICE_CREAM_ITEM) return { text: t('The Ice Cream goes to your mon the next time you pet it: /pokemon pet.') }
   // A fossil waits for the Cinnabar Lab
   if (FOSSILS[item]) return { text: itemUse(item) + '.' }
   // The Poké Flute plays for whatever is near, never used up
@@ -53,6 +55,7 @@ export async function useCommand($, wanted) {
     S.stats[name] = record
     await saveRecords($, [name])
     await changeBag($, (bag) => withItem(bag, item))
+    if (name === S.mon) evolutionDueNow($)
     return { text: t('You take the Everstone back from {name}.', { name: nameOf(name) }) }
   }
   const bag = bagOf(await $.store.get(BAG_KEY))

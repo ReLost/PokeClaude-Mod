@@ -80,7 +80,7 @@ export const PL_CALLS = {
   'Did you find the sandwich I left on your desk? You were up so late!': 'Kanapka na biurku smakowała? Do późna paliło się u Ciebie światło!',
   'Did the scarecrow reach you? I dressed it in your old clothes, so the Spearow think you are out there!': 'Doszedł strach na wróble? Ubrałam go w Twoje stare ubrania, żeby każdy Spearow myślał, że to Ty pilnujesz grządek!',
   'Did my parcel reach you? That Kadabra card sat in a shoebox in the attic all these years!': 'Doszła moja paczka? Ta karta Kadabry przeleżała tyle lat w pudełku po butach na strychu!',
-  'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?': 'Wszystkie łyżki w kuchni znowu są wygięte… Czy Twoja Kadabra odwiedza nas nocami?',
+  'All the spoons in the kitchen are bent again... Has your Kadabra been visiting at night?': 'Wszystkie łyżki w kuchni znowu są wygięte… Czy Twój Kadabra odwiedza nas nocami?',
   // Her small talk
   'Mr. Mime polished the whole kitchen again. Every single spoon.': 'Mr. Mime znowu wypolerował całą kuchnię. Każdą łyżeczkę.',
   'The neighbor asked about you. I said you are doing great things.': 'Sąsiadka o Ciebie pytała. Powiedziałam, że robisz wielkie rzeczy.',

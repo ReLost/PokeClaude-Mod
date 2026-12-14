@@ -8,6 +8,7 @@
 // friendship and the levels.
 
 import { buttonsClient, clientKey, clientsDown, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, radioButtons } from '../clients.js'
+import { buttonRowCells, cellsOf } from '../cells.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
 import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, nextOutOf, ranchCandidates, ranchLight, FRIEND_TICKS, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, stepRanch } from '../ranch.js'
@@ -42,9 +43,10 @@ import { BAND_MINUTES, levelWords, pointsFor, progressOf, RANCH_LEVEL_MOST, RANC
 import { note } from './journaling.js'
 import { oakExplains } from './lore.js'
 import { FRIENDSHIP, friendshipOf, nameOf } from '../records.js'
-import { giveItem } from './bag.js'
+import { bagNow, giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { befriend } from './growth.js'
+import { iceCreamLine, iceOn, iceSection } from './icework.js'
 import { givenEgg, savedEgg, savedWaiting } from './hatching.js'
 import { claimOnce, freshen, restoreMark, restoreSettled, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
@@ -98,6 +100,8 @@ export function registerRanch(on) {
     S.ranchSentSvg = svg
     // None of the box free to come out: the tab as ever, its words in the meadow's place
     const none = ranch.residents.length === 0
+    // The Bag read for the stand's card, as its next Ice Cream goes by it
+    if (S.iceCart) await bagNow($)
     if (none) S.ranchTip = S.ranchTip === 'photo' ? null : S.ranchTip
     const layer = clientsDown() ? [] : [Client({ key: clientKey('ranch-spots'), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: touchSpotsFor('tab'), rows: (height * PIXEL_PX) / DESKTOP_LINE_PX, columns } })]
     // The ground, as it stays frame after frame, and over it the mons, then the spots a click lands on
@@ -118,12 +122,15 @@ export function registerRanch(on) {
       // As tall as the tab, so the 📷 stands at its very bottom, but for debug's DEBUG row under it
       minHeight: roomUnderIntro(e) - (S.probe ? DEBUG_MARK_ROWS : 0),
       children: [
-        Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ bold: true, children: ['🏡 ' + t('The Ranch')] }), Box({ flexDirection: 'column', children: ranchLevelLines().map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })) }), infoButton(elements), bandButton(elements), extrasButton(elements)] }),
+        Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ bold: true, children: ['🏡 ' + t('The Ranch')] }), Box({ flexDirection: 'column', children: ranchLevelLines().map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })) }), ...(iconsAlone(e) ? [] : titleIcons(elements))] }),
+        // On a narrow tab its icons in a row of their own, so none is pushed past its edge
+        ...(iconsAlone(e) ? [Box({ flexDirection: 'row', gap: 2, children: titleIcons(elements) })] : []),
         // With debug on, its layout buttons in a row of their own, so the title row stays in the tab
         ...(S.probe ? [Box({ flexDirection: 'row', gap: 2, children: layoutButtons(elements) })] : []),
         // Two rows for it whatever it says, so a long one wraps and the meadow keeps its size
         Box({ height: SLOT_ROWS, overflow: 'hidden', children: [Text({ dimColor: true, children: [slotWords()] })] }),
         ...(S.ranchExtras ? [extrasBar(elements)] : []),
+        ...(S.ranchStand && iceOn() ? await iceSection(elements, $) : []),
         S.ranchInfo ? infoList(elements) : none ? Text({ dimColor: true, children: [t('No mon of your box can come out right now: the one on show, buddies, and fainted or healing mons stay off the Ranch.')] }) : meadow,
         ...(none ? [] : [Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements, { key: 'ranch-photo', hover: RANCH_TIP + 'photo', words: S.ranchTip === 'photo' ? t('Photo of the Ranch') : null })] })]),
       ],
@@ -218,6 +225,7 @@ const RANCH_TIPS = {
   info: () => (S.ranchInfo ? t('Back to the meadow') : ranchLevel() < RANCH_LEVEL_MOST ? t('What the Ranch is, and what earns its points') : t('What the Ranch is, and who comes out next')),
   band: () => (S.ranchOnBand ? t('📌 Take off the band') : t('📌 Put on the band')) + ': ' + t('The Ranch on the band while your mon is in the pane'),
   extras: () => (S.ranchExtras ? t('🧺 Close the Extras') : t('🧺 Extras') + ': ' + t('Show or put away what the Ranch earned, and set its biomes')),
+  stand: () => (S.ranchStand ? t('🍦 Close the ice cream stand') : t('🍦 Ice cream stand') + ': ' + t('Who serves at the cart, and how its Ice Cream comes along')),
 }
 // The 📷 in the corner tells its words over itself; the title row's, in the row under it
 export function pointAtRanchButton(name, over) {
@@ -229,6 +237,7 @@ export function pointAtRanchButton(name, over) {
 export function toggleRanchInfo() {
   S.ranchInfo = !S.ranchInfo
   S.ranchExtras = false
+  S.ranchStand = false
   tabChangedAlone(RANCH_PANE_ID)
 }
 
@@ -345,21 +354,46 @@ const PHOTO_ROWS = 2
 const DEBUG_MARK_ROWS = 1
 // The rows the words over the meadow take, always, a long line of what happened since wrapping
 const SLOT_ROWS = 2
+// The columns the title row needs for its words, its level, and its icons as they stand, open or
+// shut, each framed, two between each and the tab's own edges; a tab narrower has the icons in a row
+// under it
+const TITLE_EDGES = 2
+function titleColumns() {
+  const icons = ['ⓘ', bandLabel(), ...(iceOn() ? [standLabel()] : []), extrasLabel()]
+  const parts = [cellsOf('🏡 ' + t('The Ranch')), Math.max(...ranchLevelLines().map(cellsOf)), ...icons.map((label) => buttonRowCells([{ label, frame: FRAME_GREY }]))]
+  return parts.reduce((sum, cells) => sum + cells, 0) + 2 * (parts.length - 1) + TITLE_EDGES
+}
+const iconsAlone = (e) => e.props.bodyColumns < titleColumns()
+const titleIcons = (elements) => [infoButton(elements), bandButton(elements), ...(iceOn() ? [standButton(elements)] : []), extrasButton(elements)]
 function meadowRows(e) {
-  const used = 1 + FRAME_ROWS + (S.probe ? 1 + FRAME_ROWS + 1 + DEBUG_MARK_ROWS : 0) + 1 + SLOT_ROWS + 1 + PHOTO_ROWS
+  const used = 1 + FRAME_ROWS + (iconsAlone(e) ? 1 + 1 + FRAME_ROWS : 0) + (S.probe ? 1 + FRAME_ROWS + 1 + DEBUG_MARK_ROWS : 0) + 1 + SLOT_ROWS + 1 + PHOTO_ROWS
   // The paused buttons' line pushes the meadow down rather than shrinking it, so its things stay put
   return Math.max(LEAST_ROWS, e.props.scroll.bodyRows - introRows(e.requestId, e.props.bodyColumns) - used)
 }
 
 // The button that puts the ranch on the band, or takes it off
 // Its icon alone, so the title row fits the tab, framed gold and saying so while the Ranch is on the band
-const bandButton = (elements) => buttonsClient(elements, 'ranch-band', [{ key: 'ranch-band', label: S.ranchOnBand ? '📌 ' + t('On the band') : '📌', frame: S.ranchOnBand ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'band')
+const bandLabel = () => (S.ranchOnBand ? '📌 ' + t('On the band') : '📌')
+const bandButton = (elements) => buttonsClient(elements, 'ranch-band', [{ key: 'ranch-band', label: bandLabel(), frame: S.ranchOnBand ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'band')
 
 // The button that opens the Extras over the meadow, or closes them, framed gold while they're open
-const extrasButton = (elements) => buttonsClient(elements, 'ranch-extras', [{ key: 'ranch-extras', label: S.ranchExtras ? '🧺 ' + t('Close') : '🧺', frame: S.ranchExtras ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'extras')
+const extrasLabel = () => (S.ranchExtras ? '🧺 ' + t('Close') : '🧺')
+const extrasButton = (elements) => buttonsClient(elements, 'ranch-extras', [{ key: 'ranch-extras', label: extrasLabel(), frame: S.ranchExtras ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'extras')
 export function toggleRanchExtras() {
   S.ranchExtras = !S.ranchExtras
   S.ranchInfo = false
+  S.ranchStand = false
+  tabChangedAlone(RANCH_PANE_ID)
+}
+
+// The button that opens the ice cream stand's frame over the meadow, or closes it, framed gold while
+// it's open, there while the stand serves
+const standLabel = () => (S.ranchStand ? '🍦 ' + t('Close') : '🍦')
+const standButton = (elements) => buttonsClient(elements, 'ranch-stand', [{ key: 'ranch-stand', label: standLabel(), frame: S.ranchStand ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'stand')
+export function toggleRanchStand() {
+  S.ranchStand = !S.ranchStand
+  S.ranchInfo = false
+  S.ranchExtras = false
   tabChangedAlone(RANCH_PANE_ID)
 }
 
@@ -647,6 +681,7 @@ function placeLevelOf(key) {
 
 // The cards of the meadow's things: the badges in their cases, and the Hall of Fame's statues
 function sightCard(what) {
+  if (what === 'stand') return standCard()
   if (what === 'badges') {
     const won = GYMS.filter((gym) => S.gyms[gym.key])
     const johto = JOHTO_GYMS.filter((gym) => S.johtoGyms[gym.key])
@@ -660,6 +695,17 @@ function sightCard(what) {
   const standing = decorOf(S.ranch.width, S.ranch.height).tall.filter((piece) => piece.brought === 'statues').map((piece) => piece.name)
   return [t('🗿 Hall of Fame'), ...(Number.isFinite(at.getTime()) ? [fullDate(at)] : []), andList(standing.map(nameOf))]
 }
+
+// The ice cream stand's card: who serves, what it makes and gives, how far the next Ice Cream is by the
+// Bag as last read, and that a click opens its frame
+const standCard = () => [
+  t('🍦 Ice cream stand'),
+  S.iceWorking ? t('{name} serves here', { name: nameOf(S.iceWorking) }) : S.iceResting ? t('Its servers are resting') : t('No one serves right now'),
+  t('Ice mons from your Box make Ice Cream here while you work.'),
+  t('The next time you pet your mon, it gets one: twice the happiness.'),
+  iceCreamLine(S.bagRead?.bag ?? {}),
+  t(S.ranchStand ? 'A click closes the stand' : 'Click to see its servers'),
+]
 
 // With debug on, buttons beside it to lay the ranch out afresh from a new seed, or as it was first
 const layoutButtons = (elements) =>
@@ -770,7 +816,9 @@ const visitorCard = (v) => [t('{name}, wild', { name: displayName(v.name) }), t(
 
 function touchSpotsFor(where, rowWidth = null) {
   const { width, height, residents } = S.ranch
-  const key = [Math.floor(S.tick / SPOTS_TICKS), width, height, rowWidth, residents.map((r) => r.name).join()].join('|')
+  // The stand's spot and card as its cart, its server, and its frame stand
+  const stand = [Boolean(S.iceCart), S.iceWorking, S.iceResting, Boolean(S.ranchStand)]
+  const key = [Math.floor(S.tick / SPOTS_TICKS), width, height, rowWidth, residents.map((r) => r.name).join(), ...stand].join('|')
   const made = spotsMade[where]
   if (made.key === key) return made.spots
   const spotOf = (s) => ({ press: s.visitor ? 'ranch-look-visitor' : 'ranch-pet-' + s.name, left: s.left, right: s.right, ...(s.top === undefined ? {} : { top: s.top, bottom: s.bottom }), card: where !== 'tab' ? [] : s.visitor ? visitorCard(S.ranch.visitor) : ranchCard(s.name) })

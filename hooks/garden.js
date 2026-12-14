@@ -50,7 +50,7 @@ export const toNextBed = (picked) => (bedsOf(picked) < BEDS_MOST ? BED_AT[bedsOf
 // The berries picked a garden of so many beds has had, as one saved before they were counted
 export const pickedFor = (beds) => (beds > BEDS_START ? BED_AT[Math.min(beds, BEDS_MOST) - BEDS_START - 1] : 0)
 // The beds a garden as saved has: its plots, and a garden of a version before they grew, its three
-// plots a full garden's half, MIGRATED_BEDS, so it gives about what it gave before its beds grew
+// plots a full garden's half, MIGRATED_BEDS
 export const MIGRATED_BEDS = 4
 export function bedsSaved(saved) {
   const plots = Array.isArray(saved?.plots) ? saved.plots.length : 0

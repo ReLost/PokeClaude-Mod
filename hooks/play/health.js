@@ -13,7 +13,7 @@ import { andList, displayName } from '../names.js'
 import { downReply, dueEvolution, FRIENDSHIP, goneLine, healOver, levelOf, nameOf, settleHeal, takeBack } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { hasRunAway, inBox, isDead, isDown, isFainted, isGone, isGuest, isHealing, markActive } from '../status.js'
+import { hasRunAway, inBox, isDead, isDown, isFainted, isGone, isGuest, isHealing, losesFainted, markActive } from '../status.js'
 import { meetJoy } from './calling.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
@@ -45,7 +45,6 @@ export async function killCommand($) {
 }
 
 // Whether a mon fainting is lost for good: under Nuzlocke, but never a guest, which no box holds
-const losesFainted = (name) => S.nuzlockeOn && !isGuest(name)
 // A mon worn down: fainted, or lost for good under Nuzlocke
 export function knockOut($, name) {
   return losesFainted(name) ? loseMon($, name) : faintMon($, name)

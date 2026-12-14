@@ -2172,11 +2172,11 @@ test("with debug on, the layout buttons have a row of their own under the title'
   fresh({ showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map(), probe: false })
   const tab = (tree: unknown) => nodesOf(tree).find((n) => n.type === 'Box' && n.props.paddingX === 1)
   const height = (tree: unknown) => nodesOf(tree).find((n) => n.type === 'Svg')?.props.height
-  const plain = await drawRanch()
+  const plain = await drawRanch(80)
   S.probe = true
   S.paneTrees = new Map()
   S.tick += 40
-  const debug = await drawRanch()
+  const debug = await drawRanch(80)
   expect(JSON.stringify(tab(debug).props.children[0])).not.toContain('ranch-layout')
   expect(JSON.stringify(tab(debug).props.children[1])).toContain('ranch-layout')
   // None with debug off; with it, the framed row, the row between, and debug's DEBUG row under the tab
@@ -2322,7 +2322,7 @@ test("the title row's 📌 and 🧺 are icons alone, so the row fits the tab, th
 test("the title row's ⓘ, 📌, and 🧺 all tell their tips under the row, and moving from one to another keeps the one now under the pointer", async () => {
   fresh({ showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map(), ranchTip: null, ranchInfo: false, ranchExtras: false })
   const tab = (tree: unknown) => nodesOf(tree).find((n) => n.type === 'Box' && n.props.paddingX === 1)
-  const tree = await drawRanch()
+  const tree = await drawRanch(80)
   for (const [key, hover] of [['ranch-info', 'info'], ['ranch-band', 'band'], ['ranch-extras', 'extras']]) {
     const client = nodesOf(tree).find((n) => n.type === 'Client' && n.props.key?.includes(key))
     expect(client.props.props.hoverKey).toBe('ranch-tip:' + hover)
@@ -2331,7 +2331,7 @@ test("the title row's ⓘ, 📌, and 🧺 all tell their tips under the row, and
   const row = async () => {
     S.paneTrees = new Map()
     S.tick += 40
-    return JSON.stringify(tab(await drawRanch()).props.children[1])
+    return JSON.stringify(tab(await drawRanch(80)).props.children[1])
   }
   pointAtRanchButton('info', true)
   expect(await row()).toContain('What the Ranch is, and what earns its points')
@@ -2341,6 +2341,20 @@ test("the title row's ⓘ, 📌, and 🧺 all tell their tips under the row, and
   expect(await row()).toContain('Show or put away what the Ranch earned')
   pointAtRanchButton('extras', false)
   expect(await row()).not.toContain('Show or put away what the Ranch earned')
+})
+
+test("on a tab too narrow for the title row's icons they have a row of their own under it, the meadow shorter for it", async () => {
+  fresh({ showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map(), probe: false })
+  const tab = (tree: unknown) => nodesOf(tree).find((n) => n.type === 'Box' && n.props.paddingX === 1)
+  const height = (tree: unknown) => nodesOf(tree).find((n) => n.type === 'Svg')?.props.height
+  const wide = await drawRanch(80)
+  S.paneTrees = new Map()
+  S.tick += 40
+  const narrow = await drawRanch(40)
+  expect(JSON.stringify(tab(wide).props.children[0])).toContain('ranch-extras')
+  expect(JSON.stringify(tab(narrow).props.children[0])).not.toContain('ranch-extras')
+  expect(JSON.stringify(tab(narrow).props.children[1])).toContain('ranch-extras')
+  expect((height(wide) - height(narrow)) / DESKTOP_LINE_PX).toBe(1 + 1 + FRAME_ROWS)
 })
 
 test("Clients drawn anew forget the pointer over them, so no tip sticks", () => {

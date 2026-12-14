@@ -579,7 +579,7 @@ export const PL_REPLIES = {
   '{name} is already as happy as can be.': '{name} jest już szczęśliwy, jak tylko się da.',
   'Not now, {wild} is right there!': 'Nie teraz, {wild} jest tuż obok!',
   'You toss {name} {aBerry} {emoji} from your garden': '{name} dostaje od Ciebie {berry} {emoji} z Twojego ogrodu',
-  'You give {name} the Berry Juice {emoji} {shuckle} made': '{name} dostaje od Ciebie Berry Juice {emoji}, który zrobił {shuckle}',
+  'You give {name} the Berry Juice {emoji} {shuckle} made': '{name} dostaje od Ciebie Berry Juice {emoji}, który robi {shuckle}',
   'You toss {name} {aBerry} {emoji}': '{name} dostaje od Ciebie {berry} {emoji}',
   '. {name} is already full, so it nibbles half and drops the rest to {buddies}.': '. {name} jest już najedzony, więc skubie połowę, a resztę zrzuca dla: {buddies}.',
   '. {name} is already full, so it just nibbles it.': '. {name} jest już najedzony, więc tylko ją skubie.',
@@ -590,14 +590,14 @@ export const PL_REPLIES = {
   'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.':
     'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. /pokemon showall on otwiera od razu wszystkie funkcje, a /pokemon mode trainer pokazuje tylko mony z Twojego Boxa.',
   "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, research tasks, Journal, Professor Oak's Lab, or your room. /pokemon mode trainer brings them back as they were.":
-    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń, fabuły, zadań badawczych, Dziennika, Laboratorium Prof. Oaka i Twojego pokoju. /pokemon mode trainer przywraca je takie, jakie były.',
+    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń, fabuły, zadań badawczych, Dziennika, Laboratorium Profesora Oaka i Twojego pokoju. /pokemon mode trainer przywraca je takie, jakie były.',
   'Trainer mode is on: you show only the mons in your box.': 'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa.',
   'Free mode is on: you can show any mon from the Pokédex, as a guest until you catch one. Features open with your Trainer level, or all at once with Open everything at once in Settings.':
     'Tryb Free włączony: możesz wystawić dowolnego mona z Pokédexu, jako gościa, dopóki go nie złapiesz. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez „Otwórz wszystko od razu” w Ustawieniach.',
   'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.':
     'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz, i pobrać kolejne przez /pokemon new. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
   "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, Professor Oak's Lab, and your room set aside until another mode.":
-    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia, a przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, trasy, zlecenia, fabuła, zadania badawcze, Dziennik, Laboratorium Prof. Oaka i Twój pokój czekają na inny tryb.',
+    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia, a przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, trasy, zlecenia, fabuła, zadania badawcze, Dziennik, Laboratorium Profesora Oaka i Twój pokój czekają na inny tryb.',
   "Trade codes carry only the 151 kinds in their usual form, so {name} can't be traded.": 'Kody wymiany obejmują tylko 151 gatunków w zwykłej postaci, więc tej formy ({name}) nie da się wymienić.',
   'Pick trainer, free, or cozy, like /pokemon mode trainer.': 'Wybierz trainer, free albo cozy, np. /pokemon mode trainer.',
   'A gentle start. Wild mons hit softly and only now and then, HP comes back within half an hour, the Pokémon Center heals in a minute, and a mon left hungry and lonely faints after 3 hours.':
@@ -622,7 +622,7 @@ export const PL_REPLIES = {
 
   // Professor Oak's notes
   'Professor Oak has told you nothing yet. His news comes under the scene as you play.': 'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści pojawiają się pod sceną, gdy grasz.',
-  "…and {n} older, in Professor Oak's Lab.": (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Laboratorium Prof. Oaka.',
+  "…and {n} older, in Professor Oak's Lab.": (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Laboratorium Profesora Oaka.',
   'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.':
     'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści przychodzą w powiadomieniach, gdy grasz, i czekają tu na Ciebie.',
   '…and {n} older.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + '.',
@@ -711,4 +711,7 @@ export const PL_REPLIES = {
     'Sygnał przechodzi w dziwne wołanie: dziki {unown} jest w drodze.',
   'The signal clears into a strange call, and something glitters in it: a shiny wild {unown} is on its way.':
     'Sygnał przechodzi w dziwne wołanie, a coś w nim połyskuje: dziki shiny {unown} jest w drodze.',
+  'The Ice Cream goes to your mon the next time you pet it: /pokemon pet.': 'Lód w wafelku czeka na następne głaskanie: /pokemon pet.',
+  '{name} gets an Ice Cream 🍦 from the stand too!': '{name} dostaje też lód w wafelku 🍦 z lodziarni!',
+  '🔒 The ice cream stand opens with the Ranch, at {goal} species caught: {n}/{goal} so far.': '🔒 Lodziarnia otworzy się razem z Ranczem, przy {goal} złapanych gatunkach: na razie {n}/{goal}.',
 }

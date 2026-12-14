@@ -96,6 +96,8 @@ async function celebrateJourney($) {
   const years = Number.isFinite(start) ? yearsOn(start, S.nowMs) : 0
   const year = new Date(S.nowMs).getFullYear()
   if (years === 0 || (await $.store.get(JOURNEY_CELEBRATED_KEY)) === year || !(await claimed($, JOURNEY_CLAIM_KEY))) return
+  // Read again under the claim, as a session that claimed a moment before may have celebrated it
+  if ((await $.store.get(JOURNEY_CELEBRATED_KEY)) === year) return
   await $.store.set(JOURNEY_CELEBRATED_KEY, year)
   S.cakeYears = years
   S.cakeDue = true

@@ -13,7 +13,7 @@ import { backupLine, backupsText } from '../texts.js'
 import { fleeWild } from './battling.js'
 import { syncBuddies } from './buddying.js'
 import { cardsDir } from './photo.js'
-import { isWindows } from './host.js'
+import { isWindows, runOnHost } from './host.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
@@ -239,7 +239,7 @@ export async function cardPngCommand($) {
   const started = await $.clock.now()
   for (const browser of await browsersOf($, windows)) {
     const argv = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=' + PNG_SIZE.join(','), '--screenshot=' + native(png), fileUrl(page)]
-    const { exitCode } = await $.process.run(argv, { timeoutMs: 60000 }).catch(() => ({ exitCode: -1 }))
+    const { exitCode } = await runOnHost($, argv, { timeoutMs: 60000 }).catch(() => ({ exitCode: -1 }))
     // Written now, not a picture left from an earlier run
     const fresh = exitCode === 0 && (await $.fs.stat(png).then((s) => s.size > 0 && s.mtimeMs >= started - 2000).catch(() => false))
     if (fresh) {
@@ -259,7 +259,7 @@ async function browsersOf($, windows) {
     const roots = [await $.env.get('ProgramFiles(x86)'), await $.env.get('ProgramFiles'), await $.env.get('LOCALAPPDATA')].filter(Boolean)
     return roots.flatMap((root) => [root + '\\Microsoft\\Edge\\Application\\msedge.exe', root + '\\Google\\Chrome\\Application\\chrome.exe'])
   }
-  const { stdout } = await $.process.run(['uname', '-s']).catch(() => ({ stdout: '' }))
+  const { stdout } = await runOnHost($, ['uname', '-s']).catch(() => ({ stdout: '' }))
   if (stdout.trim() === 'Darwin') return ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Chromium.app/Contents/MacOS/Chromium']
   return ['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge']
 }
@@ -269,7 +269,7 @@ async function browsersOf($, windows) {
 // elsewhere
 function revealOnHost($, path, windows) {
   if (windows) return openOnHost($, path.replace(/\/[^/]*$/, ''), true)
-  return $.process.run(['open', '-R', path]).catch(() => $.process.run(['xdg-open', path.replace(/\/[^/]*$/, '')]))
+  return runOnHost($, ['open', '-R', path]).catch(() => runOnHost($, ['xdg-open', path.replace(/\/[^/]*$/, '')]))
 }
 
 // The card's frame color by theme, or default for the card's own red, saved for every card; false
@@ -333,10 +333,10 @@ export async function openFolderReply($, dir, none) {
 export async function openOnHost($, path, folder = false) {
   // A path on a drive letter is Windows, whatever the environment tells
   const windows = /^[A-Za-z]:[\\/]/.test(path) || (await isWindows($))
-  if (windows && folder) return $.process.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', showFolderScript(path.replaceAll('/', '\\'))], { timeoutMs: 15000 })
-  if (windows) return $.process.run(['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
-  const { stdout } = await $.process.run(['uname', '-s'])
-  return $.process.run([stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])
+  if (windows && folder) return runOnHost($, ['powershell', '-NoProfile', '-NonInteractive', '-Command', showFolderScript(path.replaceAll('/', '\\'))], { timeoutMs: 15000 })
+  if (windows) return runOnHost($, ['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
+  const { stdout } = await runOnHost($, ['uname', '-s'])
+  return runOnHost($, [stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])
 }
 
 // The desktop's card button: a fresh Trainer Card, opened in the browser

@@ -385,6 +385,12 @@ export function eyesOf(mon, variant, view, frame) {
   return own?.[view]?.[frame] ?? null
 }
 
+// The row under a mon's eyes facing you, the lowest of its frames standing, or null with none marked
+export function eyesBottomOf(mon, variant, frames) {
+  const bottoms = frames.flatMap((_, frame) => (eyesOf(mon, variant, 'idle', frame) ?? []).map(([, y, , h]) => y + h))
+  return bottoms.length > 0 ? Math.max(...bottoms) : null
+}
+
 // Eyes drawn as lines, shut already, so EYES leaves them out and sleep leaves them be. A
 // shrunk band keeps them all the same. Boxes as in EYES, the same for both variants.
 const LINE_EYES = {

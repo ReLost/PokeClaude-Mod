@@ -254,6 +254,21 @@ test("on the band the small Egg stands alone, the Eggs waiting behind it told in
   expect((await clientIn(line, 'battle')).props.buttons.map((b) => b.key)).toEqual(['catch', 'attack'])
 })
 
+test('the mon fainted has 🏥 Center where Catch and Attack stand, a press taking it to a Pokémon Center', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { saved, clock } = await startedWith($, on, { pane: false, debug: true, stats: { haunter: { ...STATS.haunter, fainted: { ms: 0, at: 0 } } } })
+  const band = await $.ui.mount({
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 6, bodyColumns: 120, scroll: { offset: 0, bodyRows: 6 }, view: {} },
+  })
+  await clock.advance(100)
+  expect((await clientIn(band, 'center')).props.buttons).toEqual([{ key: 'party-center', label: '🏥 Center', variant: 'primary' }])
+  await band.press({ key: 'party-center', in: 'center' })
+  await clock.advance(1000)
+  expect(saved.stats.haunter.healing?.until).toBeGreaterThan(0)
+  expect(nodesOf(await band.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'center')).toBe(false)
+})
+
 test("on the band the meters keep the battle buttons' width, the picture stands on the row's floor, and the card over it is one line", async ($, on) => {
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { clock } = await startedWith($, on, { pane: false, debug: true })
@@ -1256,6 +1271,7 @@ test("What's new opens in front once after an update, and /pokemon news again an
   expect(opened).toContain('whatsnew')
   expect(focused).toContain('whatsnew')
   expect(saved.newsSeen).toBe(LATEST_NEWS)
+  expect(saved.newsTold).toBe(LATEST_NEWS)
   const tab = await mount($, 'whatsnew', "What's new")
   const drawn = JSON.stringify(await tab.drawn())
   expect(drawn).toContain(LATEST_NEWS)
@@ -1270,6 +1286,12 @@ test("a version seen past the mod's own, as a later build gone back from leaves,
   const { saved, opened } = await startedWith($, on, { newsSeen: '9.9.9', pane: true })
   expect(saved.newsSeen).toBe(LATEST_NEWS)
   expect(opened).not.toContain('whatsnew')
+})
+
+test("What's new told for this version stays told though an older session open set the news seen back to its own", async ($, on) => {
+  const { saved, opened } = await startedWith($, on, { newsSeen: '1.0.0', newsTold: LATEST_NEWS, pane: true })
+  expect(opened).not.toContain('whatsnew')
+  expect(saved.newsSeen).toBe('1.0.0')
 })
 
 // A version's minor series, like 0.94 for 0.94.2
@@ -1310,7 +1332,10 @@ test("What's new shows what came since the version you had before, a gold line n
   const text = await run($, 'news all')
   expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf('\n' + NEWS[1].version))
   expect(text.indexOf('── ' + label + ' ──')).toBeLessThan(text.indexOf('\n' + before))
-  expect(await run($, 'news')).not.toContain(label)
+  // /pokemon news says those since the version before, the line under them, and no older
+  const since = await run($, 'news')
+  expect(since.indexOf('── ' + label + ' ──')).toBeGreaterThan(since.indexOf(NEWS[1].version + '\n'))
+  expect(since).not.toContain(NEWS[NEWS.length - 1].version + '\n')
 })
 
 test("What's new marks the version last run when it brought no news of its own, past the news last seen", async ($, on) => {
@@ -1372,15 +1397,18 @@ test("What's new frames each update's headline under its version by its rank: gr
   expect(newsText(NEWS.filter((n) => n.version === '0.95.5'))).toContain("0.95.5\n  [🎁 Mom's boxes]\n  • ")
 })
 
-test("What's new past ten versions since the version before shows the ten latest without the gold line, which shows once every update does", async ($, on) => {
+test("What's new past ten versions since the version before shows every one since it over the gold line, as /pokemon news does", async ($, on) => {
   const before = NEWS[12].version
   await startedWith($, on, { newsSeen: before, pane: true })
   const view = await mount($, 'whatsnew', "What's new")
   const label = 'Your version before: ' + before
   const drawn = JSON.stringify(await view.drawn())
-  expect(drawn).toContain('"' + NEWS[9].version + '"')
-  expect(drawn).not.toContain('"' + NEWS[10].version + '"')
-  expect(drawn).not.toContain(label)
+  expect(drawn).toContain('"' + NEWS[11].version + '"')
+  expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[11].version + '"'))
+  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + before + '"'))
+  const said = await run($, 'news')
+  expect(said).toContain(NEWS[11].version + '\n')
+  expect(said.indexOf('── ' + label + ' ──')).toBeGreaterThan(said.indexOf(NEWS[11].version + '\n'))
   await view.press({ key: 'news-all', in: 'news-all' })
   const all = JSON.stringify(await view.drawn())
   expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[11].version + '"'))

@@ -6,6 +6,7 @@
 import { betterParcel, parcelItem } from '../calls.js'
 import { betterParcelOdds, COURIER_JOBS, COURIER_KNACKS, COURIER_ROLES, courierWorkOf, ERRAND_LEG_MS, legsOn, morningCome, morningMon, PARCEL_AFTER_MS, POSTCARD_GIFTS, POSTCARD_LEG_MS, POSTCARD_LINES, scoutable, scoutsFor, todayOf } from '../courierwork.js'
 import { dayKey } from '../dates.js'
+import { dayStill } from '../workdays.js'
 import { encounterOf, isCaught, wildForm } from '../dex.js'
 import { ERRANDS, errandStepsLeft } from '../errands.js'
 import { t } from '../i18n.js'
@@ -76,9 +77,9 @@ const scoutableHere = (dex) => {
 // The day flown on, the courier and its work given: the day's first turn scouting today's place,
 // Mom's parcel due once it flew far enough, and its legs flown toward an errand and a postcard,
 // each kept short of done while it has none to bring. A day saved later than today, as a clock set
-// back has it, is the day still, so nothing comes twice.
+// back has it, is the day still, so nothing comes twice, unless further ahead than tomorrow.
 function flownOn(work, { name, flown, dex, today: now }) {
-  const today = work.day?.key > now ? work.day.key : now
+  const today = dayStill(work.day?.key, now) ? work.day.key : now
   const was = todayOf(work, today)
   const day = { ...was, flown: was.flown + flown, by: was.by ?? name }
   if (work.day?.key !== today) day.mon = morningMon(scoutableHere(dex), (key) => isCaught(dex[key]), Math.random())
@@ -106,6 +107,8 @@ export async function couriersTurn($, workMs) {
 }
 // What a courier brought on a turn, told in the Journal
 async function broughtBy($, name, { parcel, errands, postcards, scouted, today }) {
+  // A backup put back since the work was saved holds none of it, so nothing is brought into it
+  if (!(await restoreSettled($))) return
   const courier = nameOf(name)
   if (scouted) note($, 'wild', '🌅 ' + t('{name} scouted {place} today: {an} is about, and comes by more often.', { name: courier, place: visitNow()?.name ?? '', ...monWords(scouted) }))
   if (parcel) {
@@ -147,7 +150,7 @@ export function morningPick(dex) {
 // any of them, of any rank, for this session once debug's /pokemon courier test asked for it
 const scoutToday = () => (S.courierWork?.scout?.key === dayKey(S.nowMs) ? S.courierWork.scout : null)
 // Whether today's scout was sent, as one saved for a later day, a clock set back, counts too
-const scoutSent = (scout) => scout?.key >= dayKey(S.nowMs)
+const scoutSent = (scout) => dayStill(scout?.key, dayKey(S.nowMs))
 export const scoutsNow = () => (couriersOn() && S.courierWork && !scoutSent(S.courierWork.scout) ? couriers().filter((name) => S.courierAnyRank || scoutsFor(S.courierWork.roles.flying, name)) : [])
 // A courier sent to find a mon of today's place, the best of those that may go: as { sent, mon },
 // the scout sent or null as none may go now, and the mon's key or null as it isn't one of the place's

@@ -75,6 +75,36 @@ test("a helper's rank reached is told in the Journal", async ($, on) => {
   expect(notes(saved)).toContain('🏥 Chansey rises to Center aide at the Pokémon Center!')
 })
 
+test('a helper picked by hand that died in a Nuzlocke has the helpers take turns again, /pokemon joy saying so', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { ...withMons('chansey').stats, clefairy: { dead: true } }
+  const normal = { helper: 'clefairy', auto: false, helpers: {} }
+  const { saved, clock } = await startedWith($, on, { ...BASE, stats, centerWork: { roles: { normal } } }, {}, { now: NOON })
+  expect(await run($, 'joy')).not.toContain('🚫')
+  await turn($, clock)
+  expect(saved.centerWork.roles.normal).toMatchObject({ auto: true, helper: 'chansey' })
+  expect(saved.centerWork.roles.normal.helpers.chansey.dug).toBeGreaterThan(0)
+})
+
+test("the only session open saves the helpers' work with no claim written", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('chansey') }, {}, { now: NOON })
+  await turn($, clock)
+  expect(saved.centerWork.roles.normal.helpers.chansey.dug).toBeGreaterThan(0)
+  expect(saved.centerWorkClaim).toBeUndefined()
+})
+test("with another session open the helpers' work is saved under its claim", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('chansey'), sessions: { other: { at: NOON, place: 'other', mon: 'rattata' } } }, {}, { now: NOON })
+  await turn($, clock)
+  expect(saved.centerWork.roles.normal.helpers.chansey.dug).toBeGreaterThan(0)
+  expect(saved.centerWorkClaim?.by).toBeTruthy()
+})
+test("a session gone quiet past its mark's time counts for none, the helpers' work saved with no claim", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('chansey'), sessions: { other: { at: NOON - 2 * 60000, place: 'other', mon: 'rattata' } } }, {}, { now: NOON })
+  await turn($, clock)
+  expect(saved.centerWork.roles.normal.helpers.chansey.dug).toBeGreaterThan(0)
+  expect(saved.centerWorkClaim).toBeUndefined()
+  expect(Object.keys(saved.sessions)).not.toContain('other')
+})
+
 test('a helper evolving helps on as what it became', { timeoutMs: 60000 }, async ($, on) => {
   const stats = { ...STATS, chansey: { xp: 1000, caught: true, ...FED, evolveOwed: 'blissey' } }
   const normal = { helper: 'chansey', auto: false, helpers: { chansey: { dug: 0, at: 0, total: 50 } } }

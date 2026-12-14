@@ -213,6 +213,15 @@ test("Mom's parcel comes once a day, and Cozy mode, which sets items aside, has 
   expect(toasts.some((toast) => toast.includes('from Mom'))).toBe(false)
 })
 
+test("Mom's parcel marked a month ahead, as a clock set wrong once leaves, is passed, and she sends today's", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, calls: { mom: -7 * HOUR, parcel: dayKey(31 * 24 * HOUR) } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await view.press({ key: 'phone', in: 'phone' })
+  await view.press({ key: 'call-mom', in: 'phone-contacts' })
+  await clock.advance(2000)
+  expect(saved.calls.parcel).toBe(dayKey(0))
+})
+
 test('in Cozy mode Mom sends no parcel', { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock, toasts } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'cozy' })
   const view = await mount($, 'pokemon', 'Pokémon')

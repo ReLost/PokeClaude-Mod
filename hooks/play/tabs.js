@@ -32,7 +32,7 @@ import { holdTab, oakNotesOf, roomUnderIntro } from './guide.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
-import { beforeAt, beforeLabel, groupsOf, headlineOf, NEWS, newsFitting, newsText, seriesUnder } from '../news.js'
+import { beforeAt, beforeLabel, groupsOf, headlineOf, NEWS, newsFitting, newsText, sinceNews } from '../news.js'
 import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
 import { caughtShiny, GLYPHS, hasGlyph, isFull, LETTERS, letterName, lettersCaught, PANELS, reportGlyphs } from '../unown.js'
 import { panelCluesOf } from './unown.js'
@@ -124,9 +124,6 @@ const SENT_SHOWN = 5
 // under them that the Pokédex doesn't, the card, quests, trades, and the release bin
 const BOX_BUDGET = PAGE_BUDGET - 10000
 
-// What's new draws the updates since the version you had before, this many at most, /pokemon news
-// all every one
-const NEWS_SHOWN = 10
 // The frame of the headline of an update that brought something big
 const FRAME_FEATURE = '#6fa8dc'
 // The frame of a headline by its update's rank, and whether its words take the frame's color
@@ -601,6 +598,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('The garden and its berries').text] })
+    if (!isOpen('garden')) return Text({ children: [shutReply('garden').text] })
     // A redraw with nothing changed sent as it was, the garden not read
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
@@ -623,6 +621,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('Gyms').text] })
+    if (!isOpen('gyms')) return Text({ children: [shutReply('gyms').text] })
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
     await loadGyms($)
@@ -843,9 +842,9 @@ export function registerTabs(on) {
     // An entry under another opens with a short dim rule, short so it isn't the full one over the button
     const entry = (n, ruled = false) => Box({ flexDirection: 'column', children: [...(ruled ? [Text({ dimColor: true, children: ['─'.repeat(10)] })] : []), Text({ bold: true, children: [n.version] }), ...groupsOf(n).flatMap((g) => [headline(g), ...g.items.map((item) => Text({ children: ['• ' + t(item)] }))])] })
     const at = beforeAt(NEWS, S.newsBefore)
-    const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
-    // Every update as many as a drawn tree holds, the older ones left to /pokemon news all
-    const shown = S.newsAll ? newsFitting(NEWS, (n) => JSON.stringify(entry(n, true)).length) : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
+    // The updates since the version you had before, or every one, as many as a drawn tree holds, the
+    // older ones left to /pokemon news all
+    const shown = newsFitting(S.newsAll ? NEWS : sinceNews(NEWS, S.newsBefore), (n) => JSON.stringify(entry(n, true)).length)
     // The gold line under what came since it, so only while all of that shows
     const line = at > 0 && at <= shown.length ? sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD) : null
     const entries = shown.map((n, i) => entry(n, i > 0 && !(line && i === at)))
@@ -865,9 +864,10 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return elements.Text({ children: [settingsText()] })
     const held = heldPane(e)
     if (held) return held
-    // The save's health read again a minute at most after the last, as it reads every backup
+    // The save's health read again a minute at most after the last, as it reads every backup, and
+    // in the language of the moment
     const now = await $.clock.now()
-    if (!S.saveHealth || now - S.saveHealth.at > HEALTH_MS) S.saveHealth = { at: now, health: await saveHealth($) }
+    if (!S.saveHealth || now - S.saveHealth.at > HEALTH_MS || S.saveHealth.language !== S.language) S.saveHealth = { at: now, language: S.language, health: await saveHealth($) }
     timeDrawFromNow(e)
     return holdTab(elements, e, settingsScreen(elements, e.props.bodyColumns, S.saveHealth.health))
   })
@@ -1234,6 +1234,7 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
+    if (!isOpen('bag')) return elements.Text({ children: [shutReply('bag').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: [bagText(await shownBag($))] })
     return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await shownBag($)))
   })
@@ -1245,6 +1246,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('The journal and its notes').text] })
+    if (!isOpen('journal')) return Text({ children: [shutReply('journal').text] })
     if (S.journalUnread > 0 && (await $.ui.panes()).find((p) => p.id === JOURNAL_PANE_ID)?.isShown) {
       S.journalUnread = 0
       openJournalPane($).catch((err) => logOnce($, err))

@@ -40,7 +40,7 @@ import { RANCH_POINTS, ranchPerks } from './ranchlevel.js'
 import { terrainNow } from './terrain.js'
 import { favoriteBerryOf } from './records.js'
 import { BERRY_SOONER, campfireSize, FIND_MORE, friendsOf, JOB_SIGNS, jobOf, jobsOut, PAL_MOMENTS, palKey } from './ranchlife.js'
-import { bitStamps, fireworksNow, fireworkStamps, HALLOWEEN_MOON, heatStamps, isRaining, isSnowing, rainbowStamps, rainStamps } from './weather.js'
+import { bitStamps, fireworksNow, fireworkStamps, HALLOWEEN_MOON, heatStamps, isRaining, isSnowing, rainbowStamps, rainStamps, seasonOf } from './weather.js'
 import { MOON_WIDTH, moonLit, moonStamp } from './moon.js'
 import { MON_TYPES } from './types.js'
 import { researchOn, researchSaw } from './research.js'
@@ -48,6 +48,8 @@ import { NPC_SIZE, npcStamp } from './npc-art.js'
 import { heightOf, homeOf, ovalBox, ranchZones, seeded, SPILL, terrainOvals, widthOf, zoneAt, zoneOf } from './ranchlayout.js'
 import { barnOf, barnStage, BED_STEP, BOULDER, DECOR_INKS, decorOf, extraOf, FIRE_PIT, hashOf, hidden, hidingAny, HOUSE, idOf, LAVA_ROCK, LAYOUT_BASE, meadowLook, overlaps, PALM, shownBadges, SNOW_PINE, SNOWMAN, theme, TREE, VANE } from './ranchmeadow.js'
 import { stampsSvg } from './svg.js'
+import { CART_INSET, cartStamps, coneStamp, SERVER_LIFTS } from './icecart.js'
+import { eyesBottomOf } from './eyes.js'
 
 // The Ranch opens with the Box and RANCH_SPECIES species caught, a goal of its own past the Box;
 // Cozy mode, with no goals to chase, and show-all open it with the Box
@@ -410,6 +412,8 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
   if (rewards && (!night || (seen && jobs.has('warm') && !isRaining())) && S.tick % FRIEND_TICKS === 0 && out.length > 0) ranch.events.push({ kind: 'friend', names: out.map((r) => r.name), amount: 1, time: true })
   stepVisitor(ranch, night, random)
   stepTrainer(ranch, night)
+  // The stand's guests off again once no one serves at it
+  if (!S.iceWorking) for (const o of ranch.residents) if (o.doing === 'cone') Object.assign(o, { doing: null, until: S.tick })
   stepOak(ranch, night)
   // Your birthday's confetti as the meadow is first seen that day
   const today = new Date(S.nowMs).toDateString()
@@ -632,6 +636,8 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
     }
     // On your birthday now and then to the cake
     if (!night && !isRaining() && birthdayToday() && random() < PARTY_ODDS && goParty(ranch, r)) continue
+    // By day now and then off to the ice cream stand while one serves at it, for a cone
+    if (!night && !isRaining() && S.iceWorking && random() < STAND_ODDS && goForIceCream(r)) continue
     if (wayOfItsKind(ranch, r, night, random)) continue
     // A friend out is sought first, now and then to play tag with, one standing near in its zone
     const friends = friendsOf(r.name).map((name) => othersOf(r).find((o) => o.name === name)).filter(Boolean)
@@ -807,8 +813,9 @@ const PUDDLE_ODDS = 1 / 2
 const PUDDLES = 4
 const PUDDLE = ['.pppp.', 'pPpppp', '.pppp.']
 const PUDDLE_INKS = { dark: { p: 0x3a5a88, P: 0x6a8ac0 }, light: { p: 0x8ab4e0, P: 0xc4dcf4 } }
-// Whether a box lies on one of the things the levels brought, the campfire, the bench, and the rest
-const onBrought = (decor, box, pad) => [...decor.tall, ...decor.flat].some((piece) => piece.brought && overlaps(box, piece, pad))
+// Whether a box lies on one of the things the levels brought, the campfire, the bench, and the rest,
+// or where the ice cream stand's cart stands
+const onBrought = (decor, box, pad) => [...decor.tall, ...decor.flat].some((piece) => piece.brought && overlaps(box, piece, pad)) || [decor.spots.get('icecart')].some((cart) => cart && overlaps(box, cart, pad))
 let puddlesMade = { key: null, spots: [] }
 function puddlesOf(width, height) {
   const key = width + '|' + height + '|' + (S.ranchSeed ?? 1) + '|' + meadowLook()
@@ -1293,8 +1300,38 @@ const DOINGS = {
   trainer: { mood: 'stand', ticks: null },
   party: { mood: 'stand', ticks: [400, 800] },
   moon: { mood: 'stand', ticks: [400, 800] },
+  cone: { mood: 'stand', ticks: [400, 800] },
 }
 const doingNow = (r, doing) => r.doing === doing && r.doingAt !== null && r.doingAt !== undefined
+
+// The ice cream stand's guests: one now and then off to stand beside its cart, either side of it,
+// a little in front, a cone in its hand once there, no more than GUESTS_MOST at once
+const STAND_ODDS = 1 / 10
+const GUESTS_MOST = 2
+function goForIceCream(r) {
+  const { width, height, residents } = S.ranch
+  const cart = S.iceWorking ? decorOf(width, height).spots.get('icecart') : null
+  if (!cart || residents.filter((o) => o.doing === 'cone').length >= GUESTS_MOST) return false
+  const w = widthOf(r.name)
+  const y = Math.min(height, cart.base + 2)
+  // A side another guest took left to it
+  const right = (x) => x > (cart.left + cart.right) / 2
+  const taken = residents.filter((o) => o.doing === 'cone' && o.target).map((o) => right(o.target.x))
+  const at = [cart.right - CART_INSET + 1, cart.left + CART_INSET - w - 1].filter((x) => !taken.includes(right(x))).map((x) => ({ x, y })).find((p) => p.x >= 0 && p.x <= width - w && standable(r.name, p))
+  if (!at) return false
+  goDo(r, 'cone', at)
+  return true
+}
+// The cart where the meadow keeps its room while the stand is up, the one serving behind its counter,
+// its parasol snowed on in winter; among the mons by its base, so one in front stands over it
+function standStamps(width, height) {
+  const spot = S.iceCart ? decorOf(width, height).spots.get('icecart') : null
+  if (!spot) return []
+  const name = S.iceWorking && S.stats[S.iceWorking] ? S.iceWorking : null
+  const idle = name ? SPRITES[name].variants[variantOf(name)].idle : null
+  const server = name ? { rows: mirrored(frameAt(idle, S.tick * TICK_MS)), colors: COLORS[name][variantOf(name)], eyesBottom: eyesBottomOf(name, variantOf(name), idle), lift: SERVER_LIFTS[name] } : null
+  return [{ y: spot.base, stamps: cartStamps({ left: spot.left + CART_INSET, base: spot.base - 1, server, rise: spot.rise, snow: seasonOf(S.nowMs) === 'winter' || isSnowing(S.nowMs), look: theme() }) }]
+}
 function goDo(r, doing, target, more = {}) {
   Object.assign(r, { mood: 'walk', target, doing, doingAt: null, ...more })
 }
@@ -2256,7 +2293,7 @@ export function ranchStamps() {
   const hiding = hidingAny([...residents, ...(S.ranch.visitor ? [S.ranch.visitor] : [])], width, height).map((piece) => ({ y: piece.base, stamps: [stamp(piece.left, piece.top, piece.art, DECOR_INKS[theme()])] }))
   const visitor = S.ranch.visitor ? [{ y: S.ranch.visitor.y, stamps: residentStamps(S.ranch.visitor, Math.round(S.ranch.visitor.x), S.ranch.visitor.y, null) }] : []
   // A flier drawn up in the air, by its depth on the ground
-  const mons = [...residents.map((r) => ({ y: r.y, stamps: residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents)) })), ...visitor, ...campfire(width, height), ...snowmanStamps(), ...trainerOnMeadow(), ...oakOnMeadow(), ...cakeOnMeadow(), ...propsOnMeadow()]
+  const mons = [...residents.map((r) => ({ y: r.y, stamps: [...(doingNow(r, 'cone') ? [coneStamp(Math.round(r.x), r.y, [widthOf(r.name), heightOf(r.name)], theme())] : []), ...residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents))] })), ...visitor, ...campfire(width, height), ...standStamps(width, height), ...snowmanStamps(), ...trainerOnMeadow(), ...oakOnMeadow(), ...cakeOnMeadow(), ...propsOnMeadow()]
   const stamps = [...mons, ...hiding].sort((a, b) => b.y - a.y).flatMap((item) => item.stamps)
   const trails = residents.flatMap((r) => trailStamps(r.trail, (speck) => [speck.x, speck.y - 1 - speck.lift]))
   // The scene's weather over the meadow too, with mons out on it: its rain, or snow, its heat haze,
@@ -2588,11 +2625,14 @@ const stepped = (n) => Math.round(n / SPOT_STEP) * SPOT_STEP
 // cases' barn and the Hall of Fame's statues, as shares of the meadow as ranchSpots gives them
 export function ranchSights() {
   const { width, height } = S.ranch
-  const { barn, tall } = decorOf(width, height)
+  const { barn, tall, spots } = decorOf(width, height)
   const share = (what, piece) => ({ what, left: piece.left / width, right: piece.right / width, top: piece.top / height, bottom: piece.base / height })
+  // The ice cream stand's cart while it's up, its room but for the sides kept for a wide server, first,
+  // as the statues' span may reach a corner of it
+  const cart = S.iceCart ? spots.get('icecart') : null
   const statues = tall.filter((piece) => piece.brought === 'statues')
   const avenue = statues.length > 0 && { left: Math.min(...statues.map((s) => s.left)), right: Math.max(...statues.map((s) => s.right)), top: Math.min(...statues.map((s) => s.top)), base: Math.max(...statues.map((s) => s.base)) }
-  return [...(avenue ? [share('statues', avenue)] : []), ...(shownBadges() ? [share('badges', barn)] : [])]
+  return [...(cart ? [share('stand', { ...cart, left: cart.left + CART_INSET, right: cart.right - CART_INSET })] : []), ...(avenue ? [share('statues', avenue)] : []), ...(shownBadges() ? [share('badges', barn)] : [])]
 }
 
 export function ranchSpots(rowWidth = null) {

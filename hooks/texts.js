@@ -453,7 +453,8 @@ export const HELP = [
   ['Items, Eggs, and events', [
     ['bag', 'Your items: stones, Rare Candy, and the rest; on the desktop the Bag tab, where a click on one tells what it does and uses it on a mon'],
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
-    ['garden [role [mon|auto|list]]', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. A role named, water, grass, bug, or night, tells its helpers from the Box; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register. On the desktop it also opens the Garden tab"],
+    ['garden [role [mon|auto|list]]', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the Bag, the next feed using one. A role named, water, grass, bug, or night, tells its helpers from the Box; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register. On the desktop it also opens the Garden tab"],
+    ['icecream [mon|auto|none|list]', "The ice cream stand on the Ranch: auto has your Ice mons from the Box, out of your party, take turns serving, a mon named or manual picks one by hand, and none does without; while one serves, an Ice Cream goes to the Bag every few hours of your work, sooner in summer, later in winter, up to 5, and the next time you pet your mon, it gets one first; list shows the register of servers, with the gifts, knack, and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it"],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
     ['incubator [role [mon|auto]]', "The helpers from your Box at Professor Oak's incubator: a role named, fire to warm its Egg or electric to power it, tells its helpers; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register"],
     ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
@@ -481,7 +482,7 @@ export const HELP = [
     ['year', 'Your year so far, in review; on the desktop a tab of its own'],
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
     ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, with up to six looks kept as presets, on the desktop in a tab of its own. Elsewhere roll rolls a new look, the old one kept as a preset, and boy or girl picks the gender. More parts come as you play: Trainer levels, the gyms, the story, your collection, and friends'],
-    ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
+    ['news [all]', "What the updates since your previous version added, or the latest when there are none, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
     ['backup', 'Back up the save now, in ~/.claude/pokeclaude-mod-backups; it also backs itself up as a session starts'],
     ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed'],
     ['check', "Look the save over: its mons, its Pokédex, and its backups, healthy or what's wrong named"],

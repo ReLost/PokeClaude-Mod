@@ -125,8 +125,8 @@ export function dueEvolution() {
   // item was taken as it came plays even while Cozy mode has Gold and Silver's wait
   const ways = record?.evolveHeld ? everyEvolutionOf(S.mon) : evolutionsOf(S.mon)
   const owed = ways.some((e) => e.into === record?.evolveOwed) ? record.evolveOwed : null
-  // A level's waits on autoevolve, as it did as it came due; a trade's doesn't
-  const byLevel = levelReadyInto(S.mon) === owed
+  // A level's waits on autoevolve, as it did as it came due, whatever the time of day now; a trade's doesn't
+  const byLevel = !record?.evolveHeld && !ways.find((e) => e.into === owed)?.trade
   return owed && (autoEvolves() || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null
 }
 

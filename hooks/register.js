@@ -3,7 +3,7 @@ import { settleResearch } from './play/researching.js'
 import { backUp, backUpForVersion, dropOldVersions, moveOldBackups, SESSION_GAP_MS } from './backups.js'
 import { inkFor } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
-import { SHELL_TOOLS, TICK_MS } from './constants.js'
+import { LONGEST_TURN_MS, SHELL_TOOLS, TICK_MS } from './constants.js'
 import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
 import { feed, flinch, pet, step } from './motion.js'
 import { applyImageMode, drawsImages } from './paint.js'
@@ -30,6 +30,7 @@ import { digTurn } from './play/ruinsdig.js'
 import { readersTurn } from './play/ruinswork.js'
 import { centerTurn } from './play/centerwork.js'
 import { dojoTurn } from './play/dojowork.js'
+import { iceTurn } from './play/icework.js'
 import { couriersTurn } from './play/courierwork.js'
 import { cueSky } from './play/ruinsnotes.js'
 import { weeklyLetter } from './play/letters.js'
@@ -273,18 +274,20 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
     S.turnTests += tests
     return
   }
+  // The work it counts, the helpers' and the year's, an hour at most, as a prompt left open overnight
+  const workMs = Math.min(e.durationMs ?? 0, LONGEST_TURN_MS)
   const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
   // The turn, its time, its project, and the tools it called, for the year in review, and
   // each mon's time with you, for the week's
   const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
   const project = projectOf(S.cwd)
-  const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
+  const spent = together.map((name) => ['together', name, workMs])
   const place = realPlaceIndex() >= 0 ? [['places', placeKey(journeyRegion(), realPlaceIndex()), 1]] : []
   // The hour it was answered in, two digits so the hours sort as they come, and the day of the
   // week, by its number from Sunday, as the Date has it
   const answeredAt = new Date(await $.clock.now())
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
-  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
+  await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null
   // The save's count just now, the truck's too
@@ -298,12 +301,13 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await ringIn($).catch((err) => logOnce($, err))
   await assignmentTurn($).catch((err) => logOnce($, err))
   await specimenTurn($).catch((err) => logOnce($, err))
-  await incubatorTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
-  await digTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
-  await readersTurn($, e.durationMs ?? 0, riddleToRead).catch((err) => logOnce($, err))
-  await couriersTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
-  await centerTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
-  await dojoTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
+  await incubatorTurn($, workMs).catch((err) => logOnce($, err))
+  await digTurn($, workMs).catch((err) => logOnce($, err))
+  await readersTurn($, workMs, riddleToRead).catch((err) => logOnce($, err))
+  await couriersTurn($, workMs).catch((err) => logOnce($, err))
+  await centerTurn($, workMs).catch((err) => logOnce($, err))
+  await dojoTurn($, workMs).catch((err) => logOnce($, err))
+  await iceTurn($, workMs).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await rumourSlips($).catch((err) => logOnce($, err))
@@ -321,7 +325,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn', failed ? 'failed' : null)
-  await errandEvent($, 'turn', e.durationMs ?? 0)
+  await errandEvent($, 'turn', workMs)
   await pickUp($, Number(S.turnsTotal) || 0).catch((err) => logOnce($, err))
   await cutBush($).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
@@ -564,10 +568,11 @@ export function register(on) {
       S.settingWrites += 1
       sawYou($)
       try {
-        await pressButton($, e.data.press)
+        // One gone wrong is logged, so the rest of the message, a field sent with it, still goes
+        await pressButton($, e.data.press).catch((err) => logOnce($, err))
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'gyms-dojo-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'gyms-dojo-', 'ranch-ice-', 'incubator-', 'garden-mode:', 'garden-help:', 'garden-register-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:', 'gyms-pick-', 'gym-team-pick-', 'league-pick-', 'fame-pick-', 'year-pick-'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words
@@ -584,7 +589,7 @@ export function register(on) {
     // The pointer over a button of the Ranch's title row, its tip told in the row under it
     if (typeof e.data?.hover === 'string' && e.data.hover.startsWith(RANCH_TIP)) pointAtRanchButton(e.data.hover.slice(RANCH_TIP.length), e.data.over === true)
     if (typeof e.data?.hover === 'string' && e.data.hover.startsWith(ROOM_TIP)) pointAtRoomTip(e.data.hover.slice(ROOM_TIP.length), e.data.over === true)
-    if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
+    if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName).catch((err) => logOnce($, err))
     // The note's field typed in, the Friends tab drawn again with its count, the field left be
     if (e.data?.typing === 'giftNote' && Number.isInteger(e.data.length)) {
       S.noteTyped = e.data.length
@@ -594,7 +599,7 @@ export function register(on) {
     // The tabs' fields, what's typed in one
     for (const [key, text] of Object.entries(e.data ?? {})) {
       if (!isField(key) || typeof text !== 'string') continue
-      await sendField($, key, text)
+      await sendField($, key, text).catch((err) => logOnce($, err))
       panesChanged()
     }
     // The Settings tab's search, as typed

@@ -17,7 +17,7 @@ import { ORNAMENTS } from './ruinsdig.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 import { TRUCK_PHOTO, TRUCK_PHOTO_INKS } from './truck-art.js'
-import { perchStamps } from './courier-art.js'
+import { perchBoxes, perchStamps } from './courier-art.js'
 
 const [W, H] = ROOM_SIZE
 const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12, A: 0xe0c4a8, D: 0xc4a484, H: 0x8a3ab8, I: 0xf06898, s: 0xd8c890 }
@@ -489,6 +489,9 @@ export function roomSpots(scene) {
     ...box('tv', [42, 26, TV(true)[0].length, TV(true).length]),
     ...box('tv', [40, 40, CABINET[0].length, CABINET.length]),
     ...box('bed', [112, 54, BED[0].length, BED.length]),
+    // The couriers' perch over the bed's foot behind it, the bed, a season's things, and the key
+    // items by it taking their clicks first
+    ...(scene.perch ? perchBoxes(scene.courier).flatMap((at) => box('perch', at)) : []),
     ...box('window', [WINDOW_AT[0] - 2, WINDOW_AT[1] - 1, WINDOW_SIZE[0] + 4, WINDOW_SIZE[1] + 2]),
     ...box('door', [13, 3, DOOR[0].length, DOOR.length]),
     ...box('wardrobe', [130, 6, WARDROBE[0].length, WARDROBE.length]),

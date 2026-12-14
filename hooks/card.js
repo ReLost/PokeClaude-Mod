@@ -315,7 +315,7 @@ const ITEM_COLORS = {
   'Link Cable': '#8a8f98', 'Rare Candy': '#e86aa6', 'Lucky Egg': '#f2e3b3', 'Soothe Bell': '#d9a520', Everstone: '#9a8a74', 'Poké Flute': '#5a9ad8',
   "King's Rock": '#e6d65a', 'Metal Coat': '#b5c5c5', 'Dragon Scale': '#9cdeff', 'Up-Grade': '#e69400',
   Potion: '#a35ad8', 'Super Potion': '#e8742a', Revive: '#f2d24a', 'Max Revive': '#f2a83a',
-  'Oran Berry': '#4a63d8', 'Pecha Berry': '#f48fb1', 'Razz Berry': '#d81b60', 'Sitrus Berry': '#fdd835', 'Berry Juice': '#f0a030',
+  'Oran Berry': '#4a63d8', 'Pecha Berry': '#f48fb1', 'Razz Berry': '#d81b60', 'Sitrus Berry': '#fdd835', 'Berry Juice': '#f0a030', 'Ice Cream': '#f4a0c0',
 }
 
 // A TM's dot, a disc's grey

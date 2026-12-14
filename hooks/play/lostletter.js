@@ -42,6 +42,8 @@ export async function lostLetter($) {
   // Lost a couple of days ago and not found yet: the mon on show finds it
   if (saved?.lostAt && !saved.found && Date.parse(today) - Date.parse(saved.lostAt) >= FOUND_AFTER_DAYS * DAY_MS) {
     if (!(await claimed($, LOST_LETTER_CLAIM_KEY))) return
+    // Read again under the claim, as a session that claimed a moment before may have found it
+    if ((await $.store.get(LOST_LETTER_KEY))?.found) return
     await $.store.set(LOST_LETTER_KEY, { ...saved, found: today })
     smallToast($, '📮 ' + t("{mon} found the postman's lost letter! The Journal has what it says.", { mon: nameOf(S.mon) }))
     await note($, 'letter', t("{mon} found the postman's lost letter. It reads: “{text}”", { mon: nameOf(S.mon), text: t(letterOfMonth(saved.month)) }), S.mon)

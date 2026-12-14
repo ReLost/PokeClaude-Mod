@@ -4,7 +4,7 @@
 
 import { manifestVersion } from '../backups.js'
 import { compareVersions, isVersion } from '../news.js'
-import { firstLine, isWindows } from './host.js'
+import { firstLine, isWindows, runOnHost } from './host.js'
 
 const slashed = (path) => path.replaceAll('\\', '/')
 const samePath = (a, b) => slashed(a).replace(/\/$/, '').toLowerCase() === slashed(b).replace(/\/$/, '').toLowerCase()
@@ -191,7 +191,7 @@ const SHELL_WAIT_MS = 15000
 // installed, a script starting node through env, finds node too
 async function shellClaude($) {
   const shell = (await $.env.get('SHELL').catch(() => undefined)) || '/bin/sh'
-  const found = await $.process.run([shell, '-ilc', 'command -v claude; env'], { stdin: '', timeoutMs: SHELL_WAIT_MS }).catch(() => null)
+  const found = await runOnHost($, [shell, '-ilc', 'command -v claude; env'], { stdin: '', timeoutMs: SHELL_WAIT_MS }).catch(() => null)
   if (found?.exitCode !== 0) return { path: null, PATH: null }
   const lines = (found.stdout ?? '').split(/\r?\n/).map((line) => line.trim())
   // A path, or an alias to one, as the old local installer made it: alias claude='~/.claude/local/claude'
@@ -292,7 +292,8 @@ async function claudeOnce($, args, cwd) {
   if (windows) {
     const desktop = await desktopClaude($)
     // npm's is a .cmd, which runs through cmd as the one on the PATH does, its path kept in its
-    // quotes, as /s would strip them from one with a space
+    // quotes, as /s would strip them from one with a space, a path cmd would split never run
+    if (desktop?.endsWith('.cmd') && CMD_SPECIAL.test(desktop)) return { exitCode: -1, stdout: '', stderr: UNSAFE_WORDS }
     return desktop ? run([...(desktop.endsWith('.cmd') ? [...cmd, '/c'] : []), desktop, ...args]) : onPath
   }
   const shell = await shellClaude($)

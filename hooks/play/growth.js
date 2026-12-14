@@ -5,15 +5,17 @@
 import { autoEvolves } from '../autopilot.js'
 import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
 import { QUIET_UNLOCKS, RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf, withToolTotals } from '../card.js'
+import { LONGEST_TURN_MS } from '../constants.js'
 import { activeEvent } from '../events.js'
-import { levelEvolutionOf } from '../evolutions.js'
+import { friendshipEvolutionOf, levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
 import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
 import { careOf, turnXp, xpAt } from '../levels.js'
 import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
+import { ICE_CREAM_FRIENDSHIP, ICE_CREAM_PETS } from '../icework.js'
 import { hpOf, withHp } from '../hp.js'
 import { andList, displayName } from '../names.js'
-import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipOf, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
+import { bumpFriendship, dueEvolution, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP, friendshipOf, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
 import { journeyRegion, placeKey, realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
@@ -138,7 +140,8 @@ export async function announceUnlocks($) {
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return
   await $.store.set(UNLOCKED_KEY, [...new Set([...(Array.isArray(known) ? known : []), ...now])])
   const told = fresh.filter((name) => !QUIET_UNLOCKS.includes(name))
-  if (told.length > 0) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(told.map(unlockName)) }))
+  // Toasted only with the Card open to look at, and not in Cozy mode, which sets it aside
+  if (told.length > 0 && isOpen('card') && !S.cozy) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(told.map(unlockName)) }))
   for (const name of fresh) {
     await note($, 'unlock', t('Unlocked {name}', { name: unlockName(name) }))
     await giveItem($, dropFor('unlock', 'common', Math.random), t('for the {name}', { name: unlockName(name) }))
@@ -148,6 +151,7 @@ export async function announceUnlocks($) {
 // Friendship changes by amount, never past most, and the journal notes it passing into other words
 export function befriend($, name, amount, most = Infinity) {
   const was = friendshipWords(name)
+  const before = friendshipOf(name)
   const knew = tricksOf(name)
   // A Soothe Bell's turns wait out Cozy mode, as a Lucky Egg's do
   const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0 && !S.cozy
@@ -167,6 +171,8 @@ export function befriend($, name, amount, most = Infinity) {
     note($, 'friend', t('{name} learned a trick: the {trick}', { name: nameOf(name), trick: t(trick) }), name)
     oakExplains($, 'trick').catch((err) => logOnce($, err))
   }
+  // Its friendship come to the mark of an evolution by friendship
+  if (name === S.mon && before < EVOLVE_FRIENDSHIP && friendshipOf(name) >= EVOLVE_FRIENDSHIP && friendshipEvolutionOf(name, S.nowMs)) evolutionDueNow($)
 }
 
 // A berry a mon loves grows its friendship twice as much, and it hops for it; the first one it
@@ -176,12 +182,16 @@ export const STAT_REDRAW_TICKS = 1200
 
 // Fill the meters once the berry is eaten or the hearts have floated away, not when
 // asked, for the mon or the buddy that was fed or petted, a meter no higher than upTo
-const pettedOwed = (name, upTo) => ({ name, happiness: PET_HAPPINESS, friendship: FRIENDSHIP.pet, upTo })
+// A pet with an Ice Cream from the stand fills ICE_CREAM_PETS times as much and grows a little more
+// friendship
+const pettedOwed = (name, upTo, treat = false) => ({ name, happiness: PET_HAPPINESS * (treat ? ICE_CREAM_PETS : 1), friendship: FRIENDSHIP.pet + (treat ? ICE_CREAM_FRIENDSHIP : 0), upTo })
+export const monPetted = () => {
+  S.owed.push(pettedOwed(S.pettingFills, S.pettingUpTo, S.pettingTreat))
+  S.pettingFills = null
+  S.pettingTreat = false
+}
 export function stepOwed($) {
-  if (S.pettingFills && !isPetted()) {
-    S.owed.push(pettedOwed(S.pettingFills, S.pettingUpTo))
-    S.pettingFills = null
-  }
+  if (S.pettingFills && !isPetted()) monPetted()
   for (const b of S.buddies) {
     if (b.pettingFillsAt == null || S.tick < b.pettingFillsAt) continue
     S.owed.push(pettedOwed(b.name, b.pettingUpTo))
@@ -198,8 +208,7 @@ export function stepOwed($) {
 
 // Every gain owed paid now, a pet's whose hearts still float too, as a session ends
 export async function settleOwed($) {
-  if (S.pettingFills) S.owed.push(pettedOwed(S.pettingFills, S.pettingUpTo))
-  S.pettingFills = null
+  if (S.pettingFills) monPetted()
   for (const b of S.buddies.filter((b) => b.pettingFillsAt != null)) {
     S.owed.push(pettedOwed(b.name, b.pettingUpTo))
     b.pettingFillsAt = null
@@ -311,10 +320,8 @@ export async function gainXp($, durationMs) {
 // A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, the
 // day, once a day, and the time at today's place. A ribbon its hours earn is told, but not
 // in Cozy mode.
-// A turn spanning a night's wait or a sleeping laptop counts an hour together at most
-const TOGETHER_TURN_MS = 60 * 60 * 1000
 function spendTogether($, name, turnMs) {
-  const durationMs = Math.min(turnMs, TOGETHER_TURN_MS)
+  const durationMs = Math.min(turnMs, LONGEST_TURN_MS)
   const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
   const day = dayKey(S.nowMs)
   const place = realPlaceIndex() >= 0 ? placeKey(journeyRegion(), realPlaceIndex()) : null
@@ -389,6 +396,18 @@ export async function sparXp($, buddy) {
 function oweEvolution($, name, into) {
   S.stats[name] = { ...S.stats[name], evolveOwed: into }
   saveStats($, [name]).catch((err) => logOnce($, err))
+}
+// An evolution the mon on show already owes, as a trade's, comes as at a switch; else, with
+// autoevolve on, one it reached by other than a level, as an Everstone taken back past its level or
+// friendship come to its mark, is due as a level's is, unless /pokemon stop held that one back
+export function evolutionDueNow($) {
+  if (S.evolveDue || S.evolving) return
+  S.evolveDue = dueEvolution()
+  if (S.evolveDue || !autoEvolves()) return
+  const into = readyToEvolve()
+  if (!into || S.stats[S.mon]?.evolveStopped === into) return
+  S.evolveDue = into
+  oweEvolution($, S.mon, into)
 }
 
 // The mon on show that grew past was toasts its new level once, and an evolution it

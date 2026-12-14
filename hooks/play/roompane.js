@@ -55,7 +55,7 @@ import { pressButton } from './buttons.js'
 import { boxSpot, frameUndrawn, openPane, panesChanged, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
 import { callCommand } from './calling.js'
 import { replyToast } from './toasts.js'
-import { itemName, t } from '../i18n.js'
+import { itemName, t, typeName } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
 import { COURIER_BOARD, courierNow, courierRoles, couriersOn, SCOUT_PRESS, scoutLine, scoutView } from './courierwork.js'
@@ -285,6 +285,7 @@ const THINGS = {
   egg: { title: '🥚 Your Egg' },
   guest: { title: '👋 A friend\'s partner' },
   present: { title: '🎁 From your friends' },
+  perch: { title: "🪽 The couriers' perch" },
 }
 const eventWords = () => {
   const event = activeEvent(S.nowMs)
@@ -358,7 +359,7 @@ export function roomScene(data) {
     // The couriers' perch and mailbox once a Flying mon is in your Box, its flag up as one brought
     // something today, and the one flying, on its perch or off on an errand
     perch: data.couriers?.[0]?.register.length > 0,
-    flag: S.courierWork?.day?.delivered === true && S.courierWork.day.key === dayKey(S.nowMs),
+    flag: deliveredToday(),
     courier: courierNow(),
   }
 }
@@ -595,6 +596,18 @@ const badgeLines = (gyms, beaten) =>
     const with_ = won?.mon ? ' · ' + displayName(won.mon) : ''
     return (won ? '🏅 ' : '· ') + t('{badge} Badge', { badge: gym.badge }) + ' · ' + t('Leader {leader}', { leader: gym.leader }) + when + with_
   })
+// The mailbox's flag up as a courier brought something today
+const deliveredToday = () => S.courierWork?.day?.delivered === true && S.courierWork.day.key === dayKey(S.nowMs)
+// The perch's section: who flies from it, what the couriers do, and the mailbox's flag
+function perchLines(data) {
+  if (!data.couriers?.some((view) => view.register.length > 0)) return []
+  return [
+    courierNow() ? t('{name} flies your errands from here.', { name: nameOf(courierNow()) }) : S.courierResting ? t('Your couriers are resting.') : t('No courier flies now.'),
+    t(COURIER_BOARD.roles.flying.does),
+    deliveredToday() ? t('The mailbox flag is up: something came today.') : t('The mailbox flag goes up when something comes.'),
+    t('Who flies, and their register, are in the Couriers frame under your room.'),
+  ]
+}
 export function detailLines(data, thing) {
   // Shut till its level, its section gone once it opens
   if (THINGS[thing].opens) return isOpen(THINGS[thing].opens) ? [] : [shutReply(THINGS[thing].opens).text]
@@ -637,6 +650,7 @@ export function detailLines(data, thing) {
     ]
   }
   if (thing === 'rest') return restingNow().length > 0 ? [t('Resting: {names}.', { names: andList(restingNow().map((one) => nameOf(one.name))) }), t('They come out to work beside yours as Claude starts a subagent.')] : []
+  if (thing === 'perch') return perchLines(data)
   if (thing === 'event') return [eventWords(), ...(activeEvent(S.nowMs)?.about ? [t(activeEvent(S.nowMs).about)] : [])]
   if (thing === 'pc') return data.work
   if (thing === 'door') return [t(data.quiet ? 'Do not disturb: Mom and visitors stay away, and your mon stays on the rug. A click takes the sign down.' : 'A click hangs a sign: do not disturb. Mom and visitors stay away, and your mon stays on the rug.')]
@@ -649,7 +663,8 @@ export function detailLines(data, thing) {
   const earned = sheets.filter(isEarned)
   return [
     t('From {from}:00 till {to}:00 you sleep here, {name} beside you.', { from: SLEEP_HOURS[0], to: SLEEP_HOURS[1], name: nameOf(S.mon) }),
-    ...(earned.length > 0 ? ['✓ ' + andList(earned.map((one) => one.words))] : []),
+    // The sheets earned in one line, their kind said once
+    ...(earned.length > 0 ? ['✓ ' + t('Bedding: {types}', { types: andList(earned.map((one) => typeName(one.type, 'of'))) })] : []),
     ...nextDecor(sheets, NEAREST_SHEETS).map(nextLine),
   ]
 }

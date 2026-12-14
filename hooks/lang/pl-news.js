@@ -125,26 +125,29 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.3.6 (its title, Ice cream stand, is the stand's own in pl-tabs.js)
+  '🍦 Ice mons from your Box serve at an ice cream stand on the Ranch, now and then making an Ice Cream for your Bag; the next time you pet your mon, it gets one.':
+    '🍦 Mony typu lodowego z Twojego Boxa obsługują lodziarnię na Ranczu i co jakiś czas robią lody w wafelku do Plecaka; przy następnym głaskaniu Twój mon dostaje jeden.',
   // 1.3.5 (its title, Training partners, is the dojo's own in pl-tabs.js)
-  '🥊 Fighting mons from your Box spar by the gym with another of your Box mons, helping it grow a little with each of your turns, though never as far as evolving.':
+  '🥊 Fighting mons from your Box spar by the gym with another mon of your Box, helping it grow a little with each of your turns, though never as far as evolving.':
     '🥊 Mony typu walczącego z Twojego Boxa sparują przy Sali z innym Twoim monem z Boxa, który rośnie odrobinę z każdą Twoją turą, choć nigdy aż do ewolucji.',
   // 1.3.4
   'The night watch': 'Nocna warta',
-  "🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and by night the night's wild mons come more often.":
-    '🌙 Mony typu duchowego i mrocznego z Twojego Boxa pilnują ogrodu z płotu: żaden Spearow nie porywa jagód, a nocą częściej przychodzą nocne dzikie mony.',
+  "🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and after dark the wild mons of the night come more often.":
+    '🌙 Mony typu duchowego i mrocznego z Twojego Boxa pilnują ogrodu z płotu: żaden Spearow nie porywa jagód, a po zmroku częściej przychodzą nocne dzikie mony.',
   // 1.3.3
-  "🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: your mons are back on their feet sooner, and every other job's helpers rest sooner.":
-    '🏥 Mony uzdrowiciele z Twojego Boxa pomagają Siostrze Joy w Centrum Pokémon: Twoje mony szybciej stają na nogi, a pomocnicy przy wszystkich innych zajęciach szybciej odpoczywają.',
+  "🏥 Healing mons from your Box help Nurse Joy at the Pokémon Center: a mon you take there is back on its feet sooner, and every other job's helpers rest sooner.":
+    '🏥 Mony uzdrowiciele z Twojego Boxa pomagają Siostrze Joy w Centrum Pokémon: mon zabrany do Centrum szybciej staje na nogi, a pomocnicy przy wszystkich innych zajęciach szybciej odpoczywają.',
   'Couriers in your room': 'Kurierzy w Twoim pokoju',
   "🪽 Flying mons from your Box fly errands for you from a perch in your room: Mom's parcel comes without a call, errands move on, today's place is scouted, and postcards come now and then.":
     '🪽 Mony typu latającego z Twojego Boxa latają dla Ciebie ze zleceniami z grzędy w Twoim pokoju: paczka od Mamy przychodzi bez dzwonienia, zlecenia idą do przodu, kurier rozgląda się po dzisiejszej okolicy, a co jakiś czas przychodzą pocztówki.',
   'Readers at the Ruins of Alph': 'Odczytujący w Ruins of Alph',
   "🔮 Psychic mons from your Box read the Ruins of Alph with you: Professor Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words.":
-    '🔮 Psychiczne mony z Twojego Boxa odczytują z Tobą Ruins of Alph: sygnał Profesora Elma trwa dłużej, jego zagadka co jakiś czas odsłania literę, układanka wskazuje następny kafelek, a litery częściej układają się w słowa na niebie.',
+    '🔮 Mony typu psychicznego z Twojego Boxa odczytują z Tobą Ruins of Alph: sygnał Profesora Elma trwa dłużej, jego zagadka co jakiś czas odsłania literę, układanka wskazuje następny kafelek, a litery częściej układają się w słowa na niebie.',
   // 1.3.0
   "Professor Oak's incubator helpers": 'Pomocnicy przy inkubatorze Profesora Oaka',
-  '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.': '🔥 Ogniste mony z Twojego Boxa grzeją jajko w jego inkubatorze, a jajko swojego typu jeszcze szybciej.',
-  '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and rarer.': '⚡ Elektryczne mony zasilają go, gdy stoi pusty: jajko od Profesora Oaka przychodzi szybciej i bywa rzadsze.',
+  '🔥 Fire mons from your Box warm the Egg in his incubator, an Egg of their own type faster still.': '🔥 Mony typu ognistego z Twojego Boxa grzeją jajko w jego inkubatorze, a jajko swojego typu jeszcze szybciej.',
+  '⚡ Electric mons power it while it stands empty: his own Egg comes sooner and is more often a rarer one.': '⚡ Mony typu elektrycznego zasilają go, gdy stoi pusty: jajko od Profesora Oaka przychodzi szybciej i częściej trafia się rzadsze.',
   // 1.2.3
   "Shuckle's Berry Juice": 'Berry Juice od Shuckle’a',
   '🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day. The next feed takes it first: it fills more than a garden berry and heals a little.':
@@ -156,18 +159,18 @@ export const PL_NEWS = {
   // 1.2.1
   'A garden for every season': 'Ogród na każdą porę roku',
   "🌦️ The garden lives with the year: it blossoms in spring, gives more in autumn, slows in winter, and the rain waters it.": '🌦️ Ogród żyje razem z rokiem: wiosną kwitnie, jesienią daje więcej, zimą zwalnia, a deszcz go podlewa.',
-  '🏡 Mom sends a growing garden a present, a full-grown one gets a working greenhouse, and your mon has a bench out there.': '🏡 Mama przysyła rosnącemu ogrodowi prezent, ogród rozrośnięty w pełni dostaje działającą szklarnię, a Twój mon – ławkę.',
+  '🏡 Mom sends your garden a present as it grows; once full-grown it gets a working greenhouse, and your mon a bench out there.': '🏡 Mama przysyła prezent rosnącemu ogrodowi; w pełni rozrośnięty dostaje działającą szklarnię, a Twój mon – ławkę.',
   // 1.2.0
   'Garden helpers': 'Pomocnicy w ogrodzie',
   '🌱 The garden grows in front of your house now: two plots at first, a plot more as you pick its berries, up to six. Each plot takes longer but gives more; a garden you already had starts with four.':
-    '🌱 Ogród rośnie teraz przed Twoim domem: na początku dwie grządki, a z każdym zbiorem przybywa kolejnych, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej; ogród, który już masz, zaczyna od czterech.',
+    '🌱 Ogród rośnie teraz przed Twoim domem: na początku dwie grządki, a w miarę zbierania jagód przybywa kolejnych, aż do sześciu. Każda grządka rośnie dłużej, ale daje więcej; ogród, który już masz, zaczyna od czterech.',
   '🧑‍🌾 Mons from your Box help out there: Water ones water it, Grass ones pick the seeds, Bug ones pollinate.': '🧑‍🌾 Pomagają w nim mony z Twojego Boxa: wodne podlewają, trawiaste dobierają nasiona, a robacze zapylają.',
   // 1.1.6
   'Up late': 'Do późna',
   '🌙 Working late into the night? Mom and Professor Oak notice.': '🌙 Pracujesz do późna w nocy? Mama i Profesor Oak to zauważą.',
   // 1.1.5
   "Professor Oak's lore quiz": 'Quiz wiedzy Profesora Oaka',
-  '📚 From Friday, once a week, Professor Oak asks about the history of Pokémon, with a berry for the right answer.': '📚 Od piątku, raz w tygodniu, Profesor Oak pyta o historię Pokémonów, a za dobrą odpowiedź daje jagodę.',
+  '📚 Once a week from Friday, and from Trainer Lv. 4, Professor Oak asks about the history of Pokémon, with a berry for the right answer.': '📚 Raz w tygodniu, od piątku i od poziomu trenera 4, Profesor Oak pyta o historię Pokémonów, a za dobrą odpowiedź daje jagodę.',
   // 1.1.4
   "Professor Oak's old notes": 'Stare notatki Profesora Oaka',
   '🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.': '🔵 Złap Marilla albo Raichu, a Profesor Oak trochę się zagalopuje.',

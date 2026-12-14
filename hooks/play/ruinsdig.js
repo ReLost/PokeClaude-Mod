@@ -16,7 +16,7 @@ import { letterName } from '../unown.js'
 import { callUnown } from './alph.js'
 import { giveItem, slipIn } from './bag.js'
 import { note } from './journaling.js'
-import { awayOf, dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, REGISTER_SORTS, readShownLast, registerJob, registerOf, registerText, setWorking, sortedBy, standingOf, strengthBar, withMode, withPick } from './jobs.js'
+import { awayOf, dots, helpersOf, JOB_MODES, kindsFound, modeOf, movedOn, pickedOf, REGISTER_SORTS, readShownLast, registerJob, registerOf, registerText, savedBox, setWorking, sortedBy, standingOf, strengthBar, turnsAgain, withMode, withPick } from './jobs.js'
 import { setDrawn, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID, ROOM_PANE_ID } from './paneids.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
@@ -122,9 +122,10 @@ export async function digTurn($, workMs) {
   if (!(workMs > 0) || !ruinsOpen() || !isOpen('bag') || !(await restoreSettled($))) return
   await readShownLast($)
   const still = await missing($)
+  const inSave = await savedBox($)
   for (let tries = 0; tries < DIG_TRIES; tries++) {
     const raw = await $.store.get(ALPH_DIG_KEY)
-    if (await claimedAsRead($, ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, raw)) return dugOn($, digOf(raw), workMs, still)
+    if (await claimedAsRead($, ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, raw)) return dugOn($, turnsAgain(digOf(raw), inSave), workMs, still)
   }
 }
 async function dugOn($, before, workMs, still) {
@@ -143,7 +144,8 @@ async function dugOn($, before, workMs, still) {
   await saveDig($, { ...dig, worked: dig.worked - DIG_FIND_MS, finds: [...dig.finds, find].slice(-FINDS_KEPT), found: dig.found + 1, mosaic })
   risen($, before, dig, digger)
   deeper($, dig.found)
-  await found($, find)
+  // A backup put back since it was saved holds no find, so none is given into it
+  if (await restoreSettled($)) await found($, find)
 }
 // A new layer the pit reached with a find told in the journal, and what it turns up more often
 function deeper($, before) {

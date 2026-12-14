@@ -128,7 +128,7 @@ export const PL_STORY = {
   'They say Clefairy come out to dance under a full moon! Will you keep an eye out?': 'Podobno przy pełni księżyca Clefairy wychodzą tańczyć! Będziesz wypatrywać?',
   'Be here around a full moon.': 'Bądź tu w czasie pełni.',
   "The full moon's here, and look: Clefairy, dancing! TRUE, stamped twice!": 'Jest pełnia i patrz: Clefairy tańczą! PRAWDA, ostemplowana podwójnie!',
-  'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.': 'W anime tańczą wokół Moon Stone na Mt. Moon, a w Gold i Silver zbierają się w poniedziałkowe noce na Mt. Moon Square. Clefairy miało być twarzą Pokémonów, zanim tę rolę dostał Pikachu.',
+  'In the anime they dance around the Moon Stone on Mt. Moon, and in Gold and Silver they gather at Mt. Moon Square on Monday nights. Clefairy was meant to be the face of Pokémon, before Pikachu got the job.': 'W anime tańczą wokół Moon Stone na Mt. Moon, a w Gold i Silver zbierają się w poniedziałkowe noce na Mt. Moon Square. Clefairy miał być twarzą Pokémonów, zanim tę rolę dostał Pikachu.',
   'The man who became a Pokémon': 'Człowiek, który został Pokémonem',
   "A scientist past Nugget Bridge turned himself into a Pokémon! That can't be true... can it?": 'Pewien naukowiec za Nugget Bridge zamienił się w Pokémona! To nie może być prawda… prawda?',
   'Visit Bill, past Nugget Bridge.': 'Odwiedź Billa za Nugget Bridge.',
@@ -342,7 +342,7 @@ export const PL_STORY = {
   'Get a Kadabra, then keep an eye on what Mom sends you.': 'Zdobądź Kadabrę, a potem wypatruj, co przysyła Ci Mama.',
   "Kadabra's card, in your binder?! TRUE: it was gone for years, and now it's back.": 'Karta Kadabry w Twoim segregatorze?! PRAWDA: nie było jej przez lata, a teraz wróciła.',
   'True. Around 2000 a stage magician famous for bending spoons said Kadabra copied him, and took it to court. After 2003 no Kadabra card was printed. In 2020 he gave his blessing, and Kadabra came back to the card game in 2023, in the Pokémon Card 151 set.':
-    'Prawda. Około 2000 roku iluzjonista słynący z wyginania łyżek uznał, że Kadabra to jego kopia, i poszedł z tym do sądu. Po 2003 roku nie wydrukowano już żadnej karty Kadabry. W 2020 roku dał swoje błogosławieństwo i Kadabra wróciła do gry karcianej w 2023 roku, w zestawie Pokémon Card 151.',
+    'Prawda. Około 2000 roku iluzjonista słynący z wyginania łyżek uznał, że Kadabra to jego kopia, i poszedł z tym do sądu. Po 2003 roku nie wydrukowano już żadnej karty Kadabry. W 2020 roku dał swoje błogosławieństwo i Kadabra wrócił do gry karcianej w 2023 roku, w zestawie Pokémon Card 151.',
   'The episode no one saw again': 'Odcinek, którego nikt już nie zobaczył',
   "They say there's a Pokémon episode no TV will ever show again, and Porygon was in it! Do you know anything?":
     'Podobno jest odcinek Pokémonów, którego żadna telewizja już nie pokaże, i grał w nim Porygon! Wiesz coś o tym?',

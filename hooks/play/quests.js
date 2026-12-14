@@ -17,13 +17,15 @@ import { QUESTS_KEY, QUESTS_PAID_KEY } from '../storekeys.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled
 // for an event, a toast tells what they are.
-const DAY_MS = 24 * 60 * 60 * 1000
 export async function todaysQuests($, { announce = false } = {}) {
-  const day = dayKey(await $.clock.now())
+  const now = await $.clock.now()
+  const day = dayKey(now)
   const raw = await $.store.get(QUESTS_KEY)
   // A day before the one saved, as a clock or a time zone set back brings, goes on with the
   // later day's quests, paid once
-  const tomorrow = dayKey((await $.clock.now()) + DAY_MS)
+  // The next day on the calendar, so a day of 23 or 25 hours, as clocks change, is still one
+  const today = new Date(now)
+  const tomorrow = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime())
   // One kept further ahead than tomorrow, as a clock set wrong once leaves, rolls today's anew
   const later = typeof raw?.day === 'string' && raw.day > day && raw.day <= tomorrow ? questsOf(raw, raw.day) : null
   const saved = later ?? questsOf(raw, day)

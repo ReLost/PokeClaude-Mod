@@ -57,6 +57,8 @@ export const S = {
   // The kinds the Pokédex has caught, as hooks/terrain.js grows the Ranch's biomes from them
   caughtKinds: [],
   ranchExtras: false,
+  // Whether the ice cream stand's frame is open over the Ranch's meadow
+  ranchStand: false,
   // Whether the Ranch tab's words over the meadow are unfolded, and the line of what happened since
   // it was last looked at, shown till its tick, and when that was
   ranchInfo: false,
@@ -336,6 +338,8 @@ export const S = {
   // meter fills to, or null for full
   pettingFills: null,
   pettingUpTo: null,
+  // Whether that pet came with an Ice Cream from the stand
+  pettingTreat: false,
   yumUntil: 0,
   // The tick the check mark of a test run that passed leaves the bubble
   cheerUntil: 0,
@@ -791,6 +795,14 @@ export const S = {
   dojoRegisterOpen: {},
   dojoRegisterSort: {},
   dojoMovingDrawn: null,
+  // The ice cream stand's server and those resting as the Ranch was last drawn, and their register
+  // folded open and how it's sorted
+  iceWork: null,
+  iceWorking: null,
+  iceResting: '',
+  iceCart: false,
+  iceRegisterOpen: {},
+  iceRegisterSort: {},
   // Whether setting up your room is unfolded, as saved, read again as another fold of the room opens
   roomSetupOpen: false,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

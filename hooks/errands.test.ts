@@ -114,7 +114,8 @@ test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work bring
   await $.turn.complete(ANSWERED)
   expect(saved.bag['Helix Fossil'] ?? 0).toBe(0)
   expect(saved.errands.lab).toMatchObject({ took: ['Helix Fossil'] })
-  await $.turn.complete({ ...ANSWERED, durationMs: 3 * HOUR })
+  // Each turn counting an hour of work at most
+  for (let hours = 0; hours < 3; hours++) await $.turn.complete({ ...ANSWERED, durationMs: HOUR })
   // Brought back, it waits for you to take it
   expect(saved.stats.omanyte).toBeUndefined()
   expect(toasts).toContain("💬 Cinnabar Lab Scientist at 🔥 Cinnabar Mansion: “It's ready for you!” Take Omanyte with /pokemon pick.")

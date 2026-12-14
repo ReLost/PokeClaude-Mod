@@ -46,14 +46,32 @@ const STEPPED = Array.from({ length: STEPS }, (_, i) => stepAt(i))
 const moves = (list, begin) => `<animateTransform attributeName="transform" type="translate" values="${list.map(([x, y]) => x + ' ' + y).join(';')}" dur="${LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
 const shown = (list, begin) => `<animate attributeName="opacity" values="${list.map((on) => (on ? 1 : 0)).join(';')}" dur="${LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
 
-// The one flying as an SVG over the whole room, its loop begun where now has it
-export function courierSvg(mon, nowS) {
-  const begin = -(nowS % LOOP_S).toFixed(2)
+// The one flying as it sits on its perch: its picture, and where it stands, kept within the room, a
+// wide one short of the right wall
+function seated(mon) {
   const { rows, colors } = shrunk(mon, 'default', 32)
   const height = rows.length - lift(rows)
-  // Kept within the room: a wide one on its perch short of the right wall, a tall one at the
-  // window short of the top
-  const [left, top] = [Math.min(FEET[0] - Math.floor(rows[0].length / 2), W - rows[0].length), FEET[1] - height + 1]
+  return { rows, colors, height, left: Math.min(FEET[0] - Math.floor(rows[0].length / 2), W - rows[0].length), top: FEET[1] - height + 1 }
+}
+
+// What a click on the perch lands on, as [x, y, width, height]: the perch and the mailbox, and the
+// one flying sitting on it, as far as it's drawn
+export function perchBoxes(mon) {
+  const perch = [PERCH_AT[0], PERCH_AT[1], BOX_AT[0] + BOX[0].length - PERCH_AT[0], PERCH.length]
+  if (!mon) return [perch]
+  const { rows, height, left, top } = seated(mon)
+  const inked = rows.filter((row) => /[^.]/.test(row))
+  const first = rows.findIndex((row) => /[^.]/.test(row))
+  const from = Math.min(...inked.map((row) => row.search(/[^.]/)))
+  const to = Math.max(...inked.map((row) => row.length - [...row].reverse().join('').search(/[^.]/)))
+  return [perch, [left + from, top + first, to - from, height - first]]
+}
+
+// The one flying as an SVG over the whole room, its loop begun where now has it, a tall one at the
+// window short of the top
+export function courierSvg(mon, nowS) {
+  const begin = -(nowS % LOOP_S).toFixed(2)
+  const { rows, colors, left, top } = seated(mon)
   const bird = stampsPaths([stamp(left, top, rows, colors)], W, H)
   const letter = stampsPaths([stamp(...LETTER_HOME, LETTER, INKS)], W, H)
   const birdPart = `<g opacity="0">${shown(STEPPED.map((s) => s.bird), begin)}<g>${moves(STEPPED.map((s) => (s.bird ? [s.bird[0], Math.max(s.bird[1], -top)] : [0, 0])), begin)}${bird}</g></g>`

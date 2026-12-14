@@ -43,6 +43,8 @@ export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon
 // it grows and is cared for as any mon, but stays out of the box and all it counts, the
 // Trainer XP and the gyms among them, and Trainer mode doesn't show it
 export const isGuest = (name) => Boolean(S.stats[name]?.guest)
+// With Nuzlocke on, a mon of yours that faints is lost for good, never revived
+export const losesFainted = (name) => S.nuzlockeOn && !isGuest(name)
 export const inBox = (name) => Boolean(S.stats[name]) && typeof S.stats[name] === 'object' && !isGuest(name)
 // The mons in your Box, none gone
 export const boxNames = () => Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name))

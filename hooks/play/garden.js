@@ -7,7 +7,7 @@
 
 import { TICK_MS } from '../constants.js'
 import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, GARDEN_JUICE, JUICE_ITEM, juiceOf, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
-import { ROLE_JOBS, scaresOff, seedMore, twiceChance, waterMore } from '../gardenwork.js'
+import { ROLE_JOBS, ROLES, scaresOff, seedMore, twiceChance, waterMore } from '../gardenwork.js'
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { bagNow, changeBag, takeItem } from './bag.js'
@@ -15,6 +15,7 @@ import { claimed, claimedAsRead, restoreSettled } from './saving.js'
 import { isGone } from '../status.js'
 import { note } from './journaling.js'
 import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
+import { savedBox, turnsAgain } from './jobs.js'
 import { markDex } from './saving.js'
 import { guestSlot, spearowRoll, spearowSnatches } from '../gardenguests.js'
 import { HERBARIUM_GOLD, herbariumNews, withPicks } from '../herbarium.js'
@@ -62,8 +63,10 @@ async function tendNow($, last) {
   S.gardenWater = 0
   S.gardenWorkDue += drops
   let spent = false
+  // A restore landed meanwhile started the counts anew for the save it brought back
+  const seen = S.restoredSeen
   const putBack = () => {
-    if (spent) return
+    if (spent || S.restoredSeen !== seen) return
     spent = true
     S.gardenWater += drops
     S.gardenWorkDue -= drops
@@ -134,11 +137,14 @@ async function tendWith($, last, drops, putBack) {
   // Onto the garden as saved by now: the plots auto garden picked or planted where they're still as
   // it found them, the others taking only the water; one another session picked, planted, or grew
   // meanwhile stays as it wrote it, its berries not picked here too
-  const now = withWater(await read(), drops, more)
+  const fresh = await read()
+  const now = withWater(fresh, drops, more)
   const tended = (i) => picking && i < watered.plots.length && (isRipe(watered.plots[i]) || watered.plots[i].berry === null) && asFound(now.plots[i], watered.plots[i])
   garden = { ...now, plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
   picks = picks.filter((pick) => tended(pick.plot))
-  if (!(await plotsSaved($, garden))) return putBack()
+  // Written over by another session meanwhile, as its picks were, it waits for the next tending, so
+  // the plots it picked aren't written back ripe
+  if (JSON.stringify(await read()) !== JSON.stringify(fresh) || !(await plotsSaved($, garden))) return putBack()
   // A restore landing since the plots went in takes the bag back too, so the berries stay out of it
   if (picks.length > 0 && !(await restoreSettled($))) return
   await bagPicks($, picks)
@@ -176,8 +182,11 @@ async function helpersWorked($, last) {
   if (due >= WORK_BATCH || (due > 0 && (last || S.nowMs - S.gardenWorkSavedAt >= WORK_WAIT_MS))) {
     let workers = {}
     let rose = []
+    const inSave = await savedBox($)
     const work = await changeGardenWork($, (latest) => {
-      const worked = workedThrough(latest, due, S.nowMs)
+      // This version's roles alone, a later one's kept as saved
+      const roles = { ...latest.roles, ...Object.fromEntries(ROLES.map((role) => [role, turnsAgain(latest.roles[role], inSave)])) }
+      const worked = workedThrough({ ...latest, roles }, due, S.nowMs)
       workers = worked.workers
       rose = risen(latest, worked.work)
       return worked.work
@@ -277,9 +286,8 @@ async function bagPicks($, picks) {
     await changeBag($, (bag) => withItem(bag, item, count))
     const words = t('{count} {berries}', { count, berries: count === 1 ? item : item.slice(0, -1) + 'ies', item: itemName(item) })
     smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }) + (twice ? ' ' + t('Pollinated: twice the berries!') : '') + (snatched ? ' ' + t('A passing Spearow snatched one!') : '') + (scaredBy ? ' ' + t('A Spearow scared off by {name} dropped one more!', { name: nameOf(scaredBy) }) : ''))
-    note($, 'garden', t('Picked {picked} from the garden', { picked: words }))
+    note($, 'garden', t('Picked {picked} from the garden', { picked: words }) + (snatched ? ' ' + t('A passing Spearow snatched one!') : ''))
     if (!snatched) continue
-    note($, 'garden', t('A Spearow snatched a berry from your garden!'))
     S.gardenSpearowUntil = S.nowMs + SPEAROW_MS
   }
 }

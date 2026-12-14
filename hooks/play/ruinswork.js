@@ -159,7 +159,8 @@ const READERS_JOB = { board: RUINS_BOARD, roles: RUINS_ROLES, cores: RUINS_JOBS,
 // The readers' presses in the Ruins' tab: their helpers picked so, one picked, their register
 // folded, or sorted
 export const isReaderPress = (key) => isRolePress(RUINS_BOARD, key)
-export function pressReaderTab($, key) {
+export async function pressReaderTab($, key) {
+  if (!readersOn()) return
   return pressHelpers($, READERS_JOB, key, { folds: ruinsFolds(), sortKey: 'readersRegisterSort' })
 }
 // /pokemon reader: the readers, how they're picked, one picked by hand, or their register

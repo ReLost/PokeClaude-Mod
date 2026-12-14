@@ -3,8 +3,42 @@ import { cardHtml } from './card.js'
 import { bagOf, dropFor, ITEM_KINDS, ITEMS, itemNamed, STONES, withItem } from './items.js'
 import { xpAt } from './levels.js'
 import { bagText } from './texts.js'
+import { changeBag } from './play/bag.js'
+import { savedBox, turnsAgain } from './play/jobs.js'
 
 const NOON = new Date(2026, 9, 28, 12, 0).getTime()
+
+// A store whose bag another session writes between this session's first read and its write
+function racedStore(first: Record<string, any>, meanwhile: Record<string, any>) {
+  const values: Record<string, any> = { bag: first }
+  let reads = 0
+  return {
+    values,
+    store: {
+      get: async (key: string) => {
+        if (key === 'bag' && ++reads === 2) values.bag = meanwhile
+        return values[key]
+      },
+      set: async (key: string, value: unknown) => {
+        values[key] = value
+      },
+    },
+  }
+}
+
+test("an item put in the Bag keeps one another session put in meanwhile, the change made again on the Bag as it reads now", async () => {
+  const { values, store } = racedStore({ Potion: 1 }, { Potion: 1, 'Ice Cream': 1 })
+  await changeBag({ store }, (bag) => withItem(bag, 'Rare Candy'))
+  expect(values.bag).toEqual({ Potion: 1, 'Ice Cream': 1, 'Rare Candy': 1 })
+})
+
+test('a helper picked by hand counts as in the Box while it evolves, its record moved before the jobs rename it', async () => {
+  const store = { get: async (key: string) => ({ stats: { piloswine: { xp: 1 }, seel: { xp: 1, dead: true } }, evolved: { swinub: 'piloswine' } })[key] }
+  const inSave = await savedBox({ store })
+  expect(['swinub', 'piloswine', 'seel', 'jynx'].map(inSave)).toEqual([true, true, false, false])
+  expect(turnsAgain({ auto: false, helper: 'swinub', helpers: {} }, inSave).auto).toBe(false)
+  expect(turnsAgain({ auto: false, helper: 'jynx', helpers: {} }, inSave).auto).toBe(true)
+})
 const full = (at = NOON) => ({ food: { value: 90, at }, happiness: { value: 90, at } })
 
 // A session showing saved.mon, its store as saved

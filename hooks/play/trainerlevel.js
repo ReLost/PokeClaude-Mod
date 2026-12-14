@@ -17,13 +17,13 @@ import { applyMode } from './modes.js'
 import { panesChanged, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { callTrainerScene } from './trainerwalking.js'
-import { claimed } from './saving.js'
+import { claimedAsRead, claimOnce } from './saving.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 import { usualPace } from './spawning.js'
 import { andList } from '../names.js'
 import { SETTINGS_PANE_ID } from './paneids.js'
-import { BAG_MOVED_KEY, CHALLENGES_TOLD_KEY, COZY_LEVELS_KEY, COZY_TOLD_KEY, DEBUG_KEY, DEX_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LEVEL_CLAIM_KEY, OAK_NEWS_KEY, PHONE_TOLD_KEY, SHOW_ALL_KEY, TRAINER_LEVEL_KEY, WILD_CAUGHT_KEY, WILD_GATE_KEY } from '../storekeys.js'
+import { BAG_MOVED_KEY, CHALLENGES_TOLD_KEY, COZY_LEVELS_CLAIM_KEY, COZY_LEVELS_KEY, COZY_TOLD_KEY, DEBUG_KEY, DEX_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LEVEL_CLAIM_KEY, OAK_NEWS_KEY, PHONE_TOLD_KEY, SHOW_ALL_KEY, TRAINER_LEVEL_KEY, WILD_CAUGHT_KEY, WILD_GATE_KEY } from '../storekeys.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -142,8 +142,8 @@ async function checkNow($) {
   }
   await $.store.set(TRAINER_LEVEL_KEY, level)
   await markReached($, level).catch((err) => logOnce($, err))
-  // Two sessions reaching it together tell it once
-  if (await claimed($, LEVEL_CLAIM_KEY)) await reachedAll($, saved, level)
+  // Two sessions reaching it together tell it once, the level claimed for good
+  if (await claimOnce($, LEVEL_CLAIM_KEY, (held) => Number.isFinite(held?.value) && held.value >= level, level)) await reachedAll($, saved, level)
   // Quests, set aside until their level, may be open now
   await applyMode($)
   panesChanged()
@@ -220,8 +220,10 @@ const cozyLevels = (saved) => (Array.isArray(saved) ? saved.filter((level) => Nu
 const toldBeforePhone = (level) => levelNews(level).some((news) => cozyNews(news) && news !== PHONE_NEWS)
 async function tellCozyLevels($) {
   if (S.cozy) return
-  const levels = cozyLevels(await $.store.get(COZY_LEVELS_KEY))
-  if (levels.length === 0) return
+  const raw = await $.store.get(COZY_LEVELS_KEY)
+  const levels = cozyLevels(raw)
+  // Of two sessions seeing Cozy mode end together, the one whose claim held with the levels as read tells them
+  if (levels.length === 0 || !(await claimedAsRead($, COZY_LEVELS_CLAIM_KEY, COZY_LEVELS_KEY, raw))) return
   const kept = await $.store.get(COZY_TOLD_KEY)
   const told = Array.isArray(kept) ? cozyLevels(kept) : null
   // The Lab's level marked told first, so no load meanwhile tells it as one before it

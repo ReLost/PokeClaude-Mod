@@ -3,11 +3,10 @@
 // a tab. A job gives its own: its board, roles, cores, each role's job name, the mons that may help
 // in a role, its work as saved, and its tab.
 import { S } from '../state.js'
-import { STATS_KEY } from '../storekeys.js'
 import { flipFold } from './folds.js'
-import { JOB_MODES, withMode, withPick } from './jobs.js'
+import { JOB_MODES, savedBox, turnsAgain, withMode, withPick } from './jobs.js'
 import { rolePress } from './jobroles.js'
-import { tabChangedAlone } from './panes.js'
+import { panesChanged, tabChangedAlone } from './panes.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
 
 // The work as change makes it of the work as saved, saved under its claim while still as read, so a
@@ -59,14 +58,13 @@ export const withRole = (work, role, state) => (state ? { ...work, roles: { ...w
 export async function roleWorked($, job, { role, amount, more = null }) {
   const core = job.cores[role]
   // Only mons of your Box as saved, as one evolved in another session meanwhile is no longer
-  const stats = await $.store.get(STATS_KEY)
-  const inBox = (name) => stats == null || typeof stats !== 'object' || Object.hasOwn(stats, name)
+  const inSave = await savedBox($)
   let worked = null
   const saved = await changeWork($, job.work, (work) => {
     // Each try anew, as one lost to another session's write saved none of it
     worked = null
-    const state = work.roles[role]
-    const helping = job.helping(role).filter(inBox)
+    const state = turnsAgain(work.roles[role], inSave)
+    const helping = job.helping(role).filter(inSave)
     const name = core.workerOf(state, helping, S.nowMs)
     if (!name) return null
     const done = core.workOn(state, amount, { helping, now: S.nowMs })
@@ -85,20 +83,28 @@ export async function roleWorked($, job, { role, amount, more = null }) {
 export async function pickHelper($, job, role, name) {
   if (!job.roles.includes(role) || !(await restoreSettled($))) return null
   let may = false
+  const held = JSON.stringify(S.jobWorkers)
   await changeWork($, job.work, (work) => {
     const helping = job.helping(role)
     may = !name || helping.includes(name)
     return withRole(work, role, withPick(work.roles[role], name, helping))
   })
-  tabChangedAlone(job.pane)
+  heldChanged(job, held)
   return may ? name : null
+}
+// The job's tab drawn again, and every tab with it when the mons the jobs hold changed, as the other
+// jobs' tabs offer a mon one now holds, or one let go
+function heldChanged(job, held) {
+  if (JSON.stringify(S.jobWorkers) !== held) panesChanged()
+  else tabChangedAlone(job.pane)
 }
 // How a role's helpers are picked: taking turns, by hand, or none
 export async function setHelperMode($, job, role, mode) {
   if (!job.roles.includes(role) || !JOB_MODES.includes(mode)) return
   if (mode === 'none') return pickHelper($, job, role, null)
+  const held = JSON.stringify(S.jobWorkers)
   await changeWork($, job.work, (work) => withRole(work, role, withMode(job.jobName(role), job.cores[role], work.roles[role], mode, job.helping(role))))
-  tabChangedAlone(job.pane)
+  heldChanged(job, held)
 }
 
 // A press of the job's in its tab: its helpers picked so, one picked, a register folded, one fold of

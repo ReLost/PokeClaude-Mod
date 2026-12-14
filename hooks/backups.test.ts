@@ -1,5 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { pressButton } from './play/buttons.js'
+import { textOf } from '../tests/desktop.ts'
 import { S } from './state.js'
 
 const DIR = 'C:/Users/trainer/.claude/pokeclaude-mod-backups'
@@ -291,6 +292,14 @@ test('with no home folder there are no backups, and the session starts as ever',
   expect(await run($, 'backup')).toBe('No home folder to keep backups in.')
   expect(await run($, 'restore')).toBe('No home folder to keep backups in.')
   expect(await run($, '')).toContain('Showing default Haunter Lv. 27')
+})
+
+test("Settings tells the save's health in the language just picked, not in the one it was read in first", async ($, on) => {
+  await startedWith($, on, { home: '' })
+  const settings = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { title: 'Settings', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  expect(textOf(await settings.drawn())).toContain('No home folder to keep backups in.')
+  await run($, 'language pl')
+  expect(textOf(await settings.drawn())).toContain('Brak folderu domowego na backupy.')
 })
 
 // Backups under the mod's old name
@@ -585,6 +594,15 @@ test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the jui
   // One the backup has less far along, Mom asked of it already, isn't asked of again
   await run($, 'restore recent-2')
   expect(saved.gardenWork).toEqual({ picked: 30, scarecrow: 'told' })
+})
+
+test("/pokemon restore of a backup from before the garden's helpers counts its berries picked as its beds had them, so its fourth bed stays", async ($, on) => {
+  const garden = { plots: [{ berry: 'oran', water: 400 }, { berry: null, water: 0 }, { berry: null, water: 0 }] }
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, garden }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  Object.assign(saved, { gardenWork: { picked: 70, scarecrow: 'sent' } })
+  await run($, 'restore recent-0')
+  expect(saved.gardenWork).toEqual({ picked: 60, scarecrow: 'sent' })
 })
 
 test("/pokemon restore keeps each herbarium card further along, by the berries picked", async ($, on) => {

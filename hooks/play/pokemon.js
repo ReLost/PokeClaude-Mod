@@ -111,13 +111,15 @@ import { eatSandwich, roomData, roomText } from './roompane.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
-import { pickLetter, previewCommand } from './unown.js'
+import { endPreview, pickLetter, previewCommand } from './unown.js'
 import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
 import { spellCommand } from './ruinsnotes.js'
 import { digCommand } from './ruinsdig.js'
 import { readerCommand } from './ruinswork.js'
 import { joyCommand } from './centerwork.js'
 import { dojoCommand } from './dojowork.js'
+import { iceCommand, takeIceCream } from './icework.js'
+import { monPetted } from './growth.js'
 import { courierCommand } from './courierwork.js'
 import { dayKey } from '../dates.js'
 import { AUTO_GARDEN_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, RUMOURS_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
@@ -484,6 +486,8 @@ async function answerCommand($, e) {
     return joyCommand($, asked.slice('joy'.length).trim())
   } else if (asked === 'dojo' || asked.startsWith('dojo ')) {
     return dojoCommand($, asked.slice('dojo'.length).trim())
+  } else if (asked === 'icecream' || asked.startsWith('icecream ')) {
+    return iceCommand($, asked.slice('icecream'.length).trim())
   } else if ((asked === 'alph' || asked.startsWith('alph ')) && (reply = await alphDebugCommand($, asked.slice('alph'.length).trim()))) {
     if (!reply.ring) return reply
     await ringIn($)
@@ -618,7 +622,7 @@ async function answerCommand($, e) {
     return showAllCommand($, asked.slice('showall'.length).trim())
   } else if (asked === 'news') {
     if (S.bandSurface === 'desktop') await openNewsPane($, true)
-    return { text: latestNewsText() }
+    return { text: latestNewsText(S.newsBefore) }
   } else if (asked === 'news all') {
     return { text: newsText(NEWS, S.newsBefore) }
   } else if (asked === 'update') {
@@ -717,6 +721,8 @@ const COZY_AUTO_ON = {
 // fills no meter and doesn't count as a pet.
 // One pet in TRICK_ODDS has a mon that knows tricks play one
 const TRICK_ODDS = 3
+// The mon an Ice Cream is being taken for, so a second pet meanwhile takes none
+let takingTreat = null
 export async function petMon($, upTo = null) {
   const happiest = isHappiest()
   const sleeping = isAsleep()
@@ -725,14 +731,31 @@ export async function petMon($, upTo = null) {
   if (!sleeping && tricks.length > 0 && Math.random() < 1 / TRICK_ODDS) startTrick(tricks[Math.floor(Math.random() * tricks.length)], S.tick + PET_TICKS)
   const line = nameOf(S.mon) + ' ' + t(sleeping ? sleepPetLine(S.mon) : petLineFor(S.mon)) + ' ♥'
   if (happiest) return { text: line + ' ' + t('{name} is already as happy as can be.', { name: nameOf(S.mon) }) }
-  S.pettingFills = S.mon
+  // An Ice Cream from the stand goes with a pet you give, auto pet's never, nor to a sleeping mon,
+  // nor a second while the first one's pet is still filling or its Ice Cream still being taken; a
+  // pet of the mon on show before still filling paid first, its Ice Cream with it
+  // The mon petted taken as the pet begins, as another may be put on show while it's taken
+  const mon = S.mon
+  if (S.pettingFills && S.pettingFills !== mon) monPetted()
+  const already = (S.pettingTreat && S.pettingFills === mon) || takingTreat === mon
+  S.pettingFills = mon
   S.pettingUpTo = upTo
+  let treat = false
+  if (!already && upTo === null && !sleeping) {
+    takingTreat = mon
+    try {
+      treat = await takeIceCream($)
+    } finally {
+      if (takingTreat === mon) takingTreat = null
+    }
+  }
+  if (S.pettingFills === mon) S.pettingTreat = already || treat
   const pets = (Number(await $.store.get(PETS_KEY)) || 0) + 1
   await $.store.set(PETS_KEY, pets)
   await markDay($, 'pet')
-  questEvent($, 'pet', S.mon)
+  questEvent($, 'pet', mon)
   errandEvent($, 'care')
-  return { text: line }
+  return { text: treat ? line + ' ' + t('{name} gets an Ice Cream 🍦 from the stand too!', { name: nameOf(mon) }) : line }
 }
 
 // Feed the mon on show, as /pokemon feed and auto feed do, the meters filled no higher than
@@ -810,6 +833,10 @@ async function debugCommand($) {
     S.placeTried = null
     S.tradeTried = null
     S.guideTried = null
+    S.courierAnyRank = false
+    // The Ruins opened by debug shut again, as their readers and dig would work on with none caught
+    S.alphDebug = false
+    endPreview()
     $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples cleared from the save.' }
   }
@@ -822,7 +849,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', joy: "Nurse Joy's helpers", dojo: 'The dojo and its training partners', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', joy: "Nurse Joy's helpers", dojo: 'The dojo and its training partners', icecream: 'The ice cream stand on the Ranch', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
