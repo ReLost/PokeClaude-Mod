@@ -106,6 +106,7 @@ import { INNER_CHAMBER, ruinsOpen, wordOf } from '../ruins.js'
 import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
 import { isReaderPress, pressReaderTab } from './ruinswork.js'
 import { isCenterPress, pressCenterTab } from './centerwork.js'
+import { isDojoPress, pressDojoTab } from './dojowork.js'
 import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
@@ -604,6 +605,8 @@ export async function pressButton($, key) {
     if (S.tabsOpen.includes(name)) await openOnly($, tabFoldsOf(name), name)
     return panesChanged()
   }
+  // The dojo's partners in the Gyms tab picked so, one picked, their register, or the trainee
+  if (isDojoPress(key)) return pressDojoTab($, key)
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
   if (key.startsWith('gyms-region-')) return viewGyms(key.slice('gyms-region-'.length))
   if (key.startsWith('johto-')) return pressJohto($, key)

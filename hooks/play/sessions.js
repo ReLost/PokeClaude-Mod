@@ -8,6 +8,7 @@ import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
 import { readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
+import { dojoOn, readDojoWork } from './dojowork.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { readShownLast } from './jobs.js'
 import { savedIncubator } from './labwork.js'
@@ -390,12 +391,13 @@ async function syncBonuses($, settingsDue) {
     S.ranchSeed = seedOf(await $.store.get(RANCH_SEED_KEY)) ?? S.ranchSeed
   }
   // The dig's helper and the reader another session picked or turned to, so they're off the Ranch and the Lab here
-  // The garden's, the incubator's, the couriers', and the Pokémon Center's too, with the mon on show in another session, which the dig
+  // The garden's, the incubator's, the couriers', the Pokémon Center's, and the dojo's too, with the mon on show in another session, which the dig
   // reads with it, and where the incubator stands, as its helpers work only while it has work
   if (ruinsOpen()) await Promise.all([readDig($), readRuinsWork($)]).catch((err) => logOnce($, err))
-  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn()) await readShownLast($).catch((err) => logOnce($, err))
+  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn() || dojoOn()) await readShownLast($).catch((err) => logOnce($, err))
   if (couriersOn()) await readCourierWork($).catch((err) => logOnce($, err))
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
+  if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   if (settingsDue) await syncFolds($)
@@ -612,8 +614,8 @@ export async function catchUpBeat($) {
   if (S.beatAt !== null && (await $.clock.now()) - S.beatAt > OFF_AFTER_MS) await beat($)
 }
 
-// Every open session keeps a mark under sessions, { at, place }, rewritten once SEEN_WRITE_MS
-// old or as soon as another session's write left it out, a mark SESSION_GONE_MS old counting
+// Every open session keeps a mark under sessions, { at, place, mon }, rewritten once SEEN_WRITE_MS
+// old, as soon as another session's write left it out, or as its mon on show changes, a mark SESSION_GONE_MS old counting
 // for none; the pane tells the open ones' places, this session's project folders
 export const SESSION_GONE_MS = 90 * 1000
 
@@ -636,10 +638,12 @@ async function markSession($, now) {
   const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && now - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
   const id = await markId($)
   const mine = open[id]
-  if (!mine || now - mine.at >= SEEN_WRITE_MS) {
-    open[id] = { at: now, place: placeOf(S.cwd) }
+  // Each with its mon on show, written again as it changes, so the dojo here trains none of theirs
+  if (!mine || now - mine.at >= SEEN_WRITE_MS || mine.mon !== S.mon) {
+    open[id] = { at: now, place: placeOf(S.cwd), mon: S.mon }
     await $.store.set(SESSIONS_KEY, open)
   }
+  S.shownElsewhere = Object.entries(open).flatMap(([key, mark]) => (key !== id && typeof mark.mon === 'string' ? [mark.mon] : []))
   const places = Object.values(open).map((m) => m.place).sort()
   if (places.join() !== S.sessionsOpen.join()) {
     S.sessionsOpen = places

@@ -29,6 +29,7 @@ import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { digTurn } from './play/ruinsdig.js'
 import { readersTurn } from './play/ruinswork.js'
 import { centerTurn } from './play/centerwork.js'
+import { dojoTurn } from './play/dojowork.js'
 import { couriersTurn } from './play/courierwork.js'
 import { cueSky } from './play/ruinsnotes.js'
 import { weeklyLetter } from './play/letters.js'
@@ -302,6 +303,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await readersTurn($, e.durationMs ?? 0, riddleToRead).catch((err) => logOnce($, err))
   await couriersTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
   await centerTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
+  await dojoTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await rumourSlips($).catch((err) => logOnce($, err))
@@ -565,7 +567,7 @@ export function register(on) {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'gyms-dojo-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

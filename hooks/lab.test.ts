@@ -367,7 +367,7 @@ test('the mons he studied listed at his research desk in a frame of their own, n
   expect(text).not.toContain('25.11')
 })
 
-test('the Lab keeps his quizzes in a section of their own, a frame each, and only his notes in the archive', async ($, on) => {
+test('the Lab keeps his quizzes in a section of their own, a frame each, and only his notes in the archive, in a frame too', async ($, on) => {
   const specimens = [{ key: 'abra', day: '2026-11-19', note: '{name} was a perfect patient.' }]
   await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf'], trainerLevel: 6, showAll: false, mode: 'trainer', specimens })
   const drawn = await (await mount($, 'lab', "Professor Oak's Lab", 80)).drawn()
@@ -375,7 +375,7 @@ test('the Lab keeps his quizzes in a section of their own, a frame each, and onl
   // Each frame's title, the studied mons' under the desk, the quizzes' under their own section
   const frames = nodesOf(drawn).filter((n) => n.type === 'Box' && propsOf(n).borderStyle === 'round' && propsOf(n).borderColor === 'inactive')
   const titles = frames.map((n) => nodesOf(n).find((c) => c.type === 'Client')?.props?.props?.buttons?.[0]?.label).filter(Boolean)
-  expect(titles).toEqual(['▾ 📌 STUDIED MONS', "▾ ❓ WHO'S THAT POKÉMON?", '▸ 🧩 TYPE QUIZ', '▸ 📚 LORE QUIZ'])
+  expect(titles).toEqual(['▾ 📌 STUDIED MONS', "▾ ❓ WHO'S THAT POKÉMON?", '▸ 🧩 TYPE QUIZ', '▸ 📚 LORE QUIZ', '▸ 📜 NOTES'])
   const json = JSON.stringify(drawn)
   expect(json).toContain('RESEARCH DESK')
   expect(json.indexOf('RESEARCH DESK')).toBeLessThan(json.indexOf('STUDIED MONS'))

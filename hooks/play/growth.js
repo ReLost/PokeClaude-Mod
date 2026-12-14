@@ -13,7 +13,7 @@ import { careOf, turnXp, xpAt } from '../levels.js'
 import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
 import { hpOf, withHp } from '../hp.js'
 import { andList, displayName } from '../names.js'
-import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
+import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipOf, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
 import { journeyRegion, placeKey, realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
@@ -145,15 +145,15 @@ export async function announceUnlocks($) {
   }
 }
 
-// Friendship changes by amount, and the journal notes it passing into other words
-export function befriend($, name, amount) {
+// Friendship changes by amount, never past most, and the journal notes it passing into other words
+export function befriend($, name, amount, most = Infinity) {
   const was = friendshipWords(name)
   const knew = tricksOf(name)
   // A Soothe Bell's turns wait out Cozy mode, as a Lucky Egg's do
   const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0 && !S.cozy
   // An event like Valentine's Day grows friendship faster
   const boost = amount > 0 ? (activeEvent(S.nowMs)?.friendship ?? 1) : 1
-  bumpFriendship(name, (soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost)
+  bumpFriendship(name, Math.min((soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost, Math.max(0, most - friendshipOf(name))))
   const now = friendshipWords(name)
   if (now !== was) note($, 'friend', t('{name} is now {words}', { name: nameOf(name), words: t(now) }), name)
   const told = S.stats[name]?.tricks ?? knew
@@ -344,6 +344,28 @@ export async function crewXp($, id, durationMs) {
   befriend($, name, FRIENDSHIP.level * (levelOf(name) - was))
   await saveStats($, [name])
   buddyGrew($, name, was)
+}
+
+// A trainee at the dojo grows by xp, never past xpMost, and by friendship, never past
+// friendshipMost; a level it grew told quietly, with the moves it learned, and no evolution ever
+// coming due by it, so training is never a way to evolve
+export async function trainedXp($, name, { xp, xpMost, friendship = 0, friendshipMost = Infinity }) {
+  S.nowMs = await $.clock.now()
+  await freshen($, [name])
+  if (!S.stats[name] || isFainted(name) || isGone(name)) return
+  const was = levelOf(name)
+  S.stats[name] = { ...S.stats[name], xp: Math.max(xpOf(name), Math.min(xpOf(name) + xp, xpMost)) }
+  const grows = Math.min(friendship + FRIENDSHIP.level * (levelOf(name) - was), friendshipMost - friendshipOf(name))
+  // An event's boost to friendship kept short of it too
+  if (grows > 0) befriend($, name, grows, friendshipMost)
+  await saveStats($, [name])
+  const level = levelOf(name)
+  if (level === was) return
+  smallToast($, t('{name} grew to Lv. {level} in training!', { name: nameOf(name), level }))
+  announceMoves($, name, was)
+  noteMilestone($, name, was)
+  tally($, 'levels', name, level - was)
+  $.ui.invalidate('ui.render')
 }
 
 // A spar with a buddy earns the mon on show and the buddy a hundredth of a level each

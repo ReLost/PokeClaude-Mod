@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.3.5',
+    icon: '🥊',
+    title: 'Training partners',
+    rank: 1,
+    items: ["🥊 Fighting mons from your Box spar by the gym with another of your Box mons, helping it grow a little with each of your turns, though never as far as evolving."],
+  },
+  {
     version: '1.3.4',
     icon: '🌙',
     title: 'The night watch',

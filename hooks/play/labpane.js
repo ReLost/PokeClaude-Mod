@@ -388,9 +388,9 @@ export function labScreen(elements, data, columns) {
           tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ'), framed: true }, data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]),
         ],
       }),
-      // What he kept from before, folded under its title
+      // What he kept from before, folded under its title in a frame of its own
       sectionBreak(elements, '🗄 ' + t('ARCHIVE'), columns),
-      tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES') }, noteRows(elements, data)),
+      tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES'), framed: true }, noteRows(elements, data)),
     ],
   })
 }

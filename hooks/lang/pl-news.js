@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.3.5 (its title, Training partners, is the dojo's own in pl-tabs.js)
+  '🥊 Fighting mons from your Box spar by the gym with another of your Box mons, helping it grow a little with each of your turns, though never as far as evolving.':
+    '🥊 Mony typu walczącego z Twojego Boxa sparują przy Sali z innym Twoim monem z Boxa, który rośnie odrobinę z każdą Twoją turą, choć nigdy aż do ewolucji.',
   // 1.3.4
   'The night watch': 'Nocna warta',
   "🌙 Ghost and Dark mons from your Box keep watch over your garden from the fence: no Spearow snatches a berry, and by night the night's wild mons come more often.":

@@ -27,6 +27,7 @@ import { bySurface } from '../surface.js'
 import { digMoved } from './ruinsdig.js'
 import { readersMoved } from './ruinswork.js'
 import { centerMoved } from './centerwork.js'
+import { dojoMoved } from './dojowork.js'
 import { couriersMoved } from './courierwork.js'
 import { gardenMoved } from './gardenwork.js'
 import { incubatorMoved } from './incubatorwork.js'
@@ -107,6 +108,7 @@ async function moveRecord($, from, into) {
   await incubatorMoved($, from, into)
   await couriersMoved($, from, into)
   await centerMoved($, from, into)
+  await dojoMoved($, from, into)
   await warmersMoved($, from, into)
   const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))

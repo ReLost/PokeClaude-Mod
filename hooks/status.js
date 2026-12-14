@@ -33,8 +33,9 @@ export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healin
 export const isAway = (name) => S.labAway === name && !S.cozy
 // A mon helping at the dig of the Ruins of Alph, while they're open
 export const atTheDig = (name) => S.digHelper === name && ruinsOpen()
-// The mon working at a job, or picked by hand for one and resting, the dig or a role in the garden
-export const atWork = (name) => atTheDig(name) || Object.values(S.jobWorkers).includes(name)
+// The mon working at a job, or picked by hand for one and resting, the dig or a role in the garden,
+// or training at the dojo
+export const atWork = (name) => atTheDig(name) || Object.values(S.jobWorkers).includes(name) || name === S.dojoTrainee
 // The shown mon is fainted, gone, or away at the Pokémon Center, so it stays still and
 // nothing it does runs
 export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon)

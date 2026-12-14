@@ -90,6 +90,7 @@ import { foggedDetails, placeDetails, placeLine } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
 import { centerOn, centerRoles } from './centerwork.js'
+import { dojoOn, dojoSection, dojoText, traineeLine } from './dojowork.js'
 import { partyText } from './teams.js'
 import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
@@ -110,6 +111,12 @@ import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
 const LEADER_TAB_PX = 4
+// A stage done, every badge won or the Champion beaten, is drawn small, each named alone, so what
+// comes next stands out: as many across as the columns give a name its own line, DONE_CELL_COLUMNS
+// each, DONE_ACROSS at most, and never fewer than while it was ahead
+const DONE_ACROSS = 8
+const DONE_CELL_COLUMNS = 11
+const doneAcross = (columns, ahead) => Math.max(ahead, Math.min(DONE_ACROSS, Math.floor(columns / DONE_CELL_COLUMNS)))
 const UNSEEN = 0x4a4a5a
 // How many codes sent lately the Box tab shows
 const SENT_SHOWN = 5
@@ -159,8 +166,8 @@ function challengeSection(elements, view) {
   // Folded, the rematches open today counted in the title, and a run on at the Tower kept in view
   const tower = Text({ dimColor: true, children: [t('Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.', { best: view.tower.best, runs: view.tower.runs })] })
   return [
-    tabFold(elements, { name: 'gyms-rematches', title: t('⚔️ REMATCHES') + (view.open.length > 0 ? ' · ' + t('{n} open today', { n: view.open.length }) : '') }, rematches),
-    view.next ? tabFold(elements, { name: 'gyms-tower', title: t('🗼 BATTLE TOWER'), always: run }, [tower]) : tabFold(elements, { name: 'gyms-tower', title: t('🗼 BATTLE TOWER') }, [tower, ...run]),
+    tabFold(elements, { name: 'gyms-rematches', framed: true, title: t('⚔️ REMATCHES') + (view.open.length > 0 ? ' · ' + t('{n} open today', { n: view.open.length }) : '') }, rematches),
+    view.next ? tabFold(elements, { name: 'gyms-tower', framed: true, title: t('🗼 BATTLE TOWER'), always: run }, [tower]) : tabFold(elements, { name: 'gyms-tower', framed: true, title: t('🗼 BATTLE TOWER') }, [tower, ...run]),
   ]
 }
 
@@ -621,17 +628,18 @@ export function registerTabs(on) {
     await loadGyms($)
     await loadLeague($)
     const challenges = await challengeView($)
-    if (e.surface !== 'desktop') return Text({ children: [gymsText(challenges)] })
+    if (e.surface !== 'desktop') return Text({ children: [[gymsText(challenges), ...(await dojoText($)).map((line, i) => (i === 0 ? '\n' + line : line))].join('\n')] })
     const region = gymRegion()
     const johto = region === 'johto'
     const gyms = gymsIn(region)
     const won = wonIn(region)
+    const badges = Object.keys(won).length === gyms.length
     const league = leagueIn(region)
     const roster = rosterIn(region)
     const champion = johto ? isJohtoChampion() : isChampion()
     const coming = nextFoe(region)
     const tiles = gyms.map((g) =>
-      won[g.key] ? { key: g.key, alt: t('Leader {leader}, the {badge} Badge', { leader: g.leader, badge: g.badge }), svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: t('A gym still to beat'), svg: gymTileSvg(g.key, false), lines: ['???'] },
+      won[g.key] ? { key: g.key, alt: t('Leader {leader}, the {badge} Badge', { leader: g.leader, badge: g.badge }), svg: gymTileSvg(g.key, true), lines: badges ? [g.leader] : [g.badge, g.leader] } : { key: g.key, alt: t('A gym still to beat'), svg: gymTileSvg(g.key, false), lines: ['???'] },
     )
     // Red, on a day he waits, takes the Challenge button from the Plateau, shown on Mt. Silver
     const ready = challengeReady(region)
@@ -682,12 +690,13 @@ export function registerTabs(on) {
           buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : ''), frame: FRAME_GREY }))),
         ]
       : []
-    // The Plateau's trainers, each in colors once met in a run or ever beaten, and grey till then
-    const badges = Object.keys(won).length === gyms.length
+    // The Plateau's trainers, each in colors once met in a run or ever beaten, and grey till then;
+    // small once Champion between runs, and big again for a run under way, its beaten ones told
     const met = (i) => champion || (badges && i <= league.next)
+    const plateauDone = champion && league.next === 0
     const plateau = roster.map((m, i) =>
       met(i)
-        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < league.next ? t('beaten') : t(m.title)] }
+        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: plateauDone ? [m.leader] : [m.leader, i < league.next ? t('beaten') : t(m.title)] }
         : { key: 'league-' + m.key, alt: t('A trainer still to meet'), svg: leaderSvg(m.key, true), lines: ['???'] },
     )
     // The Hall of Fame: how many times, and the mons of the latest
@@ -696,22 +705,22 @@ export function registerTabs(on) {
     const hall = fame.length > 0
       ? [
           Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: fullDate(new Date(fame.at(-1).at)) })] }),
-          pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
+          pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), doneAcross(e.props.bodyColumns - 6, Math.max(1, famed.length)), 'fame'),
         ]
       : []
     const waits = johto
       ? t("Johto's Elite Four and its Champion wait for a trainer with Johto's eight badges and a mon at Lv. {level}.", { level: JOHTO_LEAGUE_OPENS_AT })
       : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })
-    const indigo = tabFold(elements, { name: 'gyms-indigo', title: (johto ? t('🏆 INDIGO PLATEAU · JOHTO') : '🏆 INDIGO PLATEAU') + (champion ? t(' · CHAMPION') : '') }, [
+    const indigo = tabFold(elements, { name: 'gyms-indigo', framed: true, title: (johto ? t('🏆 INDIGO PLATEAU · JOHTO') : '🏆 INDIGO PLATEAU') + (champion ? t(' · CHAMPION') : '') }, [
       Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : waits] }),
-      pictureGrid(elements, plateau, plateau.length, 'league'),
+      pictureGrid(elements, plateau, plateauDone ? doneAcross(e.props.bodyColumns - 6, plateau.length) : plateau.length, 'league'),
       ...hall,
     ])
     // Mt. Silver, for Johto's Champion: Red in colors once beaten, his word, and the button on a
     // day he waits, kept in view folded or not
     const silver = johto && champion
       ? [
-          tabFold(elements, { name: 'gyms-silver', title: '🏔️ MT. SILVER' + (S.red.wins > 0 ? ' · ★' : ''), always: ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : [] }, [
+          tabFold(elements, { name: 'gyms-silver', framed: true, title: '🏔️ MT. SILVER' + (S.red.wins > 0 ? ' · ★' : ''), always: ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : [] }, [
           Box({
             flexDirection: 'row',
             gap: 2,
@@ -728,6 +737,12 @@ export function registerTabs(on) {
     const regions = departed()
       ? [buttonsClient(elements, 'gyms-region', [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'gyms-region-' + name, label: REGIONS[name].name })), 'gyms-region-' + region) }, { key: 'johto-intro', label: t('📖 About Johto'), frame: FRAME_GREY }])]
       : []
+    // The dojo by the gym, its partner sparring with its trainee, folded under its title with who
+    // trains kept in view, its picture drawn only unfolded, inside the fold's frame
+    const dojoOpen = S.tabsOpen.includes('gyms-dojo')
+    const dojo = dojoOn()
+      ? [tabFold(elements, { name: 'gyms-dojo', framed: true, title: '🥊 DOJO' + (S.dojoWorking ? ' · ' + nameOf(S.dojoWorking) : ''), always: dojoOpen ? [] : [Text({ dimColor: true, children: [traineeLine()] })] }, dojoOpen ? await dojoSection(elements, $, e.props.bodyColumns - 6) : [])]
+      : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -737,12 +752,13 @@ export function registerTabs(on) {
         Text({ bold: true, children: [t('Gyms · Badges {n} / {total}', { n: Object.keys(won).length, total: gyms.length })] }),
         ...regions,
         Text({ dimColor: true, children: [t("Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.")] }),
-        // The badges first, then the fight ahead, then the rest folded under their titles
-        pictureGrid(elements, tiles, 4, 'gyms'),
+        // The badges first, small once all are won, then the fight ahead, then the rest folded under their titles
+        pictureGrid(elements, tiles, badges ? doneAcross(e.props.bodyColumns - 2, 4) : 4, 'gyms'),
         ...ahead,
         indigo,
         ...silver,
         ...challengeSection(elements, challenges),
+        ...dojo,
       ],
     }))
   })

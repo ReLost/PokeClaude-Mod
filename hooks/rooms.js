@@ -107,7 +107,7 @@ export const ROOM = roomRows('cream', 'dark')
 
 // The window's sky by the hour: day, dawn, dusk, or night with its stars, and the moon where the
 // room shows it; rain falling past it in streaks
-const SKIES = { day: [0xa8d8f0, 0xd8eef8], dawn: [0xf0b080, 0xf8d8b0], dusk: [0xd07070, 0xf0a080], night: [0x182040, 0x283060] }
+export const SKIES = { day: [0xa8d8f0, 0xd8eef8], dawn: [0xf0b080, 0xf8d8b0], dusk: [0xd07070, 0xf0a080], night: [0x182040, 0x283060] }
 export const WINDOW_SIZE = [28, 22]
 // The night's stars, scattered over the four panes as they fall, clear of the frame and the moon
 const STARS = new Set(['9,1', '2,8', '11,6', '6,9', '17,2', '24,4', '20,8', '15,6', '26,9', '3,14', '10,13', '6,18', '12,20', '18,15', '24,13', '21,19', '16,20', '26,17'])

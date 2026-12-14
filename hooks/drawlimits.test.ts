@@ -11,6 +11,7 @@ import { GLYPHS } from './unown.js'
 import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
 import { CENTER_JOBS } from './centerwork.js'
 import { COURIER_JOBS } from './courierwork.js'
+import { DOJO_JOBS } from './dojowork.js'
 import { INCUBATOR_JOBS } from './incubatorwork.js'
 import { RUINS_JOBS } from './ruinswork.js'
 import { LORE_QUESTIONS } from './lorequestions.js'
@@ -266,6 +267,31 @@ test("the Party tab stays under the limit at its fullest: a full party, Nurse Jo
     await view.unmount()
   }
   console.log('Party: ' + sizes.join(', '))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+})
+
+test("the Gyms tab stays under the limit with the dojo open: a Sensei picked by hand, the sparring partners' register of every kind open, a trainee picked, the sparring drawn, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+  const roles = { fighting: { helper: 'machamp', auto: false, helpers: { machamp: { dug: 0, at: 0, total: 60 * 60 * 60 * 1000 } } } }
+  const saved = everyMonCaught({ ...researched(), specimen: { last: '2026-12-23' }, route: { index: 0, day: '2026-12-23' }, trainerLevel: 60, dojoWork: { roles, trainee: 'rattata' } })
+  for (const kind of Object.keys(DOJO_JOBS.fighting.kinds)) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  saved.stats.rattata = { xp: 125, caught: true, nickname: 'Pączuś Żółwik' }
+  const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 12).getTime())
+  const sizes: number[] = []
+  for (const size of SIZES) {
+    const view = await mountTab($, 'gyms', size)
+    await clock.advance(200)
+    // The dojo's fold and its register's, kept open from the size before
+    if (!JSON.stringify(await view.drawn()).includes('gyms-dojo-mode')) await view.press({ key: 'tab-fold-gyms-dojo', in: 'tab-fold-gyms-dojo' })
+    await clock.advance(200)
+    if (!JSON.stringify(await view.drawn()).includes('gyms-dojo-register-sort')) await view.press({ key: 'gyms-dojo-register-fold:fighting', in: 'gyms-dojo-register-fold-fighting' })
+    await clock.advance(200)
+    const tree = await view.drawn()
+    expect(textOf(tree)).toContain('💪 siła · ⏱️ wytrzymałość · 😴 regeneracja · 🎯 specjalność')
+    expect(textOf(tree)).toContain('Teraz trenuje: Pączuś Żółwik')
+    sizes.push(sizeOf(tree))
+    await view.unmount()
+  }
+  console.log('Gyms: ' + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
 })
 

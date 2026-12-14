@@ -1576,4 +1576,51 @@ export const PL_TABS = {
     '✋ Wybór ręczny; /pokemon joy auto sprawia, że sami się zmieniają, a /pokemon joy none zostawia Siostrę Joy bez pomocnika.',
   '🚫 No helper: /pokemon joy auto has them take turns, or /pokemon joy <mon> picks one.':
     '🚫 Bez pomocnika: /pokemon joy auto sprawia, że pomocnicy sami się zmieniają, a /pokemon joy <mon> wybiera jednego.',
+  // The dojo by the gym
+  '{name} rises to {rank} at the dojo!': '{name} awansuje w dojo: {rank}!',
+  'Sparring partner': 'Partner sparingowy',
+  'Sensei': 'Sensei',
+  '🔥 Intense': '🔥 Intensywność',
+  '🤝 Friendly': '🤝 Przyjaźń',
+  'Training partners': 'Partnerzy treningowi',
+  'A mon of your Box spars with its trainee by the gym, the trainee growing a little with each of your turns, never as far as evolving.':
+    'Mon z Twojego Boxa sparuje przy Sali ze swoim podopiecznym, a ten rośnie odrobinę z każdą Twoją turą, nigdy aż do ewolucji.',
+  'Sparring now: {name} {bar}': 'Teraz sparuje: {name} {bar}',
+  'A Fighting mon in your Box, out of your party, could spar with your Box mons: Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan, or Heracross, and their kin.':
+    'Mon typu walczącego z Twojego Boxa, spoza drużyny, mógłby sparować z Twoimi monami z Boxa: Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan albo Heracross i ich krewni.',
+  "📒 Sparring partners' register {n}/{all}": '📒 Rejestr partnerów sparingowych {n}/{all}',
+  '{n} more Fighting kinds still to find for the register.': 'Gatunki typu walczącego, których jeszcze brakuje w rejestrze: {n}.',
+  'One more Fighting kind still to find for the register.': 'Brakuje jeszcze jednego gatunku typu walczącego w rejestrze.',
+  '💪 strength · ⏱️ stamina · 😴 rest · 🎯 knack': '💪 siła · ⏱️ wytrzymałość · 😴 regeneracja · 🎯 specjalność',
+  '💪 Strength': '💪 Siła',
+  '⏱️ Stamina': '⏱️ Wytrzymałość',
+  '{name} is away from the dojo; it spars again once it can.': '{name} jest z dala od dojo; wróci do sparingu, gdy znów będzie to możliwe.',
+  'A partner steps in with the next turn.': 'Kolejny partner wkroczy przy następnej turze.',
+  '{name} is resting; the trainee rests too meanwhile.': '{name} odpoczywa; w tym czasie podopieczny też odpoczywa.',
+  'away from the dojo': 'z dala od dojo',
+  '{name} keeps to the dojo now, resting as it tires.': '{name} zostaje teraz w dojo i odpoczywa, gdy się zmęczy.',
+  '{name} spars at the dojo now.': '{name} sparuje teraz w dojo.',
+  "{mon} can't spar at the dojo now: a Fighting mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
+    '{mon} nie może teraz sparować w dojo: może mon typu walczącego z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
+  '🔄 They take turns by themselves; /pokemon dojo <mon> picks one by hand, /pokemon dojo none does without.':
+    '🔄 Sami się zmieniają; /pokemon dojo <mon> wybiera jednego ręcznie, a /pokemon dojo none zostawia dojo bez partnera.',
+  '✋ Picked by hand; /pokemon dojo auto has them take turns, /pokemon dojo none does without.':
+    '✋ Wybór ręczny; /pokemon dojo auto sprawia, że sami się zmieniają, a /pokemon dojo none zostawia dojo bez partnera.',
+  '🚫 No partner: /pokemon dojo auto has them take turns, or /pokemon dojo <mon> picks one.':
+    '🚫 Bez partnera: /pokemon dojo auto sprawia, że partnerzy sami się zmieniają, a /pokemon dojo <mon> wybiera jednego.',
+  'Training now: {name}, Lv. {level} of {cap}': 'Teraz trenuje: {name}, Lv. {level} z {cap}',
+  '{name} has trained as far as it can: Lv. {cap}, a level short of evolving.': '{name} osiąga już szczyt treningu: Lv. {cap}, poziom przed ewolucją.',
+  '{name} trains again once your mon on show reaches Lv. {level}.': '{name} wróci do treningu, gdy Twój mon na scenie osiągnie Lv. {level}.',
+  '{name} trains again once it can.': '{name} wróci do treningu, gdy znów będzie to możliwe.',
+  'With no partner sparring, no one trains now.': 'Bez partnera sparingowego nikt teraz nie trenuje.',
+  'No mon of your Box can train now.': 'Żaden mon z Twojego Boxa nie może teraz trenować.',
+  '🔄 Lowest level first': '🔄 Najpierw najniższy poziom',
+  '🥋 Trainee': '🥋 Podopieczny',
+  'The dojo by the gym': 'Dojo przy Sali',
+  'The dojo and its training partners': 'Dojo i jego partnerzy treningowi',
+  'The lowest level mon of your Box trains first now.': 'Teraz najpierw trenuje mon z Twojego Boxa o najniższym poziomie.',
+  "{mon} can't train now: a mon of your Box can, while it's out of your party, off the show, at no other job, not down, and short of its training's cap.":
+    '{mon} nie może teraz trenować: może mon z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał, nie jest w Centrum Pokémon i nie osiągnął szczytu treningu.',
+  '{name} trains at the dojo now.': '{name} trenuje teraz w dojo.',
+  '{name} grew to Lv. {level} in training!': '{name} na treningu osiąga Lv. {level}!',
 }

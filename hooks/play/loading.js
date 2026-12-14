@@ -62,6 +62,7 @@ import { readRanchProgress } from './ranch.js'
 import { readDig } from './ruinsdig.js'
 import { readersOn, readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
+import { dojoOn, readDojoWork } from './dojowork.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { savedIncubator } from './labwork.js'
 import { gardenOn, readGardenWork } from './gardenwork.js'
@@ -310,6 +311,7 @@ export async function loadSave($) {
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   if (couriersOn()) await readCourierWork($).catch((err) => logOnce($, err))
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
+  if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
   await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : []), ...(labOpen() ? [LAB_OPTION] : [])])
 }

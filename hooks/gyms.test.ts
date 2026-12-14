@@ -616,6 +616,59 @@ test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pic
   expect(drawn).toContain('"alt":"Gengar"')
 })
 
+// The picture cells of the grids in a drawn tab holding a picture alt, with how wide and how many
+// lines name it
+function cellsOf(drawn, alt: string) {
+  const found = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    const kids = node.props?.children ?? node.children
+    const list = Array.isArray(kids) ? kids : kids ? [kids] : []
+    if (node.props?.width?.endsWith?.('%') && list.some((kid) => kid?.props?.alt === alt)) found.push({ width: node.props.width, lines: list.length - 1 })
+    list.forEach(walk)
+  }
+  walk(drawn)
+  return found
+}
+const gymsTab = (bodyColumns: number) => ({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+const GYMS_TAB = gymsTab(100)
+
+test('the gyms are drawn small, eight across in a wide tab and each named alone, once every badge is won, the Plateau still big ahead', async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 1, run: ['dragonite'] }, tabsOpen: ['gyms-indigo'] })
+  const drawn = await (await $.ui.mount(GYMS_TAB)).drawn()
+  expect(cellsOf(drawn, 'Leader Brock, the Boulder Badge')).toEqual([{ width: '12%', lines: 1 }])
+  expect(cellsOf(drawn, 'Elite Four Lorelei')).toEqual([{ width: '20%', lines: 2 }])
+})
+
+test('the Plateau and the Hall of Fame are drawn small, eight across in a wide tab, once Champion', async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'gengar'] }] }, tabsOpen: ['gyms-indigo'] })
+  const drawn = await (await $.ui.mount(GYMS_TAB)).drawn()
+  expect(cellsOf(drawn, 'Elite Four Lorelei')).toEqual([{ width: '12%', lines: 1 }])
+  expect(cellsOf(drawn, 'Gengar')).toEqual([{ width: '12%', lines: 1 }])
+})
+
+test('in a narrower tab a stage done has fewer across, so each name keeps a line, never more than while it was ahead', async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'gengar'] }] }, tabsOpen: ['gyms-indigo'] })
+  const drawn = await (await $.ui.mount(gymsTab(60))).drawn()
+  expect(cellsOf(drawn, 'Leader Brock, the Boulder Badge')).toEqual([{ width: '20%', lines: 1 }])
+  expect(cellsOf(drawn, 'Elite Four Lorelei')).toEqual([{ width: '20%', lines: 1 }])
+  expect(cellsOf(drawn, 'Gengar')).toEqual([{ width: '25%', lines: 1 }])
+})
+
+test("a Champion's run under way draws the Plateau big again, the beaten ones told", async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 2, run: ['dragonite', 'dragonite'], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite'] }] }, tabsOpen: ['gyms-indigo'] })
+  const drawn = await (await $.ui.mount(GYMS_TAB)).drawn()
+  expect(cellsOf(drawn, 'Elite Four Lorelei')).toEqual([{ width: '20%', lines: 2 }])
+  expect(JSON.stringify(drawn)).toContain('"beaten"')
+})
+
+test("Kanto's Champion off to Johto sees Johto's gyms and Plateau big, none of them done", async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(1969, 11, 20), team: ['dragonite'] }] }, johto: { departed: '1969-12-27', starter: 'cyndaquil' }, region: { name: 'johto', day: '1969-12-28', from: 'kanto' }, tabsOpen: ['gyms-indigo'] })
+  const drawn = await (await $.ui.mount(GYMS_TAB)).drawn()
+  expect(new Set(cellsOf(drawn, 'A gym still to beat').map((cell) => cell.width))).toEqual(new Set(['25%']))
+  expect(new Set(cellsOf(drawn, 'A trainer still to meet').map((cell) => cell.width))).toEqual(new Set(['20%']))
+})
+
 test('once Champion, between runs, the Gyms tab leads with a short frame to run the Plateau again, the whole panel back for a run under way', async ($, on) => {
   const fame = [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite'] }]
   const props = { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} }

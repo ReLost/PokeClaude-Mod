@@ -315,6 +315,8 @@ export const S = {
   partyWork: '',
   // The places, project folders, of the sessions open now, this one among them, as their marks say
   sessionsOpen: [],
+  // The mons on show in the other sessions open now, as their marks say
+  shownElsewhere: [],
   // The key this session's mark goes under, its own id
   markId: null,
   // The save's health as the Settings tab last read it, { at, health }
@@ -780,6 +782,15 @@ export const S = {
   centerResting: '',
   centerRegisterOpen: {},
   centerRegisterSort: {},
+  // The dojo's partner and those resting as the Gyms tab was last drawn, its trainee, their register
+  // folded open and how it's sorted, and its sparring as last drawn
+  dojoWork: null,
+  dojoWorking: null,
+  dojoResting: '',
+  dojoTrainee: null,
+  dojoRegisterOpen: {},
+  dojoRegisterSort: {},
+  dojoMovingDrawn: null,
   // Whether setting up your room is unfolded, as saved, read again as another fold of the room opens
   roomSetupOpen: false,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a
