@@ -377,6 +377,32 @@ export async function stillClaimed($, claim) {
   return soleSession() || (await $.store.get(claim))?.by === (await markId($))
 }
 
+// A record kept apart under key, as Shuckle's juice and the stand's Ice Cream are, changed by change,
+// given it sound by of and answering it changed or null for no change: one change at a time per key
+// in this session, claimed among the sessions under claimKey, none while a restore is landing.
+// Answers what was written, or null.
+const APART_TRIES = 3
+const apartWrites = new Map()
+export function changeApart($, { key, claimKey, of }, change) {
+  const run = (apartWrites.get(key) ?? Promise.resolve()).then(async () => {
+    for (let tries = 0; tries < APART_TRIES; tries++) {
+      if (!(await restoreSettled($))) return null
+      const raw = await $.store.get(key)
+      const next = change(of(raw))
+      if (!next) return null
+      if (await claimedAsRead($, claimKey, key, raw)) {
+        // Fields a later version keeps in it stay as they were
+        await $.store.set(key, { ...(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}), ...next })
+        panesChanged()
+        return next
+      }
+    }
+    return null
+  })
+  apartWrites.set(key, run.catch(() => null))
+  return run
+}
+
 export async function holdRecords() {
   recordsHeld = true
   await recordWrites

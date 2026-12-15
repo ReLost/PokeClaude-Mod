@@ -32,11 +32,13 @@ const handPicked = (job, name) => {
   const state = jobStates[job]?.()
   return state?.auto === false && state.helper === name
 }
-// Of two that worked it as long ago, or never, the job first by name
+// Of two that worked it as long ago, or never, the job first by name, but for the dojo's trainee,
+// which keeps no helpers of its own, giving way to any job
+const TRAINEE_JOB = 'dojo-trainee'
 const keepsIt = (other, job, name) => {
   if (handPicked(other, name) !== handPicked(job, name)) return handPicked(other, name)
   const [theirs, ours] = [lastWorked(other, name), lastWorked(job, name)]
-  return theirs > ours || (theirs === ours && other < job)
+  return theirs > ours || (theirs === ours && (job === TRAINEE_JOB || (other !== TRAINEE_JOB && other < job)))
 }
 const workingElsewhere = (job, name) => Object.entries(S.jobWorkers).some(([other, worker]) => other !== job && worker === name && keepsIt(other, job, name))
 

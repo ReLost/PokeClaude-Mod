@@ -9,8 +9,8 @@ import { johtoOf } from './johto.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
 import { BEST_FRIENDS_AT, bondsOf } from './friends.js'
-import { bagOf, ITEMS, itemUse } from './items.js'
-import { GARDEN_BERRIES, juiceOf, withJuice } from './garden.js'
+import { ITEMS, itemUse, shownBagOf } from './items.js'
+import { GARDEN_BERRIES } from './garden.js'
 import { goldCount, herbariumOf } from './herbarium.js'
 import { levelAt } from './levels.js'
 import { displayName } from './names.js'
@@ -585,7 +585,7 @@ ${simple ? `<section><span class="label">${t('Badges')}</span><div class="badges
 ${johto}
 ${feats}
 <section><span class="label">${t('Top of the box')}</span><div class="party">${party}</div></section>` : `${year}
-<section><span class="label">${t('Bag')}</span>${bagTiles(withJuice(bagOf(save.bag), juiceOf(save.berryJuice)))}</section>
+<section><span class="label">${t('Bag')}</span>${bagTiles(shownBagOf(save.bag, save.berryJuice, save.iceCream))}</section>
 <section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>
 ${johto}
 ${hall}

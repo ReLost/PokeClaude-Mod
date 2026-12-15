@@ -61,13 +61,13 @@ test('an Ice mon of your Box serves by your work, the work toward the next Ice C
   // Seel at 1.4 times your pace as a Novice, a third more in summer
   expect(Math.abs(saved.iceWork.made.progress - saved.iceWork.roles.ice.helpers.seel.dug * 1.4 * (4 / 3))).toBeLessThan(2)
   expect(saved.iceWork.roles.ice.helpers.pidgey).toBeUndefined()
-  expect(saved.bag?.['Ice Cream']).toBeUndefined()
+  expect(saved.iceCream).toBeUndefined()
 })
 
 test('an Ice Cream made goes to the Bag, told in the Journal, the first ever with a small toast', async ($, on) => {
   const { saved, clock, toasts } = await startedWith($, on, { ...BASE, ...withMons({ shellder: 1000 }), iceWork: nearlyMade() }, {}, { now: WINTER_NOON })
   await turn($, clock)
-  expect(saved.bag['Ice Cream']).toBe(1)
+  expect(saved.iceCream.count).toBe(1)
   expect(saved.iceWork.made.total).toBe(1)
   expect(saved.iceWork.made.progress).toBeLessThan(SCOOP_MS)
   expect((saved.journal ?? []).map((e) => e.text)).toContain('🍦 Shellder made an Ice Cream at the stand')
@@ -82,59 +82,78 @@ test('a later Ice Cream comes with no toast', async ($, on) => {
 })
 
 test('with the Bag holding five, the stand makes none, its work held a moment short of the next', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons({ shellder: 1000 }), bag: { 'Ice Cream': ICE_CREAM_MOST }, iceWork: nearlyMade() }, {}, { now: WINTER_NOON })
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons({ shellder: 1000 }), iceCream: { count: ICE_CREAM_MOST }, iceWork: nearlyMade() }, {}, { now: WINTER_NOON })
   await turn($, clock)
-  expect(saved.bag['Ice Cream']).toBe(ICE_CREAM_MOST)
+  expect(saved.iceCream.count).toBe(ICE_CREAM_MOST)
   expect(saved.iceWork.made).toEqual({ progress: SCOOP_MS - 1, total: 0 })
   expect(await run($, 'icecream')).toContain('🍦 The Bag holds 5 Ice Creams, so the stand waits till a pet takes one.')
 })
 
 test('a pet you give takes an Ice Cream first: twice the happiness and a little more friendship', async ($, on) => {
   const stats = { ...STATS, haunter: { ...STATS.haunter, friendship: 100, happiness: { value: 10, at: WINTER_NOON } } }
-  const { saved, clock } = await startedWith($, on, { ...BASE, stats, bag: { 'Ice Cream': 2 } }, {}, { now: WINTER_NOON })
+  const { saved, clock } = await startedWith($, on, { ...BASE, stats, iceCream: { count: 2 } }, {}, { now: WINTER_NOON })
   expect(await run($, 'pet')).toMatch(/ ♥ Haunter gets an Ice Cream 🍦 from the stand too!$/)
   await clock.advance(5000)
-  expect(saved.bag['Ice Cream']).toBe(1)
+  expect(saved.iceCream.count).toBe(1)
   expect(saved.stats.haunter.friendship).toBe(100 + FRIENDSHIP.pet + ICE_CREAM_FRIENDSHIP)
   expect(saved.stats.haunter.happiness.value).toBeGreaterThanOrEqual(10 + 2 * PET_HAPPINESS - 1)
   // The next pet, its hearts gone, takes the next
   expect(await run($, 'pet')).toContain('gets an Ice Cream')
   await clock.advance(5000)
-  expect(saved.bag['Ice Cream']).toBeUndefined()
+  expect(saved.iceCream.count).toBe(0)
   expect(await run($, 'pet')).not.toContain('Ice Cream')
 })
 
 test('no second Ice Cream goes while the first one is still being enjoyed', async ($, on) => {
   const stats = { ...STATS, haunter: { ...STATS.haunter, happiness: { value: 10, at: 0 } } }
-  const { saved, clock } = await startedWith($, on, { ...BASE, stats, bag: { 'Ice Cream': 3 } }, {}, { now: WINTER_NOON })
+  const { saved, clock } = await startedWith($, on, { ...BASE, stats, iceCream: { count: 3 } }, {}, { now: WINTER_NOON })
   await run($, 'pet')
   expect(await run($, 'pet')).not.toContain('Ice Cream')
   await clock.advance(5000)
-  expect(saved.bag['Ice Cream']).toBe(2)
+  expect(saved.iceCream.count).toBe(2)
 })
 
 test('a mon as happy as can be takes no Ice Cream', async ($, on) => {
   const stats = { ...STATS, haunter: { ...STATS.haunter, happiness: { value: 100, at: WINTER_NOON } } }
-  const { saved, clock } = await startedWith($, on, { ...BASE, stats, bag: { 'Ice Cream': 3 } }, {}, { now: WINTER_NOON })
+  const { saved, clock } = await startedWith($, on, { ...BASE, stats, iceCream: { count: 3 } }, {}, { now: WINTER_NOON })
   expect(await run($, 'pet')).toContain('is already as happy as can be')
   await clock.advance(5000)
-  expect(saved.bag['Ice Cream']).toBe(3)
+  expect(saved.iceCream.count).toBe(3)
 })
 
 test('the Bag tells what an Ice Cream is for, and /pokemon use sends it to the next pet', async ($, on) => {
-  await startedWith($, on, { ...BASE, bag: { 'Ice Cream': 1 } }, {}, { now: WINTER_NOON })
+  await startedWith($, on, { ...BASE, iceCream: { count: 1 } }, {}, { now: WINTER_NOON })
   expect(await run($, 'use ice cream')).toBe('The Ice Cream goes to your mon the next time you pet it: /pokemon pet.')
   expect(await run($, 'bag')).toContain('Ice Cream')
 })
 
 test('in Cozy mode the stand is set aside: no one serves, the Bag keeps its Ice Cream from a pet', async ($, on) => {
   const stats = { ...STATS, seel: { xp: 1000, ...FED }, haunter: { ...STATS.haunter, happiness: { value: 10, at: 0 } } }
-  const { saved, clock } = await startedWith($, on, { ...BASE, mode: 'cozy', stats, bag: { 'Ice Cream': 1 } }, {}, { now: WINTER_NOON })
+  const { saved, clock } = await startedWith($, on, { ...BASE, mode: 'cozy', stats, iceCream: { count: 1 } }, {}, { now: WINTER_NOON })
   await turn($, clock)
   expect(saved.iceWork).toBeUndefined()
   expect(await run($, 'icecream')).toContain('Cozy mode')
   expect(await run($, 'pet')).not.toContain('Ice Cream')
-  expect(saved.bag['Ice Cream']).toBe(1)
+  expect(saved.iceCream.count).toBe(1)
+})
+
+test("the stand's Ice Cream is kept apart from the Bag, so a version before it, writing the Bag, never drops it", async ($, on) => {
+  const stats = { ...STATS, haunter: { ...STATS.haunter, happiness: { value: 10, at: WINTER_NOON } } }
+  const { saved } = await startedWith($, on, { ...BASE, stats, bag: { Potion: 1 }, iceCream: { count: 2 } }, {}, { now: WINTER_NOON })
+  expect(await run($, 'bag')).toContain('Ice Cream')
+  // A 1.0.0 session beside writes the Bag with the items it knows
+  saved.bag = { Potion: 2 }
+  expect(await run($, 'pet')).toContain('gets an Ice Cream')
+  expect(saved.iceCream.count).toBe(1)
+  expect(saved.bag).toEqual({ Potion: 2 })
+})
+
+test('Ice Cream in the Bag itself, as the stand once put it there, moves apart with nothing lost', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons({ shellder: 1000 }), bag: { 'Ice Cream': 2, Potion: 1, Later: 4 }, iceCream: { count: 1 } }, {}, { now: WINTER_NOON })
+  await turn($, clock)
+  expect(saved.bag).toEqual({ Potion: 1, Later: 4 })
+  expect(saved.iceCream.count).toBe(3)
+  expect(await run($, 'icecream')).toContain('3/5 in the Bag')
 })
 
 test('before the Ranch opens no one serves, and /pokemon icecream says it opens with it', async ($, on) => {

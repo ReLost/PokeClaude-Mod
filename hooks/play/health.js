@@ -44,7 +44,6 @@ export async function killCommand($) {
   return { text: lost ? t('{name} fainted for good.', { name }) : t('{name} fainted.', { name }) }
 }
 
-// Whether a mon fainting is lost for good: under Nuzlocke, but never a guest, which no box holds
 // A mon worn down: fainted, or lost for good under Nuzlocke
 export function knockOut($, name) {
   return losesFainted(name) ? loseMon($, name) : faintMon($, name)

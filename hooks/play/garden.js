@@ -11,7 +11,7 @@ import { ROLE_JOBS, ROLES, scaresOff, seedMore, twiceChance, waterMore } from '.
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { bagNow, changeBag, takeItem } from './bag.js'
-import { claimed, claimedAsRead, restoreSettled } from './saving.js'
+import { changeApart, claimed, restoreSettled } from './saving.js'
 import { isGone } from '../status.js'
 import { note } from './journaling.js'
 import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
@@ -325,29 +325,10 @@ export async function guestFollowed($, mon, day, came = true) {
   return marked && work !== null
 }
 
-// Shuckle's juice as saved, changed by change, given it sound and answering it changed or null for
-// no change: one change at a time in this session, claimed among the sessions, none while a
-// restore is landing. Answers the juice written, or null.
-const JUICE_TRIES = 3
-let juiceWrites = Promise.resolve()
+// Shuckle's juice as saved, changed by change as play/saving.js changes a record kept apart
+const JUICE_APART = { key: BERRY_JUICE_KEY, claimKey: BERRY_JUICE_CLAIM_KEY, of: juiceOf }
 function changeJuice($, change) {
-  const run = juiceWrites.then(async () => {
-    for (let tries = 0; tries < JUICE_TRIES; tries++) {
-      if (!(await restoreSettled($))) return null
-      const raw = await $.store.get(BERRY_JUICE_KEY)
-      const next = change(juiceOf(raw))
-      if (!next) return null
-      if (await claimedAsRead($, BERRY_JUICE_CLAIM_KEY, BERRY_JUICE_KEY, raw)) {
-        // Fields a later version keeps in it stay as they were
-        await $.store.set(BERRY_JUICE_KEY, { ...(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}), ...next })
-        panesChanged()
-        return next
-      }
-    }
-    return null
-  })
-  juiceWrites = run.catch(() => null)
-  return run
+  return changeApart($, JUICE_APART, change)
 }
 
 // Shuckle with you, not run away, makes Berry Juice from an Oran Berry in the bag once a day while

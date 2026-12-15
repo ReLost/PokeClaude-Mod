@@ -1,6 +1,6 @@
 import { DEX, inPokedex, JOHTO_DEX } from './dex.js'
-import { BERRY_ITEMS, FEED_ITEMS, JUICE_HEAL, JUICE_ITEM } from './garden.js'
-import { ICE_CREAM_ITEM, ICE_CREAM_MOST } from './icework.js'
+import { BERRY_ITEMS, FEED_ITEMS, JUICE_HEAL, JUICE_ITEM, juiceOf, withJuice } from './garden.js'
+import { ICE_CREAM_ITEM, ICE_CREAM_MOST, iceCreamOf } from './icework.js'
 import { evolutionsOf } from './evolutions.js'
 import { FOSSILS } from './errands.js'
 import { GYMS, otherTmItems, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
@@ -73,7 +73,7 @@ export const itemUse = (item) =>
     'Max Revive': t('Wakes a fainted mon at once with all its HP'),
     ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, t('Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere')])),
     [JUICE_ITEM]: t('Shuckle makes it from an Oran Berry once a day. The next feed reaches for it first: it fills three times as much as a berry tossed from nowhere and gives back {hp} HP', { hp: JUICE_HEAL }),
-    [ICE_CREAM_ITEM]: t('Made at the ice cream stand on the Ranch, up to {most} at a time. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship', { most: ICE_CREAM_MOST }),
+    [ICE_CREAM_ITEM]: t('Made at the ice cream stand on the Ranch, up to {most} in the Bag. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship', { most: ICE_CREAM_MOST }),
     ...Object.fromEntries([...GYMS, ...JOHTO_GYMS].map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
     ...Object.fromEntries(otherTmItems().map(({ item, from }) => [item, t("{from}'s TM. Teaches {move} to a mon that doesn't know it yet", { from, move: tmTeaches(item) })])),
   })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })
@@ -93,6 +93,15 @@ export function withItem(bag, item, count = 1) {
   const left = (bag[item] ?? 0) + count
   const { [item]: _, ...rest } = bag
   return left > 0 ? { ...rest, [item]: left } : rest
+}
+
+// The bag as shown, from the bag, Shuckle's juice and the stand's Ice Cream as saved, the last two
+// kept apart from it and shown among its items; Ice Cream still in the bag, as a backup from before
+// it was kept apart brings back, counted with it till it is moved
+export function shownBagOf(bag, juice, iceCream) {
+  const shown = withJuice(bagOf(bag), juiceOf(juice))
+  const held = iceCreamOf(iceCream).count
+  return held > 0 ? withItem(shown, ICE_CREAM_ITEM, held) : shown
 }
 
 // The item a name typed in any case and spacing stands for, like "rare candy" or "firestone", or

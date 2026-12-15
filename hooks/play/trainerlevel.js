@@ -18,6 +18,7 @@ import { panesChanged, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { claimedAsRead, claimOnce } from './saving.js'
+import { markId } from './sessions.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 import { usualPace } from './spawning.js'
@@ -266,6 +267,8 @@ export async function trainerLevelCommand($, typed) {
   const saved = S.trainerLevel ?? 1
   S.trainerLevel = level
   await $.store.set(TRAINER_LEVEL_KEY, level)
+  // The level claimed as set, so one taken back to is told again as it's reached once more
+  await $.store.set(LEVEL_CLAIM_KEY, { value: level, by: await markId($) })
   await reachedAll($, saved, level)
   await applyMode($)
   panesChanged()

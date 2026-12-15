@@ -55,6 +55,9 @@ export const seasonPace = (season) => SEASON_PACE[season] ?? 1
 // friendship
 export const ICE_CREAM_PETS = 2
 export const ICE_CREAM_FRIENDSHIP = 2
+// The Ice Cream held, kept under ICE_CREAM_KEY apart from the Bag, which a version before the stand
+// would drop it from, as { count }; none at first
+export const iceCreamOf = (saved) => ({ count: Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0 })
 
 // The work toward the next Ice Cream after work so much at the server's pace by name in season,
 // with room for so many more in the Bag: as { progress, scoops }, scoops never past room, random the

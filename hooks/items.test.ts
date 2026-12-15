@@ -165,6 +165,9 @@ test('an Everstone held keeps a mon from evolving until it is taken back', { tim
   expect(await run($, 'stats')).toContain("\n  Holds       An Everstone, so it won't evolve\n")
   expect(await run($, 'use everstone')).toBe('You take the Everstone back from Charmander.')
   expect(saved.bag).toEqual({ Everstone: 1 })
+  // Past its level as it held the stone, it evolves now it's taken back, as autoevolve has it
+  await clock.advance(20000)
+  expect(saved.mon).toBe('charmeleon')
 })
 
 test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60000 }, async ($, on) => {

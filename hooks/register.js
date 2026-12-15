@@ -30,7 +30,7 @@ import { digTurn } from './play/ruinsdig.js'
 import { readersTurn } from './play/ruinswork.js'
 import { centerTurn } from './play/centerwork.js'
 import { dojoTurn } from './play/dojowork.js'
-import { iceTurn } from './play/icework.js'
+import { iceCreamApart, iceTurn } from './play/icework.js'
 import { couriersTurn } from './play/courierwork.js'
 import { cueSky } from './play/ruinsnotes.js'
 import { weeklyLetter } from './play/letters.js'
@@ -264,18 +264,19 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await saveEggSteps($).catch((err) => logOnce($, err))
   // How it ended: answered, stopped by you, refused, or dead on an API error. Counted beside
   // the rest rather than inside the answered branch, as three of the four never reach it.
+  // The work it counts, the helpers', the year's, and a clean stretch's, an hour at most, as a
+  // prompt left open overnight
+  const workMs = Math.min(e.durationMs ?? 0, LONGEST_TURN_MS)
   if (!S.choosing) {
     tallyLater($, 'ends', String(e.reason ?? 'answer'), 1)
     for (const [field, name, count] of costOf(e, effort)) tallyLater($, field, name, count)
-    await keepRuns($, e.durationMs, failed).catch((err) => logOnce($, err))
+    await keepRuns($, workMs, failed).catch((err) => logOnce($, err))
   }
   // A turn not answered settles nothing: its test runs wait, as its calls do, for the next
   if (!calls) {
     S.turnTests += tests
     return
   }
-  // The work it counts, the helpers' and the year's, an hour at most, as a prompt left open overnight
-  const workMs = Math.min(e.durationMs ?? 0, LONGEST_TURN_MS)
   const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
   // The turn, its time, its project, and the tools it called, for the year in review, and
   // each mon's time with you, for the week's
@@ -307,6 +308,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await couriersTurn($, workMs).catch((err) => logOnce($, err))
   await centerTurn($, workMs).catch((err) => logOnce($, err))
   await dojoTurn($, workMs).catch((err) => logOnce($, err))
+  await iceCreamApart($).catch((err) => logOnce($, err))
   await iceTurn($, workMs).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
@@ -359,6 +361,7 @@ export function register(on) {
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
     forgetOldKeys($).catch((err) => logOnce($, err))
+    iceCreamApart($).catch((err) => logOnce($, err))
     S.paneShown = false
     // What's new opens after the mon's pane, so it's the tab in front
     if (S.paneOn) {

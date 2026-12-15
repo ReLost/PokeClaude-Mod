@@ -1,9 +1,9 @@
 // The ice cream stand as the save keeps it: an Ice mon from your Box serving at a cart on the Ranch's
 // meadow out of Cozy mode, taking turns, picked by hand, or none, tiring by the work it serves
-// through and resting; the Ice Cream it makes now and then going to the Bag, the next pet taking
-// one; the stand's frame as the Ranch's 🍦 opens it over the meadow, and in words, as /pokemon
-// icecream tells it.
-import { ICE_CREAM_ITEM, ICE_CREAM_MOST, ICE_JOBS, ICE_KNACKS, ICE_ROLES, iceWorkOf, SCOOP_MS, scoopsMade, seasonPace } from '../icework.js'
+// through and resting; the Ice Cream it makes now and then going to the Bag, kept apart from it, the
+// next pet taking one; the stand's frame as the Ranch's 🍦 opens it over the meadow, and in words,
+// as /pokemon icecream tells it.
+import { ICE_CREAM_ITEM, ICE_CREAM_MOST, iceCreamOf, ICE_JOBS, ICE_KNACKS, ICE_ROLES, iceWorkOf, SCOOP_MS, scoopsMade, seasonPace } from '../icework.js'
 import { t } from '../i18n.js'
 import { bagOf, withItem } from '../items.js'
 import { nameOf } from '../records.js'
@@ -11,16 +11,16 @@ import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { seasonOf } from '../weather.js'
-import { BAG_KEY, ICE_WORK_CLAIM_KEY, ICE_WORK_KEY } from '../storekeys.js'
-import { bagNow, changeBag, takeItem } from './bag.js'
+import { BAG_KEY, ICE_CREAM_CLAIM_KEY, ICE_CREAM_KEY, ICE_WORK_CLAIM_KEY, ICE_WORK_KEY } from '../storekeys.js'
+import { bagNow, changeBag, shownBag, takeItem } from './bag.js'
 import { roleFold } from './folds.js'
 import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleSection, roleView, roleWords } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
-import { panesChanged, tabChangedAlone } from './panes.js'
+import { tabChangedAlone } from './panes.js'
 import { RANCH_PANE_ID } from './paneids.js'
-import { restoreSettled } from './saving.js'
+import { changeApart, restoreSettled } from './saving.js'
 import { smallToast } from './toasts.js'
 
 const jobName = (role) => 'icecream-' + role
@@ -61,9 +61,27 @@ function changeIceWork($, change) {
   return changeWork($, ICE_WORK, change)
 }
 
-// The Ice Cream in the Bag as last saved, and the room for more
+// The Ice Cream in the Bag as shown, and the room for more
 const iceCreamIn = (bag) => bagOf(bag)[ICE_CREAM_ITEM] ?? 0
 const roomIn = (bag) => Math.max(0, ICE_CREAM_MOST - iceCreamIn(bag))
+
+// The Ice Cream held, changed as play/saving.js changes a record kept apart
+const ICE_CREAM_APART = { key: ICE_CREAM_KEY, claimKey: ICE_CREAM_CLAIM_KEY, of: iceCreamOf }
+function changeIceCream($, change) {
+  return changeApart($, ICE_CREAM_APART, change)
+}
+
+// Ice Cream in the Bag itself, as the stand put it there before it was kept apart, or a backup from
+// then brings back, moved apart: taken from the Bag first, put back in it if it could not be moved
+export async function iceCreamApart($) {
+  if (!(iceCreamIn(await $.store.get(BAG_KEY)) > 0) || !(await restoreSettled($))) return
+  let moved = 0
+  await changeBag($, (bag) => {
+    moved = iceCreamIn(bag)
+    return moved > 0 ? withItem(bag, ICE_CREAM_ITEM, -moved) : null
+  })
+  if (moved > 0 && !(await changeIceCream($, (held) => ({ count: held.count + moved })))) await changeBag($, (bag) => withItem(bag, ICE_CREAM_ITEM, moved))
+}
 
 // A turn's end, its work's time given: the one serving tiring by it, the next stepping in as it
 // does, the work toward the next Ice Cream grown by the season, and the work saved; then the Ice
@@ -72,7 +90,7 @@ const roomIn = (bag) => Math.max(0, ICE_CREAM_MOST - iceCreamIn(bag))
 export async function iceTurn($, workMs) {
   if (!(workMs > 0) || !iceOn() || servers().length === 0 || !(await restoreSettled($))) return
   await readShownLast($)
-  const room = roomIn(await $.store.get(BAG_KEY))
+  const room = roomIn(await shownBag($))
   const season = seasonOf(S.nowMs)
   const more = (work, name, served) => {
     const made = scoopsMade({ progress: work.made.progress, work: served, name, season, room, random: Math.random })
@@ -88,15 +106,14 @@ export async function iceTurn($, workMs) {
 // None put in a Bag a restore brought back since the work was saved, nor past ICE_CREAM_MOST, as
 // another session's may have put one in meanwhile
 async function scooped($, { name, scoops: made, first }) {
-  if (!(await restoreSettled($))) return
-  // The room taken in the Bag's own write, so two sessions putting theirs in at once can't overfill it
+  const inBag = iceCreamIn(await $.store.get(BAG_KEY))
+  // The room taken in the held Ice Cream's own write, so two sessions putting theirs in at once can't overfill it
   let scoops = 0
-  await changeBag($, (bag) => {
-    scoops = Math.min(made, roomIn(bag))
-    return scoops > 0 ? withItem(bag, ICE_CREAM_ITEM, scoops) : null
+  await changeIceCream($, (held) => {
+    scoops = Math.min(made, Math.max(0, ICE_CREAM_MOST - inBag - held.count))
+    return scoops > 0 ? { count: held.count + scoops } : null
   })
   if (scoops <= 0) return
-  panesChanged()
   const words = scoops > 1 ? t('{name} made {n} Ice Creams at the stand', { name: nameOf(name), n: scoops }) : t('{name} made an Ice Cream at the stand', { name: nameOf(name) })
   note($, 'gift', '🍦 ' + words)
   if (first) smallToast($, '🍦 ' + words + '! ' + t('The next time you pet your mon, it gets one.'))
@@ -104,7 +121,8 @@ async function scooped($, { name, scoops: made, first }) {
 
 // An Ice Cream from the Bag for a pet, out of Cozy mode, which sets the Bag aside: whether one was taken
 export async function takeIceCream($) {
-  return !S.cozy && (await bagNow($))[ICE_CREAM_ITEM] > 0 && takeItem($, ICE_CREAM_ITEM)
+  if (S.cozy || !((await bagNow($))[ICE_CREAM_ITEM] > 0)) return false
+  return Boolean(await changeIceCream($, (held) => (held.count > 0 ? { count: held.count - 1 } : null))) || takeItem($, ICE_CREAM_ITEM)
 }
 
 // A server evolved serves on as what it became
@@ -199,5 +217,5 @@ export async function iceCommand($, typed) {
   const asked = typed.toLowerCase()
   const acts = { view: async () => (await iceRoles($))[0], setMode: (mode) => setHelperMode($, ICE_JOB, 'ice', mode), pick: (name) => pickHelper($, ICE_JOB, 'ice', name) }
   const reply = await roleCommand(ICE_BOARD, 'ice', { asked, typed }, acts)
-  return asked || servers().length === 0 ? reply : { text: reply.text + '\n' + iceCreamLine(await $.store.get(BAG_KEY)) }
+  return asked || servers().length === 0 ? reply : { text: reply.text + '\n' + iceCreamLine(await shownBag($)) }
 }

@@ -34,7 +34,6 @@ export const gardenOn = () => !S.cozy && isOpen('garden')
 // The helpers' work as saved, kept as this session last read it; with none saved yet, its berries
 // picked as the garden as saved has its beds
 // The work as saved, sound, as a change reads it anew: none saved yet, the one this session read
-// with the garden's beds, as readGardenWork has it
 // with the garden's beds, as readGardenWork has it; saved with no berries picked counted, as a
 // backup from before the helpers brings it back, the count this session read
 const isRecord = (raw) => raw !== null && typeof raw === 'object' && !Array.isArray(raw)

@@ -354,12 +354,13 @@ const PHOTO_ROWS = 2
 const DEBUG_MARK_ROWS = 1
 // The rows the words over the meadow take, always, a long line of what happened since wrapping
 const SLOT_ROWS = 2
-// The columns the title row needs for its words, its level, and its icons as they stand, open or
-// shut, each framed, two between each and the tab's own edges; a tab narrower has the icons in a row
-// under it
+// The columns the title row needs for its words, its level, and its icons at their widest, on the
+// band and one of the frames open, as only one is at a time, each framed, two between each and the
+// tab's own edges; a tab narrower has the icons in a row under it, whichever are open, so opening
+// one never moves the meadow's things
 const TITLE_EDGES = 2
 function titleColumns() {
-  const icons = ['ⓘ', bandLabel(), ...(iceOn() ? [standLabel()] : []), extrasLabel()]
+  const icons = ['ⓘ', '📌 ' + t('On the band'), ...(iceOn() ? ['🍦'] : []), '🧺 ' + t('Close')]
   const parts = [cellsOf('🏡 ' + t('The Ranch')), Math.max(...ranchLevelLines().map(cellsOf)), ...icons.map((label) => buttonRowCells([{ label, frame: FRAME_GREY }]))]
   return parts.reduce((sum, cells) => sum + cells, 0) + 2 * (parts.length - 1) + TITLE_EDGES
 }

@@ -2293,7 +2293,7 @@ export function ranchStamps() {
   const hiding = hidingAny([...residents, ...(S.ranch.visitor ? [S.ranch.visitor] : [])], width, height).map((piece) => ({ y: piece.base, stamps: [stamp(piece.left, piece.top, piece.art, DECOR_INKS[theme()])] }))
   const visitor = S.ranch.visitor ? [{ y: S.ranch.visitor.y, stamps: residentStamps(S.ranch.visitor, Math.round(S.ranch.visitor.x), S.ranch.visitor.y, null) }] : []
   // A flier drawn up in the air, by its depth on the ground
-  const mons = [...residents.map((r) => ({ y: r.y, stamps: [...(doingNow(r, 'cone') ? [coneStamp(Math.round(r.x), r.y, [widthOf(r.name), heightOf(r.name)], theme())] : []), ...residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents))] })), ...visitor, ...campfire(width, height), ...standStamps(width, height), ...snowmanStamps(), ...trainerOnMeadow(), ...oakOnMeadow(), ...cakeOnMeadow(), ...propsOnMeadow()]
+  const mons = [...residents.map((r) => ({ y: r.y, stamps: [...(doingNow(r, 'cone') ? [coneStamp(Math.round(r.x), r.y - Math.round(r.air ?? 0), [widthOf(r.name), heightOf(r.name)], theme())] : []), ...residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents))] })), ...visitor, ...campfire(width, height), ...standStamps(width, height), ...snowmanStamps(), ...trainerOnMeadow(), ...oakOnMeadow(), ...cakeOnMeadow(), ...propsOnMeadow()]
   const stamps = [...mons, ...hiding].sort((a, b) => b.y - a.y).flatMap((item) => item.stamps)
   const trails = residents.flatMap((r) => trailStamps(r.trail, (speck) => [speck.x, speck.y - 1 - speck.lift]))
   // The scene's weather over the meadow too, with mons out on it: its rain, or snow, its heat haze,

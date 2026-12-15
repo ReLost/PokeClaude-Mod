@@ -513,6 +513,6 @@ export const PL_REST = {
   'A feather of seven colors: with it, the legend of the Bell Tower may show itself': 'Pióro w siedmiu kolorach: z nim legenda Bell Tower może się ukazać',
   'A Kimono Girl': 'Tancerka w kimonie',
   'The Kimono Girls': 'Tancerki w kimonach',
-  'Made at the ice cream stand on the Ranch, up to {most} at a time. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship':
-    'Robi go lodziarnia na Ranczu, najwyżej {most} naraz. Przy następnym głaskaniu Twój mon najpierw dostaje jeden: daje dwa razy więcej szczęścia niż samo głaskanie i trochę przyjaźni',
+  'Made at the ice cream stand on the Ranch, up to {most} in the Bag. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship':
+    'Robi go lodziarnia na Ranczu, najwyżej {most} w Plecaku. Przy następnym głaskaniu Twój mon najpierw dostaje jeden: lód w wafelku daje dwa razy więcej szczęścia niż samo głaskanie i trochę przyjaźni',
 }
