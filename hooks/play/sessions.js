@@ -10,6 +10,7 @@ import { readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
 import { dojoOn, readDojoWork } from './dojowork.js'
 import { iceOn, readIceWork } from './icework.js'
+import { forgeOn, readForgeWork } from './forgework.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { readShownLast } from './jobs.js'
 import { savedIncubator } from './labwork.js'
@@ -392,14 +393,15 @@ async function syncBonuses($, settingsDue) {
     S.ranchSeed = seedOf(await $.store.get(RANCH_SEED_KEY)) ?? S.ranchSeed
   }
   // The dig's helper and the reader another session picked or turned to, so they're off the Ranch and the Lab here
-  // The garden's, the incubator's, the couriers', the Pokémon Center's, the dojo's, and the ice cream stand's too, with the mon on show in another session, which the dig
+  // The garden's, the incubator's, the couriers', the Pokémon Center's, the dojo's, the ice cream stand's, and Kurt's forge's too, with the mon on show in another session, which the dig
   // reads with it, and where the incubator stands, as its helpers work only while it has work
   if (ruinsOpen()) await Promise.all([readDig($), readRuinsWork($)]).catch((err) => logOnce($, err))
-  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn() || dojoOn() || iceOn()) await readShownLast($).catch((err) => logOnce($, err))
+  else if (gardenOn() || incubatorHelpersOn() || couriersOn() || centerOn() || dojoOn() || iceOn() || forgeOn()) await readShownLast($).catch((err) => logOnce($, err))
   if (couriersOn()) await readCourierWork($).catch((err) => logOnce($, err))
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
   if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
   if (iceOn()) await readIceWork($).catch((err) => logOnce($, err))
+  if (forgeOn()) await readForgeWork($).catch((err) => logOnce($, err))
   if (gardenOn()) await readGardenWork($).catch((err) => logOnce($, err))
   if (incubatorHelpersOn()) await Promise.all([readIncubatorWork($), savedIncubator($)]).catch((err) => logOnce($, err))
   if (settingsDue) await syncFolds($)

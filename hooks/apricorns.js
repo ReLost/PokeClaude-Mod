@@ -80,6 +80,11 @@ export const treeAt = (place) => (Object.hasOwn(APRICORN_TREES, place) ? APRICOR
 // Whether Apricorns and Kurt's balls are yours: out of Cozy mode, with the Bag open, once you have
 // been to Azalea Town
 export const kurtOpen = () => !S.cozy && isOpen('bag') && touredJohto('Azalea Town')
+// Kurt's workshop's fold in the Bag, open as tabsOpen lists it: it and an item's card each shut the
+// other as they open (play/buttons.js), as both at once could draw past what a drawing may hold
+export const WORKSHOP_FOLD = 'bag-workshop'
+// Kurt's workshop as the Bag shows it, and his forge's helpers at work: once he gave you his box
+export const workshopShown = () => kurtOpen() && S.apricorns.met !== null
 // One or two picked from a tree a day, two one time in PICK_TWO_ODDS
 const PICK_TWO_ODDS = 3
 export const apricornsPicked = (random) => (random() < 1 / PICK_TWO_ODDS ? 2 : 1)
@@ -123,6 +128,14 @@ export const ballsMade = (apricorns) => KURT_BALL_NAMES.filter((name) => apricor
 function counted(counts, name, n) {
   const { [name]: had = 0, ...rest } = counts
   return had + n > 0 ? { ...rest, [name]: had + n } : rest
+}
+// A ball the helper at Kurt's forge has him make at once, of nextColor, the Apricorn kept when spared:
+// the record and the ball's name, or null with no Apricorn held
+export function forgedBall(saved, spared) {
+  const color = nextColor(saved)
+  if (!color) return null
+  const ball = ballOfApricorn(color).name
+  return { record: { ...saved, box: spared ? saved.box : counted(saved.box, color, -1), balls: counted(saved.balls, ball, 1), made: counted(saved.made, ball, 1) }, ball }
 }
 // A turn's end on day at the Johto places with a tree named, as the record as saved has it: Kurt's
 // box given the first time, each tree not picked today picked, one or two by random, the ball Kurt

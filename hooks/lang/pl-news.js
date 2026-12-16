@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.1
+  "⚒️ Steel mons from your Box work the fire at Kurt's forge, and now and then he makes a second ball in a day.":
+    '⚒️ Mony typu stalowego z Twojego Boxa pracują przy ogniu w kuźni Kurta, a on co jakiś czas robi drugą piłkę tego samego dnia.',
   // 1.4.0
   "Apricorns and Kurt's balls": 'Apricorny i piłki Kurta',
   "🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits. A mon keeps the ball it was caught in.":

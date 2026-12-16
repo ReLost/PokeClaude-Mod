@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.1',
+    icon: '⚒️',
+    title: "Kurt's forge",
+    rank: 1,
+    items: ["⚒️ Steel mons from your Box work the fire at Kurt's forge, and now and then he makes a second ball in a day."],
+  },
+  {
     version: '1.4.0',
     icon: '🍑',
     title: "Apricorns and Kurt's balls",

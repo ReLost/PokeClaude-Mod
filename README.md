@@ -109,6 +109,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🏥 Healing mons from your Box, Chansey, Clefairy, Jigglypuff, Snubbull, Miltank and their kin, help Nurse Joy: a mon taken to the Pokémon Center is back sooner, and every other job's helpers rest sooner. Their section is in the Party tab, and the helper peeks over Joy's counter; Cozy mode sets them aside.
 - 🥊 Fighting mons from your Box, Machop, Mankey, Poliwrath, Hitmonlee, Hitmonchan, Heracross and their kin, spar by the gym with a mon of your Box, the lowest level first or one you pick: it grows a little with each of your turns, never as far as evolving nor past your mon on show's level. Their DOJO is in the Gyms tab, with the sparring drawn in a new round each minute; Cozy mode sets it aside.
 - 🍦 Ice mons from your Box, Seel, Shellder, Jynx, Lapras, Swinub, Sneasel, Delibird, Articuno and their kin, serve at an ice cream stand on the Ranch: every few hours of your work an Ice Cream goes to the Bag, sooner in summer and later in winter, up to 5, and the next time you pet your mon, it gets one, for twice the happiness and a little friendship. The Ranch's 🍦 opens the stand, as does a click on its cart, and pointing at the cart says what it is and who serves; the cart sits on the meadow with snow on its parasol in winter, and your mons come by for a cone; Cozy mode sets it aside.
+- ⚒️ Steel mons from your Box, Magnemite, Onix, Scyther, Pineco, Skarmory and their kin, work the fire at Kurt's forge once he has given you his box for Apricorns: after a few hours of your work Kurt makes a second ball, one a day at most, of the Apricorn he would make his next of, and a thrifty helper now and then spares it. The helper stands at the forge in the workshop's picture, its section under it in the Bag tab; Cozy mode sets it aside.
 
 ### Trainer levels
 
@@ -351,6 +352,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `joy [mon\|none\|auto\|manual\|list [sort]]` | Nurse Joy's helpers at the Pokémon Center, taking turns, one picked by hand, or none, and the healers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `dojo [mon\|none\|auto\|manual\|list [sort]\|train [mon\|auto]]` | The dojo's training partners by the gym, taking turns, one picked by hand, or none, the sparring partners' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the trainee, picked with `train` |
 | `kurt [color\|auto]` | Kurt's work in Azalea Town, and the color of Apricorn his next ball is made of |
+| `forge [mon\|none\|auto\|manual\|list [sort]]` | Kurt's forge in Azalea Town, taking turns, one picked by hand, or none, the forge helpers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the next second ball |
 | `icecream [mon\|none\|auto\|manual\|list [sort]]` | The ice cream stand on the Ranch, taking turns, one picked by hand, or none, the servers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the next Ice Cream |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, or cancel |
 

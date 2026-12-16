@@ -1,8 +1,9 @@
 // Apricorns in play, out of Cozy mode, once Kurt gave you his box on your first visit to Azalea
 // Town: your mon picking them from the trees of the Johto places you are at today, once a day a
 // tree; Kurt making a ball a day of them, ready the next day; one of his balls thrown at a wild
-// mon it suits spent; his workshop in the Bag tab; and /pokemon kurt.
-import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, heldApricorns, KURT_BALLS, kurtOpen, nextColor, treeAt } from '../apricorns.js'
+// mon it suits spent; the second ball his forge's helper has him make; his workshop in the Bag tab;
+// and /pokemon kurt.
+import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALLS, kurtOpen, nextColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
 import { DESKTOP_CELL_PX } from '../constants.js'
 import { dayKey } from '../dates.js'
 import { t, itemName } from '../i18n.js'
@@ -10,10 +11,12 @@ import { withItem } from '../items.js'
 import { touredJohto } from '../johto.js'
 import { WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
 import { nameOf } from '../records.js'
+import { variantOf } from '../ranch.js'
 import { placesToday, regionOfPlace } from '../routes.js'
 import { S } from '../state.js'
 import { APRICORNS_CLAIM_KEY, APRICORNS_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
+import { forgeSection } from './forgework.js'
 import { note } from './journaling.js'
 import { tabFold } from './folds.js'
 import { roomColumns } from './panes.js'
@@ -79,6 +82,23 @@ export async function apricornTurn($) {
   }
 }
 
+// The second ball of a day the forge's helper had Kurt make, of the Apricorn he would make his next
+// of, kept when spared; told in the Journal, the forge's first ever with a small toast too. Whether
+// it was made.
+export async function kurtForged($, { name, spared, first }) {
+  let ball = null
+  const written = await changeApricorns($, (saved) => {
+    const forged = forgedBall(saved, spared)
+    ball = forged?.ball ?? null
+    return forged?.record ?? null
+  })
+  if (!ball || !written) return false
+  const words = t('{name} helps Kurt make an extra {ball} today', { name: nameOf(name), ball: itemName(ball) }) + (spared ? ' · ' + t('its Apricorn spared') : '')
+  note($, 'gift', '⚒️ ' + words)
+  if (first) smallToast($, '⚒️ ' + words + '!')
+  return true
+}
+
 // The color Kurt's next ball is picked from by hand, or null to have him make one of the color you
 // hold most
 export async function pickKurtColor($, color) {
@@ -117,12 +137,12 @@ export async function kurtCommand($, typed) {
   return { text: kurtLines().join('\n') }
 }
 
-// The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench, what he is making
-// and next, and the next ball's color picked as a radio button, auto first, among the colors held
+// The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench and
+// his forge's helper at the fire, what he is making and next, the next ball's color picked as a radio
+// button, auto first, among the colors held, and the forge's helpers
 const AUTO_KEY = 'bag-kurt-auto'
 const kurtKey = (color) => (color ? 'bag-kurt-' + color.toLowerCase() : AUTO_KEY)
 export const colorOfKurtKey = (key) => APRICORN_COLORS.find((color) => kurtKey(color) === key) ?? null
-export const workshopShown = () => kurtOpen() && S.apricorns.met !== null
 export function kurtSection(elements, columns) {
   const { Box, Svg, Text } = elements
   const { box, kurt } = S.apricorns
@@ -130,9 +150,11 @@ export function kurtSection(elements, columns) {
   const choices = [{ key: AUTO_KEY, label: t('Auto: the color held most') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
   // Inside the fold's frame, two columns each side narrower
   const width = roomColumns(columns - 4, WORKSHOP_SIZE) * DESKTOP_CELL_PX
-  return tabFold(elements, { name: 'bag-workshop', title: t("🔨 KURT'S WORKSHOP"), framed: true }, [
-    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
+  const helper = S.forgeWorking ? { name: S.forgeWorking, variant: variantOf(S.forgeWorking) } : null
+  return tabFold(elements, { name: WORKSHOP_FOLD, title: t("🔨 KURT'S WORKSHOP"), framed: true }, [
+    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(helper), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
     ...kurtLines().map((line) => Text({ children: [line] })),
     ...(held.length > 0 ? [buttonsClient(elements, 'bag-kurt', radioButtons(choices, kurtKey(kurt.next)))] : []),
+    ...forgeSection(elements),
   ])
 }

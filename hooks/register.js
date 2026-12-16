@@ -81,7 +81,8 @@ import { sawYou, yourPrompt } from './play/awaycatch.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
-import { apricornTurn, readApricorns } from './play/apricorns.js'
+import { apricornTurn, kurtForged, readApricorns } from './play/apricorns.js'
+import { forgeTurn, forgeUndone } from './play/forgework.js'
 import { journeyRegion, placeKey, realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
@@ -313,6 +314,10 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await dojoTurn($, workMs).catch((err) => logOnce($, err))
   await iceCreamApart($).catch((err) => logOnce($, err))
   await iceTurn($, workMs).catch((err) => logOnce($, err))
+  // Kurt's forge after the Apricorns of the turn, so its second ball is of those held now
+  const forged = await forgeTurn($, workMs).catch((err) => logOnce($, err))
+  // A ball that went wrong as it was told counts as made, so one given is never made twice
+  if (forged && !(await kurtForged($, forged).catch((err) => (logOnce($, err), true)))) await forgeUndone($, forged).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await rumourSlips($).catch((err) => logOnce($, err))
@@ -580,7 +585,7 @@ export function register(on) {
         await pressButton($, e.data.press).catch((err) => logOnce($, err))
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'gyms-dojo-', 'ranch-ice-', 'incubator-', 'garden-mode:', 'garden-help:', 'garden-register-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:', 'gyms-pick-', 'gym-team-pick-', 'league-pick-', 'fame-pick-', 'year-pick-'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'room-courier-', 'party-joy-', 'gyms-dojo-', 'ranch-ice-', 'kurt-forge-', 'incubator-', 'garden-mode:', 'garden-help:', 'garden-register-', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-reader-', 'ruins-ornaments-fold', 'ruins-mosaic-fold', 'ruins-notebook-', 'elm-tile-pick-', 'lab-spot:', 'gyms-pick-', 'gym-team-pick-', 'league-pick-', 'fame-pick-', 'year-pick-'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

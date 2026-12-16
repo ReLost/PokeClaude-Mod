@@ -133,6 +133,17 @@ export function shrunk(name, variant, most, rows = SPRITES[name].variants[varian
 }
 export const lift = (rows) => rows.length - 1 - rows.findLastIndex((row) => /[^.]/.test(row))
 
+// A mon's frame shrunk to most, cropped to the pixels it shows, flipped to face right when asked,
+// as the dojo's sparring and Kurt's forge's helper draw it
+export function monRows(name, variant, { flip, most }) {
+  const { rows, colors } = shrunk(name, variant, most)
+  const shown = rows.slice(0, rows.length - lift(rows))
+  const columns = shown.flatMap((row) => [...row].flatMap((ink, x) => (ink === '.' ? [] : [x])))
+  const [left, right] = [Math.min(...columns), Math.max(...columns)]
+  const cropped = shown.map((row) => row.slice(left, right + 1))
+  return { rows: flip ? cropped.map((row) => [...row].reverse().join('')) : cropped, colors }
+}
+
 // A sleeper's Zs, as a sleeping mon's: small and big in turn, drifting up and out, two at a time,
 // coming round every 8 frames
 const Z_INKS = { z: 0x6a6ac0 }

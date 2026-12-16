@@ -65,6 +65,7 @@ import { readersOn, readRuinsWork } from './ruinswork.js'
 import { centerOn, readCenterWork } from './centerwork.js'
 import { dojoOn, readDojoWork } from './dojowork.js'
 import { iceOn, readIceWork } from './icework.js'
+import { forgeOn, readForgeWork } from './forgework.js'
 import { couriersOn, readCourierWork } from './courierwork.js'
 import { savedIncubator } from './labwork.js'
 import { gardenOn, readGardenWork } from './gardenwork.js'
@@ -320,6 +321,7 @@ export async function loadSave($) {
   if (centerOn()) await readCenterWork($).catch((err) => logOnce($, err))
   if (dojoOn()) await readDojoWork($).catch((err) => logOnce($, err))
   if (iceOn()) await readIceWork($).catch((err) => logOnce($, err))
+  if (forgeOn()) await readForgeWork($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
   await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : []), ...(labOpen() ? [LAB_OPTION] : [])])
 }

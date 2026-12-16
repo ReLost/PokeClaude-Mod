@@ -29,6 +29,7 @@ import { readersMoved } from './ruinswork.js'
 import { centerMoved } from './centerwork.js'
 import { dojoMoved } from './dojowork.js'
 import { iceMoved } from './icework.js'
+import { forgeMoved } from './forgework.js'
 import { couriersMoved } from './courierwork.js'
 import { gardenMoved } from './gardenwork.js'
 import { incubatorMoved } from './incubatorwork.js'
@@ -111,6 +112,7 @@ async function moveRecord($, from, into) {
   await centerMoved($, from, into)
   await dojoMoved($, from, into)
   await iceMoved($, from, into)
+  await forgeMoved($, from, into)
   await warmersMoved($, from, into)
   const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))

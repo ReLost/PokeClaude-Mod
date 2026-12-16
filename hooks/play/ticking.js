@@ -73,6 +73,7 @@ import { settleReaders } from './ruinswork.js'
 import { settleCenter } from './centerwork.js'
 import { settleDojo } from './dojowork.js'
 import { settleIce } from './icework.js'
+import { settleForge } from './forgework.js'
 import { settleCouriers } from './courierwork.js'
 import { stepAlph } from './alph.js'
 import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
@@ -201,6 +202,7 @@ export function tick($) {
       guarded($, () => settleCenter())
       guarded($, () => settleDojo())
       guarded($, () => settleIce())
+      guarded($, () => settleForge())
       if (ruinsOpen()) guarded($, () => settleDigHelper())
       else releaseDigHelper()
       guarded($, () => settleReaders())

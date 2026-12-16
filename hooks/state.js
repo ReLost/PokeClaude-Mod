@@ -808,6 +808,13 @@ export const S = {
   iceCart: false,
   iceRegisterOpen: {},
   iceRegisterSort: {},
+  // The helper at Kurt's forge and those resting as the Bag was last drawn, and their register folded
+  // open and how it's sorted
+  forgeWork: null,
+  forgeWorking: null,
+  forgeResting: '',
+  forgeRegisterOpen: {},
+  forgeRegisterSort: {},
   // Whether setting up your room is unfolded, as saved, read again as another fold of the room opens
   roomSetupOpen: false,
   // Waterings the garden's helpers are yet to work through, saved together once enough come or a

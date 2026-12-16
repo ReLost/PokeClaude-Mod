@@ -1,9 +1,10 @@
-// Kurt's workshop in Azalea Town, in pixels: its forge, the bench where Kurt works, and a shelf of
-// his balls.
+// Kurt's workshop in Azalea Town, in pixels: its forge, the bench where Kurt works, a shelf of his
+// balls, and the helper working the fire.
 import { APRICORN_INKS } from './apricorns.js'
 import { stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
-import { stampsSvg } from './svg.js'
+import { monRows } from './rooms.js'
+import { stampsPaths, stampsSvg } from './svg.js'
 
 // A fruit in the basket, 4 by 4: h its light, f its color, F its shade
 const FRUIT = ['.hf.', 'hffF', 'ffFF', '.FF.']
@@ -109,9 +110,24 @@ const WORKSHOP_INKS = {
   a: APRICORN_INKS.Red[0], A: APRICORN_INKS.Red[1], c: APRICORN_INKS.Blue[0], C: APRICORN_INKS.Blue[1], d: APRICORN_INKS.Green[0], D: APRICORN_INKS.Green[1],
   e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], p: APRICORN_INKS.Pink[0], h: 0xfff0e0,
 }
-// The workshop as SVG, Kurt at his bench in front of it, the first stamp drawn on top, kept once made
+// The helper at the forge, as { name, variant }, standing before the hearth facing its fire, its
+// frame as large as it is drawn, as Steelix's fits the workshop's height, bobbing as it works
+const HELPER_FEET = 46
+const HELPER_AT = 80
+const HELPER_MOST = 40
+const BOB = '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur="1.6s" calcMode="discrete" repeatCount="indefinite"/>'
+function helperPaths({ name, variant }) {
+  const { rows, colors } = monRows(name, variant, { flip: true, most: HELPER_MOST })
+  return `<g>${BOB}${stampsPaths([stamp(HELPER_AT - Math.floor(rows[0].length / 2), HELPER_FEET - rows.length, rows, colors)], ...WORKSHOP_SIZE)}</g>`
+}
+// The workshop as SVG, Kurt at his bench in front of it, the first stamp drawn on top, and its helper
+// at the forge in front of all, or none; each kept once made
 let workshop = null
-export function workshopSvg() {
+const workshops = new Map()
+export function workshopSvg(helper = null) {
   workshop ??= stampsSvg([leaderStamp('kurt', false, ...KURT_AT), stamp(0, 0, workshopRows(), WORKSHOP_INKS)], ...WORKSHOP_SIZE)
-  return workshop
+  if (!helper) return workshop
+  const key = helper.name + '|' + helper.variant
+  if (!workshops.has(key)) workshops.set(key, workshop.replace('</svg>', helperPaths(helper) + '</svg>'))
+  return workshops.get(key)
 }

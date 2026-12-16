@@ -579,6 +579,18 @@ test("/pokemon restore keeps the couriers' day and scout of the later day, as fl
   expect(saved.courierWork).toEqual({ legs: { errand: 5, postcard: 6 }, day, scout })
 })
 
+test("/pokemon restore keeps the forge's balls ever made and the day of its last, as the later has them", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, forgeWork: { roles: { steel: { helper: 'onix', auto: false, helpers: {} } }, made: { progress: 5, total: 1, day: '2026-10-25' } } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  saved.forgeWork = { roles: { steel: { helper: null, auto: true, helpers: {} } }, made: { progress: 9, total: 4, day: '2026-10-27' } }
+  await run($, 'restore recent-0')
+  expect(saved.forgeWork).toEqual({ ...older.forgeWork, made: { progress: 5, total: 4, day: '2026-10-27' } })
+  // Each kept from whichever has it further along
+  saved.forgeWork = { made: { progress: 0, total: 9, day: '2026-10-20' } }
+  await run($, 'restore recent-0')
+  expect(saved.forgeWork.made).toEqual({ progress: 5, total: 9, day: '2026-10-25' })
+})
+
 test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the juice held going back with the backup", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30 }, berryJuice: { count: 2, day: '2026-11-01', made: 2 } }
   const sent = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, scarecrow: 'sent' } }

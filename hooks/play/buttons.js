@@ -1,6 +1,7 @@
 // The desktop's buttons and touch spots, each drawn by a Client, and what a press does.
 
 import { METER_STYLES } from '../art.js'
+import { WORKSHOP_FOLD } from '../apricorns.js'
 import { goBack } from './celebi.js'
 import { autoEvolves } from '../autopilot.js'
 import { buddyNamed } from '../buddy.js'
@@ -109,6 +110,7 @@ import { isReaderPress, pressReaderTab } from './ruinswork.js'
 import { isCenterPress, pressCenterTab } from './centerwork.js'
 import { isDojoPress, pressDojoTab } from './dojowork.js'
 import { isIcePress, pressIceStand } from './icework.js'
+import { isForgePress, pressForge } from './forgework.js'
 import { colorOfKurtKey, pickKurtColor } from './apricorns.js'
 import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
@@ -589,6 +591,8 @@ export async function pressButton($, key) {
   if (key === 'ranch-stand') return toggleRanchStand()
   // The ice cream stand's servers in its frame over the meadow picked so, one picked, their register
   if (isIcePress(key)) return pressIceStand($, key)
+  // The helpers at Kurt's forge in the Bag's workshop picked so, one picked, their register
+  if (isForgePress(key)) return pressForge($, key)
   if (key === 'ranch-levels') return toggleRanchLevels($)
   if (key === 'ranch-photo') return replyToast($, (await ranchPhoto($)).text)
   if (key.startsWith('ranch-sizes:')) return setSizesMode($, key.slice('ranch-sizes:'.length))
@@ -613,6 +617,8 @@ export async function pressButton($, key) {
   if (key.startsWith('tab-fold-')) {
     const name = key.slice('tab-fold-'.length)
     await toggleOpen($, TABS_OPEN_KEY, name)
+    // Kurt's workshop opened shuts an item's card in the Bag
+    if (name === WORKSHOP_FOLD && S.tabsOpen.includes(name)) S.bagPicked = null
     if (S.tabsOpen.includes(name)) await openOnly($, tabFoldsOf(name), name)
     return panesChanged()
   }
@@ -1199,15 +1205,17 @@ async function pressWelcome($, key) {
 }
 
 // A press in the bag pane: bag-kurt-<color> or bag-kurt-auto picks the color of Kurt's next ball,
-// bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item>
-// shows its card, and bag-use-<item>-<mon> uses it on the mon named, or bag-use-<item> on the
+// bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item> shows its card, shutting Kurt's
+// workshop, and bag-use-<item>-<mon> uses it on the mon named, or bag-use-<item> on the
 // mon on show, as /pokemon use does. A stone or the Link Cable evolves only the mon on show,
 // so its mon goes on show first.
 async function pressBag($, key) {
   if (key.startsWith('bag-kurt-')) await pickKurtColor($, colorOfKurtKey(key))
   else if (key.startsWith('bag-filter-')) S.bagFilter = key.slice('bag-filter-'.length)
-  else if (key.includes('-pick-')) S.bagPicked = itemNamed(key.slice(key.indexOf('-pick-') + '-pick-'.length)) ?? S.bagPicked
-  else if (key.startsWith('bag-use-')) {
+  else if (key.includes('-pick-')) {
+    S.bagPicked = itemNamed(key.slice(key.indexOf('-pick-') + '-pick-'.length)) ?? S.bagPicked
+    if (S.tabsOpen.includes(WORKSHOP_FOLD)) await toggleOpen($, TABS_OPEN_KEY, WORKSHOP_FOLD)
+  } else if (key.startsWith('bag-use-')) {
     const [slug, ...mon] = key.slice('bag-use-'.length).split('-')
     const item = itemNamed(slug)
     if (item) replyToast($, (await useFromBag($, item, mon.join('-'))).text)

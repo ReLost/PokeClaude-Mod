@@ -29,8 +29,8 @@ import { lootLines } from '../story.js'
 import { roomUnderIntro } from './guide.js'
 import { itemName, t } from '../i18n.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from '../clients.js'
-import { kurtSection, workshopShown } from './apricorns.js'
-import { APRICORN_ITEMS, KURT_BALL_NAMES } from '../apricorns.js'
+import { kurtSection } from './apricorns.js'
+import { APRICORN_ITEMS, KURT_BALL_NAMES, WORKSHOP_FOLD, workshopShown } from '../apricorns.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -134,8 +134,9 @@ export function bagScreen(elements, e, saved) {
   const tile = (item) => ({ key: itemKey(item), alt: itemName(item), svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [itemName(item), '×' + bag[item]] })
   const shown = kinds.filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
   // The item picked says what it does right under its own kind's grid, where the click was; one
-  // the filter hides is as none picked
-  const picked = shown.some((kind) => kind.items.includes(S.bagPicked)) ? S.bagPicked : null
+  // the filter hides is as none picked, and so is one while Kurt's workshop is open, as another
+  // session may have opened it
+  const picked = shown.some((kind) => kind.items.includes(S.bagPicked)) && !S.tabsOpen.includes(WORKSHOP_FOLD) ? S.bagPicked : null
   const sections = shown
     .map((kind) =>
       Box({

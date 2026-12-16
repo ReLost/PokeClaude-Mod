@@ -3,7 +3,7 @@
 // trainee on the field, through a round of beats picked anew each minute, each with its own sparks,
 // dust, and sweat
 import { stamp } from './art.js'
-import { block, kept, lift, lightSvg, ROOM_SIZE, shrunk, SKIES } from './rooms.js'
+import { block, kept, lightSvg, monRows, ROOM_SIZE, SKIES } from './rooms.js'
 import { stampsPaths, stampsSvg } from './svg.js'
 
 export const DOJO_SIZE = ROOM_SIZE
@@ -187,16 +187,6 @@ export function roundOf(seed) {
   return beats
 }
 
-// A mon's frame as drawn here: shrunk to most, cropped to the pixels it shows, flipped to face right
-// when asked; and its size, [tall, wide]
-function monRows(name, variant, { flip, most }) {
-  const { rows, colors } = shrunk(name, variant, most)
-  const shown = rows.slice(0, rows.length - lift(rows))
-  const columns = shown.flatMap((row) => [...row].flatMap((ink, x) => (ink === '.' ? [] : [x])))
-  const [left, right] = [Math.min(...columns), Math.max(...columns)]
-  const cropped = shown.map((row) => row.slice(left, right + 1))
-  return { rows: flip ? cropped.map((row) => [...row].reverse().join('')) : cropped, colors }
-}
 const sizeOf = (rows) => [rows.length, rows[0].length]
 const smilMoves = (steps, begin) => `<animateTransform attributeName="transform" type="translate" values="${steps.map(([x, y]) => x + ' ' + y).join(';')}" dur="${ROUND_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
 const smilShown = (shown, begin) => `<animate attributeName="opacity" values="${shown.map((on) => (on ? 1 : 0)).join(';')}" dur="${ROUND_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
