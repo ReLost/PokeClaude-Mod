@@ -3,17 +3,22 @@
 // tree; Kurt making a ball a day of them, ready the next day; one of his balls thrown at a wild
 // mon it suits spent; the second ball his forge's helper has him make; his workshop in the Bag tab;
 // and /pokemon kurt.
-import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALLS, kurtOpen, nextColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
+import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALL_NAMES, KURT_BALLS, kurtOpen, nextColor, suitedColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
 import { DESKTOP_CELL_PX } from '../constants.js'
+import { metLevel } from '../dex.js'
+import { caughtAnew, kurtWild } from '../encounter.js'
 import { dayKey } from '../dates.js'
 import { t, itemName } from '../i18n.js'
 import { withItem } from '../items.js'
 import { touredJohto } from '../johto.js'
+import { ballNow } from '../keyitems.js'
 import { WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
 import { nameOf } from '../records.js'
 import { variantOf } from '../ranch.js'
-import { placesToday, regionOfPlace } from '../routes.js'
+import { journeyRegion, placeAfter, placesToday, realPlaceIndex, regionOfPlace, regionPlaces, wildOf } from '../routes.js'
 import { S } from '../state.js'
+import { MON_TYPES } from '../types.js'
+import { skyOf } from '../weather.js'
 import { APRICORNS_CLAIM_KEY, APRICORNS_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
 import { forgeSection } from './forgework.js'
@@ -65,8 +70,9 @@ export async function apricornTurn($) {
   const day = dayKey(S.nowMs)
   const trees = placesToday().map((place) => place.name).filter((name) => regionOfPlace(name) === 'johto' && treeAt(name))
   let told = []
+  const ahead = kurtAhead()
   const written = await changeApricorns($, (saved) => {
-    const worked = apricornDay(saved, { trees, day, random: Math.random })
+    const worked = apricornDay(saved, { trees, day, random: Math.random, ahead })
     told = worked?.told ?? []
     return worked?.record ?? null
   })
@@ -82,13 +88,34 @@ export async function apricornTurn($) {
   }
 }
 
+// The wild mons of the journey's next AHEAD_PLACES places, today's first, that a catch would make new
+// in your Box, as a ball of Kurt's would meet them (encounter.js), one each, a Water mon where a rod
+// fishes as hooked, at the middle of the levels they are met at; with the badges' ball's hold, for
+// nextColor. Null before the journey's first place and in Cozy mode.
+const AHEAD_PLACES = 3
+export function kurtAhead() {
+  const region = journeyRegion()
+  let at = realPlaceIndex()
+  if (at === -1) return null
+  const places = []
+  for (let k = 0; k < AHEAD_PLACES; k++, at = placeAfter(at, region)) places.push(regionPlaces(region)[at])
+  const wants = new Map()
+  for (const place of places) {
+    for (const mon of wildOf(place).filter((key) => caughtAnew(key) && !wants.has(key))) {
+      wants.set(mon, kurtWild(mon, { fished: Boolean(place.fishing) && MON_TYPES[mon].includes('Water'), foeLevel: metLevel(mon, S.trainerLevel ?? 1, () => 0.5) }))
+    }
+  }
+  return { wants: [...wants.values()], badgeBoost: ballNow().boost }
+}
+
 // The second ball of a day the forge's helper had Kurt make, of the Apricorn he would make his next
 // of, kept when spared; told in the Journal, the forge's first ever with a small toast too. Whether
 // it was made.
 export async function kurtForged($, { name, spared, first }) {
   let ball = null
+  const ahead = kurtAhead()
   const written = await changeApricorns($, (saved) => {
-    const forged = forgedBall(saved, spared)
+    const forged = forgedBall(saved, spared, ahead)
     ball = forged?.ball ?? null
     return forged?.record ?? null
   })
@@ -109,14 +136,17 @@ export async function pickKurtColor($, color) {
 // the next one's color, the one picked by hand said to wait while none of it is held
 function kurtLines() {
   const { kurt, box } = S.apricorns
-  const next = nextColor(S.apricorns)
+  const ahead = kurtAhead()
+  const next = nextColor(S.apricorns, ahead)
+  const suited = ahead && next !== kurt.next ? suitedColor(S.apricorns, ahead) : null
+  const why = suited ? t(suited.n === 1 ? 'for one more kind ahead not yet yours' : 'for {n} more kinds ahead not yet yours', { n: suited.n }) : t('the color you hold most')
   const making = kurt.making
     ? '🔨 ' + t(kurt.making.day === dayKey(S.nowMs) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
     : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
   return [
     making,
-    next ? '🍑 ' + t('Next: a {ball}, from a {item}', { ball: itemName(ballOfApricorn(next).name), item: itemName(apricornItem(next)) }) + (next === kurt.next ? '' : ' · ' + t('the color you hold most')) : '',
-    kurt.next && next !== kurt.next ? t('You have no {item} yet: Kurt uses the color you hold most till you do.', { item: itemName(apricornItem(kurt.next)) }) : '',
+    next ? '🍑 ' + t('Next: a {ball}, from a {item}', { ball: itemName(ballOfApricorn(next).name), item: itemName(apricornItem(next)) }) + (next === kurt.next ? '' : ' · ' + why) : '',
+    kurt.next && next !== kurt.next ? t('You have no {item} yet: Kurt picks the color himself till you do.', { item: itemName(apricornItem(kurt.next)) }) : '',
     Object.keys(box).length === 0 ? t('Your mon picks Apricorns at the Johto places with a tree, once a day each.') : '',
   ].filter(Boolean)
 }
@@ -137,6 +167,20 @@ export async function kurtCommand($, typed) {
   return { text: kurtLines().join('\n') }
 }
 
+// The workshop's picture as it stands: the forge's helper at the fire, the night's glow, Kurt
+// hammering the ball he is making today, one made a day before waiting to be given, or dozing with
+// no Apricorn to make one of, and each ball he ever made on the shelf
+function workshopScene() {
+  const { kurt, made } = S.apricorns
+  return {
+    helper: S.forgeWorking ? { name: S.forgeWorking, variant: variantOf(S.forgeWorking) } : null,
+    night: skyOf(S.nowMs) === 'night',
+    making: kurt.making?.day === dayKey(S.nowMs) ? kurt.making.ball : null,
+    dozing: !kurt.making && nextColor(S.apricorns) === null,
+    shelf: KURT_BALL_NAMES.filter((name) => made[name] > 0),
+  }
+}
+
 // The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench and
 // his forge's helper at the fire, what he is making and next, the next ball's color picked as a radio
 // button, auto first, among the colors held, and the forge's helpers
@@ -147,12 +191,11 @@ export function kurtSection(elements, columns) {
   const { Box, Svg, Text } = elements
   const { box, kurt } = S.apricorns
   const held = APRICORN_COLORS.filter((color) => box[color] > 0 || kurt.next === color)
-  const choices = [{ key: AUTO_KEY, label: t('Auto: the color held most') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
+  const choices = [{ key: AUTO_KEY, label: t('Auto: what suits the mons ahead') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
   // Inside the fold's frame, two columns each side narrower
   const width = roomColumns(columns - 4, WORKSHOP_SIZE) * DESKTOP_CELL_PX
-  const helper = S.forgeWorking ? { name: S.forgeWorking, variant: variantOf(S.forgeWorking) } : null
   return tabFold(elements, { name: WORKSHOP_FOLD, title: t("🔨 KURT'S WORKSHOP"), framed: true }, [
-    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(helper), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
+    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(workshopScene()), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
     ...kurtLines().map((line) => Text({ children: [line] })),
     ...(held.length > 0 ? [buttonsClient(elements, 'bag-kurt', radioButtons(choices, kurtKey(kurt.next)))] : []),
     ...forgeSection(elements),

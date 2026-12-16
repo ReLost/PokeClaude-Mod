@@ -1717,7 +1717,7 @@ export const PL_TABS = {
   '{name} is at Lv. {level}, so there is no more training for it.': '{name} jest już na Lv. {level}, więc trening nic mu nie da.',
   "🔨 KURT'S WORKSHOP": '🔨 WARSZTAT KURTA',
   "Kurt's workshop in Azalea Town": 'Warsztat Kurta w Azalea Town',
-  'Auto: the color held most': 'Auto: kolor, którego masz najwięcej',
+  'Auto: what suits the mons ahead': 'Auto: co pasuje do monów na Twojej drodze',
   'Apricorns': 'Apricorny',
   'Balls': 'Piłki',
 }

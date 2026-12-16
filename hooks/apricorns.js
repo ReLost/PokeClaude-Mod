@@ -37,11 +37,13 @@ const friendly = (mon) => [mon, ...laterForms(mon)].some((kind) => everyEvolutio
 // Kurt's balls, by the Apricorn each is made of: its top's color and its marks' for its pictures,
 // what it does, and how much better it holds a wild mon it suits, given { mon, fished, level,
 // foeLevel, shown, fullMoon }: the wild kind, whether a rod hooked it, your mon's level and its, the
-// kind of your mon fighting it, and whether the moon is full. The Friend Ball holds no better, but
-// the mon it holds starts with FRIEND_BALL_FRIENDSHIP.
+// kind of your mon fighting it, and whether the moon is full. The Level Ball, for any mon, is
+// general, giving way to a ball made for the mon on a tie, as wild mons met far below your mon's
+// level made its old four times beat every other. The Friend Ball holds no better, but the mon it
+// holds starts with FRIEND_BALL_FRIENDSHIP.
 export const FRIEND_BALL_FRIENDSHIP = 200
 export const KURT_BALLS = [
-  { name: 'Level Ball', apricorn: 'Red', top: 0x38383e, mark: 0xe03030, does: "Holds a mon better the higher your mon's level is over its own", boost: ({ level, foeLevel }) => (level >= 2 * foeLevel ? 4 : level > foeLevel ? 2 : 1) },
+  { name: 'Level Ball', apricorn: 'Red', top: 0x38383e, mark: 0xe03030, does: "Holds a mon of a lower level than your mon's twice as well, three times one of half its level or less", boost: ({ level, foeLevel }) => (level >= 2 * foeLevel ? 3 : level > foeLevel ? 2 : 1), general: true },
   { name: 'Lure Ball', apricorn: 'Blue', top: 0x2e8ad0, mark: 0xe03030, does: 'Holds a mon hooked by a rod three times as well', boost: ({ fished }) => (fished ? 3 : 1) },
   { name: 'Moon Ball', apricorn: 'Yellow', top: 0x3a4a80, mark: 0xf0d040, does: "Holds a mon of the Moon Stone's families four times as well, six under a full moon", boost: ({ mon, fullMoon }) => (moonFamily(mon) ? (fullMoon ? 6 : 4) : 1) },
   { name: 'Friend Ball', apricorn: 'Green', top: 0x3ca050, mark: 0xd03030, does: 'The mon it holds is friends with you at once', boost: () => 1, friend: ({ mon }) => friendly(mon) },
@@ -52,11 +54,14 @@ export const KURT_BALLS = [
 export const KURT_BALL_NAMES = KURT_BALLS.map((ball) => ball.name)
 export const ballOfApricorn = (color) => KURT_BALLS.find((ball) => ball.apricorn === color)
 
-// The ball of Kurt's held that suits a wild mon best: the one holding it best, if better than
-// the badges' ball's hold, else the Friend Ball for a kind that evolves by friendship; null for none
+// The ball of Kurt's held that suits a wild mon best: the one holding it best, a general one giving
+// way on a tie, if better than the badges' ball's hold, else the Friend Ball for a kind that evolves
+// by friendship; null for none
+// Holding better first, a general ball after one made for the mon on a tie
+const byHold = (a, b) => b.boost - a.boost || (a.ball.general ? 1 : 0) - (b.ball.general ? 1 : 0)
 export function kurtBallFor(held, wild, badgeBoost) {
   const have = KURT_BALLS.filter((ball) => (held[ball.name] ?? 0) > 0)
-  const best = have.map((ball) => ({ ball, boost: ball.boost(wild) })).filter(({ boost }) => boost > badgeBoost).sort((a, b) => b.boost - a.boost)[0]
+  const best = have.map((ball) => ({ ball, boost: ball.boost(wild) })).filter(({ boost }) => boost > badgeBoost).sort(byHold)[0]
   if (best) return { ball: best.ball, boost: best.boost }
   const friend = have.find((ball) => ball.friend?.(wild))
   return friend ? { ball: friend, boost: badgeBoost } : null
@@ -113,11 +118,31 @@ export function apricornsOf(saved) {
     kurt: { ...kurt, next: APRICORN_COLORS.includes(kurt.next) ? kurt.next : null, making },
   }
 }
+// The color held whose ball the wild mons ahead want most, given ahead as { wants, badgeBoost }: the
+// wild mons, each as a ball's boost takes it, and the badges' ball's hold. Each wants the ball of
+// Kurt's that would be thrown at it were every one held, the Friend Ball among them; a color held
+// counts the wants for its ball less the balls of it held and the one Kurt is making, the most held
+// first on a tie. As { color, n }, the wants not met, or null when every want is met.
+const EVERY_BALL = Object.fromEntries(KURT_BALLS.map((ball) => [ball.name, 1]))
+export function suitedColor({ box, balls, kurt }, { wants, badgeBoost }) {
+  const due = {}
+  for (const wild of wants) {
+    const ideal = kurtBallFor(EVERY_BALL, wild, badgeBoost)
+    if (ideal) due[ideal.ball.name] = (due[ideal.ball.name] ?? 0) + 1
+  }
+  const had = (ball) => (balls[ball] ?? 0) + (kurt.making?.ball === ball ? 1 : 0)
+  const scored = APRICORN_COLORS.filter((color) => box[color] > 0).map((color) => ({ color, n: (due[ballOfApricorn(color).name] ?? 0) - had(ballOfApricorn(color).name) }))
+  const best = scored.sort((a, b) => b.n - a.n || box[b.color] - box[a.color])[0]
+  return best?.n > 0 ? best : null
+}
 // The color Kurt makes his next ball of: the one picked by hand while one is held, else the one
-// held most, the first of the colors on a tie; null with none held
-export function nextColor(apricorns) {
+// suiting the wild mons ahead best when ahead is given, else the one held most, the first of the
+// colors on a tie; null with none held
+export function nextColor(apricorns, ahead = null) {
   const { box, kurt } = apricorns
   if (kurt.next && box[kurt.next] > 0) return kurt.next
+  const suited = ahead ? suitedColor(apricorns, ahead) : null
+  if (suited) return suited.color
   const most = Math.max(0, ...APRICORN_COLORS.map((color) => box[color] ?? 0))
   return most > 0 ? APRICORN_COLORS.find((color) => box[color] === most) : null
 }
@@ -129,19 +154,20 @@ function counted(counts, name, n) {
   const { [name]: had = 0, ...rest } = counts
   return had + n > 0 ? { ...rest, [name]: had + n } : rest
 }
-// A ball the helper at Kurt's forge has him make at once, of nextColor, the Apricorn kept when spared:
-// the record and the ball's name, or null with no Apricorn held
-export function forgedBall(saved, spared) {
-  const color = nextColor(saved)
+// A ball the helper at Kurt's forge has him make at once, of nextColor for the mons ahead, the
+// Apricorn kept when spared: the record and the ball's name, or null with no Apricorn held
+export function forgedBall(saved, spared, ahead = null) {
+  const color = nextColor(saved, ahead)
   if (!color) return null
   const ball = ballOfApricorn(color).name
   return { record: { ...saved, box: spared ? saved.box : counted(saved.box, color, -1), balls: counted(saved.balls, ball, 1), made: counted(saved.made, ball, 1) }, ball }
 }
 // A turn's end on day at the Johto places with a tree named, as the record as saved has it: Kurt's
 // box given the first time, each tree not picked today picked, one or two by random, the ball Kurt
-// made on a day before put among yours, and his next one started of nextColor. The record changed
-// and what to tell of it, in order, or null with nothing to change.
-export function apricornDay(saved, { trees, day, random }) {
+// made on a day before put among yours, and his next one started of nextColor for the mons ahead,
+// ahead as nextColor takes it or null. The record changed and what to tell of it, in order, or null
+// with nothing to change.
+export function apricornDay(saved, { trees, day, random, ahead = null }) {
   const told = saved.met ? [] : [{ met: true }]
   let { box, balls, made, picked, kurt } = saved
   for (const place of trees.filter((one) => picked[one] !== day)) {
@@ -156,7 +182,7 @@ export function apricornDay(saved, { trees, day, random }) {
     told.push({ ball: kurt.making.ball })
     kurt = { ...kurt, making: null }
   }
-  const color = kurt.making ? null : nextColor({ box, kurt })
+  const color = kurt.making ? null : nextColor({ box, kurt, balls }, ahead)
   if (color) {
     box = counted(box, color, -1)
     kurt = { ...kurt, making: { ball: ballOfApricorn(color).name, day } }

@@ -722,5 +722,7 @@ export const PL_REPLIES = {
   'Kurt has made a {ball}; it is yours at your next turn.': 'Kurt zrobił już {ball}; dostaniesz go przy następnej turze.',
   'Kurt makes his balls in Azalea Town, in Johto: once you have been there, your mon picks Apricorns for him.': 'Kurt robi swoje piłki w Azalea Town, w Johto: gdy tam dotrzesz, Twój mon zacznie zrywać dla niego Apricorny.',
   'Pick a color, or a ball: {choices}, or auto.': 'Wybierz kolor albo piłkę: {choices}, albo auto.',
-  'You have no {item} yet: Kurt uses the color you hold most till you do.': 'Nie masz jeszcze owocu {item}: do tego czasu Kurt bierze kolor, którego masz najwięcej.',
+  'You have no {item} yet: Kurt picks the color himself till you do.': 'Nie masz jeszcze owocu {item}: do tego czasu Kurt sam wybiera kolor.',
+  'for one more kind ahead not yet yours': 'dla jeszcze jednego gatunku na Twojej drodze, którego nie masz',
+  'for {n} more kinds ahead not yet yours': 'dla jeszcze {n} gatunków na Twojej drodze, których nie masz',
 }

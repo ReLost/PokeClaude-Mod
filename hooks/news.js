@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.2',
+    icon: '🔨',
+    title: "Kurt's smarter picks",
+    rank: 1,
+    items: ['🔨 On auto Kurt makes the ball the new kinds ahead of you want most, and his workshop comes alive: hammering, dozing, a shelf of every ball he made.'],
+  },
+  {
     version: '1.4.1',
     icon: '⚒️',
     title: "Kurt's forge",

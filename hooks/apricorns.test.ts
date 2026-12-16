@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, run } from '../tests/helpers.ts'
 import { mount, startedWith } from '../tests/desktop.ts'
-import { apricornDay, apricornsOf, ballsMade, heldApricorns, kurtBallFor, nextColor, treeAt } from './apricorns.js'
+import { apricornDay, apricornsOf, ballsMade, forgedBall, heldApricorns, kurtBallFor, nextColor, suitedColor, treeAt } from './apricorns.js'
 import { dayKey } from './dates.js'
 import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
@@ -34,7 +34,11 @@ const wildOf = (extra: Record<string, any> = {}) => ({ mon: 'pidgey', fished: fa
 test("the ball of Kurt's that holds the wild mon best beats the badges' ball, the Friend Ball thrown at a friendship evolver otherwise", () => {
   const all = balls({ 'Level Ball': 1, 'Lure Ball': 1, 'Moon Ball': 1, 'Friend Ball': 1, 'Love Ball': 1, 'Heavy Ball': 1, 'Fast Ball': 1 })
   expect(kurtBallFor(all, wildOf({ fished: true, mon: 'magikarp' }), 1)?.ball.name).toBe('Lure Ball')
-  expect(kurtBallFor(all, wildOf({ level: 40, foeLevel: 10 }), 1)?.ball.name).toBe('Level Ball')
+  expect(kurtBallFor(all, wildOf({ level: 40, foeLevel: 10 }), 1)).toMatchObject({ ball: { name: 'Level Ball' }, boost: 3 })
+  expect(kurtBallFor(all, wildOf({ level: 30, foeLevel: 20 }), 1)).toMatchObject({ ball: { name: 'Level Ball' }, boost: 2 })
+  // A ball made for the mon wins a tie with the Level Ball
+  expect(kurtBallFor(all, wildOf({ level: 40, foeLevel: 10, fished: true, mon: 'magikarp' }), 1)?.ball.name).toBe('Lure Ball')
+  expect(kurtBallFor(all, wildOf({ level: 40, foeLevel: 10, mon: 'onix' }), 1)?.ball.name).toBe('Heavy Ball')
   expect(kurtBallFor(all, wildOf({ mon: 'clefairy' }), 1)?.boost).toBe(4)
   expect(kurtBallFor(all, wildOf({ mon: 'clefairy', fullMoon: true }), 1)).toMatchObject({ boost: 6 })
   expect(kurtBallFor(all, wildOf({ mon: 'pidgeotto', shown: 'pidgey' }), 1)?.ball.name).toBe('Love Ball')
@@ -84,7 +88,7 @@ test("the first turn at Azalea Town brings Kurt's box, the tree there picked onc
 })
 
 test("the day after, Kurt's ball is yours, the tree picked again, and his next ball started", { timeoutMs: 60000 }, async ($, on) => {
-  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': yesterday }, kurt: { making: { ball: 'Fast Ball', day: yesterday } } }
+  const apricorns = { met: yesterday, box: { Red: 1, White: 3 }, picked: { 'Azalea Town': yesterday }, kurt: { making: { ball: 'Fast Ball', day: yesterday } } }
   const { saved } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: NOON })
   await $.turn.complete(ANSWERED)
   expect(saved.apricorns.balls).toEqual({ 'Fast Ball': 1 })
@@ -92,16 +96,38 @@ test("the day after, Kurt's ball is yours, the tree picked again, and his next b
   expect(saved.apricorns.picked).toEqual({ 'Azalea Town': today })
   expect(saved.journal.map((e) => e.text)).toContain('⚾ Kurt has a Fast Ball ready for you')
   expect(shownBagOf({}, null, null, saved.apricorns)['Fast Ball']).toBe(1)
-  // His next started at once, of the color held most
-  expect(saved.apricorns.kurt.making.day).toBe(today)
+  // His next started at once, the ball the mons ahead want most though White is held most
+  expect(saved.apricorns.kurt.making).toEqual({ ball: 'Level Ball', day: today })
 })
 
-test('/pokemon kurt tells his work and picks the color of his next ball, auto going back to the most', { timeoutMs: 60000 }, async ($, on) => {
+test("Kurt's auto pick makes the ball the wild mons ahead want most, less those held, the color held most when every want is met", () => {
+  const want = (mon: string, extra: Record<string, unknown> = {}) => wildOf({ mon, level: 40, foeLevel: 15, ...extra })
+  const wants = [want('rattata'), want('zubat'), want('magikarp', { fished: true }), want('slowpoke', { fished: true }), want('onix'), want('clefairy')]
+  const record = apricornsOf({ box: { Red: 2, Blue: 2, Black: 1, Yellow: 1, White: 5 } })
+  expect(suitedColor(record, { wants, badgeBoost: 1 })).toEqual({ color: 'Red', n: 2 })
+  expect(suitedColor({ ...record, balls: { 'Level Ball': 2 } }, { wants, badgeBoost: 1 })).toEqual({ color: 'Blue', n: 2 })
+  const met = { ...record, balls: { 'Level Ball': 2, 'Lure Ball': 2, 'Heavy Ball': 1, 'Moon Ball': 1 } }
+  expect(suitedColor(met, { wants, badgeBoost: 1 })).toBe(null)
+  expect(nextColor(met, { wants, badgeBoost: 1 })).toBe('White')
+  // One picked by hand still comes first, and with no mons ahead it is the color held most
+  expect(nextColor({ ...record, kurt: { ...record.kurt, next: 'Black' } }, { wants, badgeBoost: 1 })).toBe('Black')
+  expect(nextColor(record, { wants: [], badgeBoost: 1 })).toBe('White')
+  // A want the badges' ball holds as well wants none of Kurt's, but a friendship evolver the Friend Ball
+  expect(suitedColor(record, { wants: [want('rattata', { level: 20, foeLevel: 15 })], badgeBoost: 2 })).toBe(null)
+  expect(suitedColor({ ...record, box: { ...record.box, Green: 1 } }, { wants: [want('eevee', { level: 20, foeLevel: 15 })], badgeBoost: 2 })).toEqual({ color: 'Green', n: 1 })
+  // The ball Kurt is making counts as held
+  const making = { ...record, kurt: { next: null, making: { ball: 'Level Ball', day: today } } }
+  expect(suitedColor(making, { wants, badgeBoost: 1 })).toEqual({ color: 'Blue', n: 2 })
+  expect(forgedBall({ ...making, balls: { 'Level Ball': 1 } }, false, { wants, badgeBoost: 1 })?.ball).toBe('Lure Ball')
+})
+
+test('/pokemon kurt tells his work and picks the color of his next ball, auto going back to his own pick', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, atAzalea({ apricorns: { met: yesterday, box: { Red: 1, White: 3 }, picked: { 'Azalea Town': today } } }), {}, { now: NOON })
-  expect(await run($, 'kurt')).toContain('Next: a Fast Ball, from a White Apricorn · the color you hold most')
+  // The mons ahead want Level Balls most, though White is held most
+  expect(await run($, 'kurt')).toMatch(/Next: a Level Ball, from a Red Apricorn · for \d+ more kinds ahead not yet yours/)
   expect(await run($, 'kurt red')).toContain('Next: a Level Ball, from a Red Apricorn')
   expect(saved.apricorns.kurt.next).toBe('Red')
-  expect(await run($, 'kurt lure')).toContain('You have no Blue Apricorn yet: Kurt uses the color you hold most till you do.')
+  expect(await run($, 'kurt lure')).toContain('You have no Blue Apricorn yet: Kurt picks the color himself till you do.')
   expect(saved.apricorns.kurt.next).toBe('Blue')
   await run($, 'kurt red apricorn')
   expect(saved.apricorns.kurt.next).toBe('Red')
@@ -180,11 +206,23 @@ test("the Bag tab shows Kurt's workshop once he gave the box, folded till opened
   await clock.advance(100)
   const drawn = JSON.stringify(await bag.drawn())
   expect(drawn).toContain("🔨 KURT'S WORKSHOP")
-  expect(drawn).toContain('"key":"bag-kurt-auto","label":"● Auto: the color held most"')
+  expect(drawn).toContain('"key":"bag-kurt-auto","label":"● Auto: what suits the mons ahead"')
   await bag.press({ key: 'bag-kurt-red', in: 'bag-kurt' })
   await clock.advance(100)
   expect(saved.apricorns.kurt.next).toBe('Red')
   expect(JSON.stringify(await bag.drawn())).toContain('"key":"bag-kurt-red","label":"● Level Ball"')
+})
+
+test("the Bag tab's workshop shows Kurt hammering the ball he makes today and the balls he made on the shelf", { timeoutMs: 60000 }, async ($, on) => {
+  const making = { met: yesterday, box: { Red: 1 }, made: { 'Love Ball': 2 }, picked: { 'Azalea Town': today }, kurt: { making: { ball: 'Lure Ball', day: today } } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns: making }), {}, { now: NOON })
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  const drawn = JSON.stringify(await bag.drawn())
+  expect(drawn).toContain('#f08ab8')
+  expect(drawn).toContain('#2e8ad0')
+  expect(drawn).toContain('attributeName=\\"opacity\\"')
 })
 
 test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000 }, async ($, on) => {

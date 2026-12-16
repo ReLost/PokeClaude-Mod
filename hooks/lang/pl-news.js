@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.2
+  "Kurt's smarter picks": 'Mądrzejsze wybory Kurta',
+  '🔨 On auto Kurt makes the ball the new kinds ahead of you want most, and his workshop comes alive: hammering, dozing, a shelf of every ball he made.':
+    '🔨 Na auto Kurt robi piłkę, której najbardziej potrzebują nowe gatunki na Twojej drodze, a jego warsztat ożywa: kucie, drzemka i półka z każdą zrobioną piłką.',
   // 1.4.1
   "⚒️ Steel mons from your Box work the fire at Kurt's forge, and now and then he makes a second ball in a day.":
     '⚒️ Mony typu stalowego z Twojego Boxa pracują przy ogniu w kuźni Kurta, a on co jakiś czas robi drugą piłkę tego samego dnia.',

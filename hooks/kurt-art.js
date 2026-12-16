@@ -1,21 +1,23 @@
-// Kurt's workshop in Azalea Town, in pixels: its forge, the bench where Kurt works, a shelf of his
-// balls, and the helper working the fire.
-import { APRICORN_INKS } from './apricorns.js'
-import { stamp } from './art.js'
+// Kurt's workshop in Azalea Town, in pixels: its forge, its glow wider and its planks darker at
+// night, Kurt by his bench, hammering the ball he is making on an anvil or dozing with no Apricorn to
+// make one of, a shelf of each ball he ever made, and the helper working the fire.
+import { APRICORN_INKS, KURT_BALLS } from './apricorns.js'
+import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
-import { monRows } from './rooms.js'
+import { kept, monRows, Z_INKS } from './rooms.js'
 import { stampsPaths, stampsSvg } from './svg.js'
 
 // A fruit in the basket, 4 by 4: h its light, f its color, F its shade
 const FRUIT = ['.hf.', 'hffF', 'ffFF', '.FF.']
 
-// Kurt's workshop, 120 by 48: the planked wall and floor, a shelf of finished balls, a workbench
-// with a basket of Apricorns, a half-made ball in its vice and a hammer, and the forge: a stone
-// hood up the wall, a brick hearth with an arched mouth, embers and tongues of flame, sparks, its
-// glow on the floor, the bellows beside it and tongs hung by it; Kurt at the bench
+// Kurt's workshop, 120 by 48: the planked wall and floor, a shelf for his balls, a workbench with a
+// basket of Apricorns, a half-made ball in its vice and, while Kurt isn't using it, his hammer, an
+// anvil before Kurt, and the forge: a stone hood up the wall, a brick hearth with an arched mouth, embers and tongues of
+// flame, sparks, its glow on the floor, wider at night, the bellows beside it and tongs hung by it;
+// Kurt at the bench
 export const WORKSHOP_SIZE = [120, 48]
 const KURT_AT = [14, 24]
-function workshopRows() {
+function workshopRows({ night, working }) {
   const [W, H] = WORKSHOP_SIZE
   const cells = Array.from({ length: H }, () => Array(W).fill('.'))
   const put = (x, y, p) => {
@@ -34,8 +36,6 @@ function workshopRows() {
   rect(24, 12, 46, 1, 'B')
   rect(27, 13, 2, 3, 'B')
   rect(65, 13, 2, 3, 'B')
-  const TINY = ['.ttt.', 'ttttt', 'zzzzz', 'nnnnn', '.nnn.']
-  ;['a', 'c', 'e', 'd', 'p'].forEach((top, k) => TINY.forEach((row, j) => [...row].forEach((q, i) => q !== '.' && put(30 + k * 8 + i, 5 + j, q === 't' ? top : q))))
   // The forge's stone hood, narrowing up the wall
   const MID = 98
   for (let y = 0; y < 11; y++) {
@@ -70,9 +70,10 @@ function workshopRows() {
   // The hearth's stone ledge, and its glow on the floor, fading at its edge
   rect(84, 32, 29, 2, 'q')
   rect(84, 32, 29, 1, 'Q')
-  for (let y = 34; y < 44; y++) {
-    for (let x = 70; x < W; x++) {
-      const r = Math.hypot((x - MID) / 24, (y - 34) / 8)
+  const [glowWide, glowTall] = night ? [34, 12] : [24, 8]
+  for (let y = 34; y < 34 + glowTall + 2 && y < H; y++) {
+    for (let x = MID - glowWide; x < W; x++) {
+      const r = Math.hypot((x - MID) / glowWide, (y - 34) / glowTall)
       if (r <= 0.5 || (r <= 1 && (x + y) % 2 === 0 && (r <= 0.75 || x % 2 === 0))) put(x, y, at(x, y) === 'F' ? 'G' : 'g')
     }
   }
@@ -97,9 +98,16 @@ function workshopRows() {
   rect(56, 19, 8, 7, 'v')
   rect(57, 17, 6, 4, 'n')
   rect(57, 17, 6, 2, 'a')
-  rect(65, 24, 8, 2, 'B')
-  rect(72, 21, 4, 5, 'v')
-  rect(72, 21, 4, 1, 'n')
+  // The anvil on the floor before Kurt
+  rect(27, 37, 8, 1, 'Q')
+  rect(28, 38, 6, 1, 'q')
+  rect(29, 39, 4, 2, 'Q')
+  rect(28, 41, 6, 1, 'Q')
+  if (!working) {
+    rect(65, 24, 8, 2, 'B')
+    rect(72, 21, 4, 5, 'v')
+    rect(72, 21, 4, 1, 'n')
+  }
   return cells.map((row) => row.join(''))
 }
 const WORKSHOP_INKS = {
@@ -108,7 +116,7 @@ const WORKSHOP_INKS = {
   j: 0x5a1a10, o: 0xe86a20, O: 0xc83a18, y: 0xf8b030, Y: 0xfff4c0,
   b: 0xb08048, B: 0x6a4a2a, k: 0x8a6a3a, K: 0xc8a060, l: 0x8a5a30, L: 0x6a4224, v: 0x6a6a74, V: 0x8a8a94, n: 0xf4f4f8, z: 0x313131,
   a: APRICORN_INKS.Red[0], A: APRICORN_INKS.Red[1], c: APRICORN_INKS.Blue[0], C: APRICORN_INKS.Blue[1], d: APRICORN_INKS.Green[0], D: APRICORN_INKS.Green[1],
-  e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], p: APRICORN_INKS.Pink[0], h: 0xfff0e0,
+  e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], h: 0xfff0e0,
 }
 // The helper at the forge, as { name, variant }, standing before the hearth facing its fire, its
 // frame as large as it is drawn, as Steelix's fits the workshop's height, bobbing as it works
@@ -120,14 +128,60 @@ function helperPaths({ name, variant }) {
   const { rows, colors } = monRows(name, variant, { flip: true, most: HELPER_MOST })
   return `<g>${BOB}${stampsPaths([stamp(HELPER_AT - Math.floor(rows[0].length / 2), HELPER_FEET - rows.length, rows, colors)], ...WORKSHOP_SIZE)}</g>`
 }
-// The workshop as SVG, Kurt at his bench in front of it, the first stamp drawn on top, and its helper
-// at the forge in front of all, or none; each kept once made
-let workshop = null
-const workshops = new Map()
-export function workshopSvg(helper = null) {
-  workshop ??= stampsSvg([leaderStamp('kurt', false, ...KURT_AT), stamp(0, 0, workshopRows(), WORKSHOP_INKS)], ...WORKSHOP_SIZE)
-  if (!helper) return workshop
-  const key = helper.name + '|' + helper.variant
-  if (!workshops.has(key)) workshops.set(key, workshop.replace('</svg>', helperPaths(helper) + '</svg>'))
-  return workshops.get(key)
+// The night's darker planks and brighter glow
+const NIGHT_INKS = { w: 0x8a7050, W: 0x6a5438, f: 0x6a5438, F: 0x50402a, g: 0xe8a050, G: 0xb87838 }
+// A ball of Kurt's on the shelf, 5 by 5: t its top, m its mark, z its band, n its bottom
+const SHELF_BALL = ['.tmt.', 'ttttt', 'zzzzz', 'nnnnn', '.nnn.']
+const shelfInks = (ball) => ({ t: ball.top, m: ball.mark, z: 0x313131, n: 0xf4f4f8 })
+const shelfStamps = (shelf) => KURT_BALLS.flatMap((ball, k) => (shelf.includes(ball.name) ? [stamp(27 + k * 6, 5, SHELF_BALL, shelfInks(ball))] : []))
+// Two looks taking turns, the first shown first and the second hidden till its turn
+const SWING_S = 0.9
+const shown = (on) => `<animate attributeName="opacity" values="${on ? '1;0' : '0;1'}" dur="${SWING_S}s" calcMode="discrete" repeatCount="indefinite"/>`
+const HAMMER_INKS = { v: 0x6a6a74, B: 0x6a4a2a, Y: 0xfff4c0 }
+const KURT_HAND = [25, 33]
+// The hammer as pixels, its head's left top corner at head, and a spark under it when striking
+function hammerStamp([hx, hy], spark) {
+  const [ax, ay] = KURT_HAND
+  const end = [hx + 1, hy + 2]
+  const steps = Math.max(Math.abs(end[0] - ax), Math.abs(end[1] - ay))
+  const handle = Array.from({ length: steps + 1 }, (_, i) => [Math.round(ax + ((end[0] - ax) * i) / steps), Math.round(ay + ((end[1] - ay) * i) / steps), 'B'])
+  const head = [0, 1, 2, 3].flatMap((i) => [[hx + i, hy, 'v'], [hx + i, hy + 1, 'v']])
+  const pixels = [...handle, ...head, ...(spark ? [[hx + 4, hy + 2, 'Y'], [hx + 5, hy + 1, 'Y']] : [])]
+  const left = Math.min(...pixels.map(([x]) => x))
+  const top = Math.min(...pixels.map(([, y]) => y))
+  const rows = Array.from({ length: Math.max(...pixels.map(([, y]) => y)) - top + 1 }, () => Array(Math.max(...pixels.map(([x]) => x)) - left + 1).fill('.'))
+  for (const [x, y, p] of pixels) rows[y - top][x - left] = p
+  return stamp(left, top, rows.map((row) => row.join('')), HAMMER_INKS)
+}
+const inTurn = (first, second) => `<g>${shown(true)}${first}</g><g opacity="0">${shown(false)}${second}</g>`
+// Kurt at work: the ball he is making on the anvil, and his hammer in his hand, its handle from his
+// hand to its head, raised over the ball, then striking it with a spark, in turn
+function workingPaths(making) {
+  const ball = KURT_BALLS.find((one) => one.name === making) ?? KURT_BALLS[0]
+  const [W, H] = WORKSHOP_SIZE
+  const piece = stampsPaths([stamp(29, 33, SHELF_BALL.slice(0, 4), shelfInks(ball))], W, H)
+  const up = stampsPaths([hammerStamp([27, 26], false)], W, H)
+  const down = stampsPaths([hammerStamp([29, 30], true)], W, H)
+  return piece + inTurn(up, down)
+}
+// Kurt dozing: a small Z, then a big one higher up, in turn
+function dozingPaths() {
+  const [W, H] = WORKSHOP_SIZE
+  const small = stampsPaths([stamp(25, 19, SMALL_Z, Z_INKS)], W, H)
+  const big = stampsPaths([stamp(30, 14, BIG_Z, Z_INKS)], W, H)
+  return inTurn(small, big)
+}
+// The workshop as SVG for its scene, { helper, night, making, dozing, shelf }: the helper at the
+// forge as { name, variant } or null, whether it is night, the ball Kurt is making or null, whether
+// he dozes, and the names of the balls he ever made; Kurt at his bench in front, the first stamp
+// drawn on top, then his work or his Zs, and the helper in front of all. Each kept once made.
+const scenes = new Map()
+export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [] } = {}) {
+  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(',')].join('|')
+  return kept(scenes, key, () => {
+    const rows = workshopRows({ night, working: Boolean(making) })
+    const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
+    const more = (making ? workingPaths(making) : dozing ? dozingPaths() : '') + (helper ? helperPaths(helper) : '')
+    return more ? shop.replace('</svg>', more + '</svg>') : shop
+  })
 }

@@ -204,7 +204,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa, and the rest.
 - 🔀 The map, the Gyms tab, and the Pokédex switch between Johto and Kanto, the other region a day trip away.
 - 🎀 A day at every place of Johto brings its Tour Ribbon.
-- 🍑 From your first day in Azalea Town, your mon picks Apricorns from the trees of the Johto places it works at, and Kurt makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a new kind it suits. Kurt's workshop, folded in the Bag tab, or `/pokemon kurt` picks the color of his next one. A mon keeps the ball it was caught in, shown on its Box card. Cozy mode sets them aside.
+- 🍑 From your first day in Azalea Town, your mon picks Apricorns from the trees of the Johto places it works at, and Kurt makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a new kind it suits. On auto Kurt makes the ball the new kinds of the next few places want most. Kurt's workshop, folded in the Bag tab, shows him hammering, dozing with no Apricorn, and a shelf of every ball he has made; it or `/pokemon kurt` picks the color of his next one. A mon keeps the ball it was caught in, shown on its Box card. Cozy mode sets them aside.
 - 🛋️ In Cozy mode Johto comes with time instead: Elm's starters from 60 days in, the GS Ball at 150.
 
 ### The Ruins of Alph

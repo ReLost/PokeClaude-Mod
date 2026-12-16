@@ -73,11 +73,24 @@ test("a forged ball is of the color Kurt's next would be of, its Apricorn spent 
 
 test('the workshop draws its helper before the forge', () => {
   const alone = workshopSvg()
-  const helped = workshopSvg({ name: 'magneton', variant: 'default' })
+  const helped = workshopSvg({ helper: { name: 'magneton', variant: 'default' } })
   expect(helped.length).toBeGreaterThan(alone.length)
   expect(helped).toContain('animateTransform')
-  expect(workshopSvg({ name: 'steelix', variant: 'default' })).not.toBe(helped)
+  expect(workshopSvg({ helper: { name: 'steelix', variant: 'default' } })).not.toBe(helped)
   expect(workshopSvg()).toBe(alone)
+})
+
+test('Kurt hammers the ball he is making, dozes with nothing to make, and shelves each ball he ever made', () => {
+  const working = workshopSvg({ making: 'Lure Ball' })
+  expect(working.match(/attributeName="opacity"/g)?.length).toBe(2)
+  expect(working).toContain('#2e8ad0')
+  expect(workshopSvg({ dozing: true })).toContain('#6a6ac0')
+  expect(workshopSvg()).not.toContain('attributeName="opacity"')
+  expect(workshopSvg({ shelf: ['Love Ball'] })).toContain('#f08ab8')
+  expect(workshopSvg({ night: true })).not.toBe(workshopSvg())
+  // The bench's hammer is in Kurt's hand while he works, and the second look starts hidden
+  expect(working).toContain('<g opacity="0">')
+  expect(workshopSvg({ dozing: true })).toContain('<g opacity="0">')
 })
 
 test("a Steel mon of your Box at the forge has Kurt make a second ball, told in the Journal, the first with a small toast, and no other that day", async ($, on) => {

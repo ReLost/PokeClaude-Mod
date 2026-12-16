@@ -72,11 +72,16 @@ export function catchCommand() {
 // only at a kind a catch makes new in your Box, as the mon keeps the ball it was caught in: none
 // at a mon of your own come back, nor at one still at full HP, which no ball holds; at one with no
 // HP left any ball holds it, so only a Friend Ball goes, the others kept for a throw that needs them
-const caughtAnew = (mon) => !S.stats[mon] || isGuest(mon) || isDead(mon)
+export const caughtAnew = (mon) => !S.stats[mon] || isGuest(mon) || isDead(mon)
+// A wild mon as a ball of Kurt's meets it, as apricorns.js's balls take it: your mon fighting it, a
+// buddy visiting or else the one on show, its level and kind, and whether the moon is full
+export function kurtWild(mon, { fished, foeLevel }) {
+  const fighter = visitedBuddy()?.name ?? S.mon
+  return { mon, fished, level: levelOf(fighter), foeLevel, shown: fighter, fullMoon: isFullMoon(S.nowMs) }
+}
 function kurtBallNow(badgeBoost) {
   if (S.cozy || S.wild.runaway || !caughtAnew(S.wild.mon) || S.wild.hp >= S.wild.maxHp) return null
-  const fighter = visitedBuddy()?.name ?? S.mon
-  const wild = { mon: S.wild.mon, fished: Boolean(S.wild.fished), level: levelOf(fighter), foeLevel: S.wild.level ?? 1, shown: fighter, fullMoon: isFullMoon(S.nowMs) }
+  const wild = kurtWild(S.wild.mon, { fished: Boolean(S.wild.fished), foeLevel: S.wild.level ?? 1 })
   const held = S.wild.hp > 0 ? S.apricorns.balls : { 'Friend Ball': S.apricorns.balls['Friend Ball'] ?? 0 }
   return kurtBallFor(held, wild, badgeBoost)
 }

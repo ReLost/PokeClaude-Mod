@@ -146,7 +146,7 @@ export function monRows(name, variant, { flip, most }) {
 
 // A sleeper's Zs, as a sleeping mon's: small and big in turn, drifting up and out, two at a time,
 // coming round every 8 frames
-const Z_INKS = { z: 0x6a6ac0 }
+export const Z_INKS = { z: 0x6a6ac0 }
 export const zsOver = (x, y, frame) =>
   [0, 2].map((lag) => {
     const step = (frame + lag) % 4
