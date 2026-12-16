@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.4',
+    icon: '🔍',
+    title: "Kurt's study",
+    rank: 1,
+    items: ["🔍 While Kurt studies a certain ball, you can watch him at it in his workshop, and read what he finds day by day."],
+  },
+  {
     version: '1.4.3',
     icon: '🌳',
     title: 'Apricorn trees',

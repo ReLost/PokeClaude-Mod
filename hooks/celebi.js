@@ -54,6 +54,11 @@ export function kurtCallDue(celebi, champion, now) {
 }
 // The story with Kurt's call heard: the GS Ball taken for his study, or given back
 export const withKurtCall = (celebi, now) => (celebi.kurtAt === null ? { ...celebi, kurtAt: now } : { ...celebi, ballAt: now })
+// The day of Kurt's study of the GS Ball, 1 to KURT_DAYS, then KURT_DAYS + 1 once it is done and
+// his call is yet to be heard; null while the ball isn't his. A clock behind his call, as another
+// session's or one set back may be, counts as the first day
+export const studyDay = (celebi, now) =>
+  celebi.kurtAt === null || celebi.ballAt !== null ? null : Math.min(KURT_DAYS + 1, Math.max(1, Math.floor((now - celebi.kurtAt) / DAY_MS) + 1))
 // Whether the GS Ball is in the Bag: given back by Kurt, Celebi not yet out of it
 export const holdsGsBall = (celebi) => celebi.ballAt !== null && celebi.metAt === null
 

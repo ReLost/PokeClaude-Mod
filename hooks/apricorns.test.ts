@@ -2,12 +2,14 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, quickTools, run } from '../tests/helpers.ts'
 import { mount, startedWith } from '../tests/desktop.ts'
 import { apricornDay, apricornsOf, ballsMade, forgedBall, heldApricorns, kurtBallFor, nextColor, orchardDay, suitedColor, TREE_WATER, treeAt, treeStage } from './apricorns.js'
+import { KURT_DAYS, studyDay } from './celebi.js'
 import { dayKey } from './dates.js'
 import { gardenRoom } from './garden-art.js'
 import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
 import { ballNamed } from './keyitems.js'
 import { xpAt } from './levels.js'
+import { STUDY_LINES } from './play/apricorns.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 
@@ -295,6 +297,29 @@ test("the Bag tab's workshop shows Kurt hammering the ball he makes today and th
   expect(drawn).toContain('#f08ab8')
   expect(drawn).toContain('#2e8ad0')
   expect(drawn).toContain('attributeName=\\"opacity\\"')
+})
+
+test("while Kurt studies the GS Ball his workshop shows it on the anvil and tells a line of each day, none once he gave it back", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  const { saved, clock } = await startedWith($, on, atAzalea({ apricorns, celebi: { kurtAt: NOON - DAY - 1000 } }), {}, { now: NOON })
+  expect(await run($, 'kurt')).toContain('🔍 Kurt hears something stir inside the GS Ball, like leaves in the wind.')
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).toContain('#eef0f6')
+  // A lone session syncs Celebi every 30 s, so a whole round of it has passed by then
+  saved.celebi = { ...saved.celebi, ballAt: NOON }
+  await clock.advance(31000)
+  expect(await run($, 'kurt')).not.toContain('GS Ball')
+  expect(JSON.stringify(await bag.drawn())).not.toContain('#eef0f6')
+})
+
+test("the days of Kurt's study of the GS Ball: none before he takes it or once he gave it back, the first on a clock behind his call, and a day past the study's end once done", () => {
+  const celebi = { kurtAt: NOON, ballAt: null }
+  expect(studyDay({ kurtAt: null, ballAt: null }, NOON)).toBe(null)
+  expect([-DAY, -1, 0, DAY - 1, DAY, 2 * DAY, 3 * DAY, 9 * DAY].map((after) => studyDay(celebi, NOON + after))).toEqual([1, 1, 1, 1, 2, 3, 4, 4])
+  expect(studyDay({ ...celebi, ballAt: NOON + DAY }, NOON + 2 * DAY)).toBe(null)
+  expect(STUDY_LINES.length).toBe(KURT_DAYS + 1)
 })
 
 test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000 }, async ($, on) => {

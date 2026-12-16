@@ -88,6 +88,11 @@ test('Kurt hammers the ball he is making, dozes with nothing to make, and shelve
   expect(workshopSvg()).not.toContain('attributeName="opacity"')
   expect(workshopSvg({ shelf: ['Love Ball'] })).toContain('#f08ab8')
   expect(workshopSvg({ night: true })).not.toBe(workshopSvg())
+  // The GS Ball on the anvil while he studies it, glinting in turn, in place of his work
+  const studying = workshopSvg({ studying: true, making: 'Lure Ball' })
+  expect(studying).toContain('#eef0f6')
+  expect(studying).not.toContain('#2e8ad0')
+  expect(studying.match(/attributeName="opacity"/g)?.length).toBe(2)
   // The bench's hammer is in Kurt's hand while he works, and the second look starts hidden
   expect(working).toContain('<g opacity="0">')
   expect(workshopSvg({ dozing: true })).toContain('<g opacity="0">')

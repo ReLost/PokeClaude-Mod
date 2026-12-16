@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.4
+  "Kurt's study": 'Badania Kurta',
+  '🔍 While Kurt studies a certain ball, you can watch him at it in his workshop, and read what he finds day by day.':
+    '🔍 Gdy Kurt bada pewną piłkę, możesz go przy tym podejrzeć w warsztacie i czytać, co odkrywa dzień po dniu.',
   // 1.4.3
   'Apricorn trees': 'Drzewka Apricorn',
   '🌳 An Apricorn you have plenty of takes root in your garden, and your work grows it into a tree that gives one a day, even far from Johto.':

@@ -199,7 +199,7 @@ nothing: what one mode sets aside waits for you in the others.
 - ⚔️ Silver, the red-haired boy who ran off with a starter, waits at five stops along the way.
 - 🌊 Lugia, Ho-Oh, and three roaming legends wait somewhere in Johto, and the Legend Radar helps find them.
 - 🏆 The Johto League, and past it, Mt. Silver.
-- 🍃 As Johto's Champion, a call about the GS Ball leads to Celebi, who takes you back in time.
+- 🍃 As Johto's Champion, a call about the GS Ball leads to Celebi, who takes you back in time; while Kurt studies the ball, his workshop shows it on his anvil and tells what he finds.
 - 🕰️ Once a month, each session is asked for its topic in a short phrase for Celebi's memories; `/pokemon capsule` turns it off.
 - 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa, and the rest.
 - 🔀 The map, the Gyms tab, and the Pokédex switch between Johto and Kanto, the other region a day trip away.

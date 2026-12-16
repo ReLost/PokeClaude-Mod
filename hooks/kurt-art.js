@@ -1,6 +1,7 @@
 // Kurt's workshop in Azalea Town, in pixels: its forge, its glow wider and its planks darker at
-// night, Kurt by his bench, hammering the ball he is making on an anvil or dozing with no Apricorn to
-// make one of, a shelf of each ball he ever made, and the helper working the fire.
+// night, Kurt by his bench, hammering the ball he is making on an anvil, dozing with no Apricorn to
+// make one of, or studying the GS Ball set on it, a shelf of each ball he ever made, and the helper
+// working the fire.
 import { APRICORN_INKS, KURT_BALLS } from './apricorns.js'
 import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
@@ -164,6 +165,16 @@ function workingPaths(making) {
   const down = stampsPaths([hammerStamp([29, 30], true)], W, H)
   return piece + inTurn(up, down)
 }
+// Kurt studying the GS Ball, set whole on the anvil, gold over silver, a glint on it here and then
+// there, in turn
+const GS_INKS = { t: 0xe8b830, m: 0xfff0a0, z: 0x313131, n: 0xeef0f6 }
+const GLINT = ['.Y.', 'YYY', '.Y.']
+function studyPaths() {
+  const [W, H] = WORKSHOP_SIZE
+  const ball = stampsPaths([stamp(29, 32, SHELF_BALL, GS_INKS)], W, H)
+  const glint = (x, y) => stampsPaths([stamp(x, y, GLINT, HAMMER_INKS)], W, H)
+  return ball + inTurn(glint(33, 30), glint(27, 33))
+}
 // Kurt dozing: a small Z, then a big one higher up, in turn
 function dozingPaths() {
   const [W, H] = WORKSHOP_SIZE
@@ -171,17 +182,18 @@ function dozingPaths() {
   const big = stampsPaths([stamp(30, 14, BIG_Z, Z_INKS)], W, H)
   return inTurn(small, big)
 }
-// The workshop as SVG for its scene, { helper, night, making, dozing, shelf }: the helper at the
-// forge as { name, variant } or null, whether it is night, the ball Kurt is making or null, whether
-// he dozes, and the names of the balls he ever made; Kurt at his bench in front, the first stamp
-// drawn on top, then his work or his Zs, and the helper in front of all. Each kept once made.
+// The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying }: the
+// helper at the forge as { name, variant } or null, whether it is night, the ball Kurt is making or
+// null, whether he dozes, the names of the balls he ever made, and whether he studies the GS Ball;
+// Kurt at his bench in front, the first stamp drawn on top, then the GS Ball, his work or his Zs,
+// and the helper in front of all. Each kept once made.
 const scenes = new Map()
-export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [] } = {}) {
-  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(',')].join('|')
+export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false } = {}) {
+  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying].join('|')
   return kept(scenes, key, () => {
-    const rows = workshopRows({ night, working: Boolean(making) })
+    const rows = workshopRows({ night, working: Boolean(making) && !studying })
     const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
-    const more = (making ? workingPaths(making) : dozing ? dozingPaths() : '') + (helper ? helperPaths(helper) : '')
+    const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (helper ? helperPaths(helper) : '')
     return more ? shop.replace('</svg>', more + '</svg>') : shop
   })
 }

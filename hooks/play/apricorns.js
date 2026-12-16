@@ -6,6 +6,7 @@
 // /pokemon kurt.
 import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALL_NAMES, KURT_BALLS, kurtOpen, nextColor, orchardDay, suitedColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
 import { DESKTOP_CELL_PX } from '../constants.js'
+import { studyDay } from '../celebi.js'
 import { metLevel } from '../dex.js'
 import { caughtAnew, kurtWild } from '../encounter.js'
 import { dayKey } from '../dates.js'
@@ -154,8 +155,16 @@ export async function pickKurtColor($, color) {
   await changeApricorns($, (saved) => (saved.kurt.next === color ? null : { ...saved, kurt: { ...saved.kurt, next: color } }))
 }
 
-// Kurt's work in words: the ball he is making, ready at your next turn once its day is over, and
-// the next one's color, the one picked by hand said to wait while none of it is held
+// Kurt's words on his study of the GS Ball, a line for each of its days and one once it is done
+export const STUDY_LINES = [
+  'Kurt turns the GS Ball over and over: it has no seam he can open.',
+  'Kurt hears something stir inside the GS Ball, like leaves in the wind.',
+  'Kurt reads an old scroll about the shrine in Ilex Forest, the GS Ball on the anvil before him.',
+  'Kurt is done with the GS Ball and means to call you about it.',
+]
+// Kurt's work in words: his study of the GS Ball while it is his, the ball he is making, ready at
+// your next turn once its day is over, and the next one's color, the one picked by hand said to
+// wait while none of it is held
 function kurtLines() {
   const { kurt, box } = S.apricorns
   const ahead = kurtAhead()
@@ -165,7 +174,9 @@ function kurtLines() {
   const making = kurt.making
     ? '🔨 ' + t(kurt.making.day === dayKey(S.nowMs) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
     : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
+  const study = studyDay(S.celebi, S.nowMs)
   return [
+    study === null ? '' : '🔍 ' + t(STUDY_LINES[study - 1]),
     making,
     next ? '🍑 ' + t('Next: a {ball}, from a {item}', { ball: itemName(ballOfApricorn(next).name), item: itemName(apricornItem(next)) }) + (next === kurt.next ? '' : ' · ' + why) : '',
     kurt.next && next !== kurt.next ? t('You have no {item} yet: Kurt picks the color himself till you do.', { item: itemName(apricornItem(kurt.next)) }) : '',
@@ -191,7 +202,8 @@ export async function kurtCommand($, typed) {
 
 // The workshop's picture as it stands: the forge's helper at the fire, the night's glow, Kurt
 // hammering the ball he is making today, one made a day before waiting to be given, or dozing with
-// no Apricorn to make one of, and each ball he ever made on the shelf
+// no Apricorn to make one of, the GS Ball on the anvil in place of either while he studies it, and
+// each ball he ever made on the shelf
 function workshopScene() {
   const { kurt, made } = S.apricorns
   return {
@@ -200,11 +212,12 @@ function workshopScene() {
     making: kurt.making?.day === dayKey(S.nowMs) ? kurt.making.ball : null,
     dozing: !kurt.making && nextColor(S.apricorns) === null,
     shelf: KURT_BALL_NAMES.filter((name) => made[name] > 0),
+    studying: studyDay(S.celebi, S.nowMs) !== null,
   }
 }
 
 // The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench and
-// his forge's helper at the fire, what he is making and next, the next ball's color picked as a radio
+// his forge's helper at the fire, his study of the GS Ball while it is his, what he is making and next, the next ball's color picked as a radio
 // button, auto first, among the colors held, and the forge's helpers
 const AUTO_KEY = 'bag-kurt-auto'
 const kurtKey = (color) => (color ? 'bag-kurt-' + color.toLowerCase() : AUTO_KEY)
