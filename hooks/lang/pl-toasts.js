@@ -907,4 +907,7 @@ export const PL_TOASTS = {
   'Kurt in Azalea Town gives you a box for Apricorns: your mon picks them from the trees of Johto, and he makes a ball a day of them.': 'Kurt z Azalea Town daje Ci skrzynkę na Apricorny: Twój mon zrywa je z drzew w Johto, a Kurt robi z nich piłkę dziennie.',
   '{name} picks {n} × {item} at {place}': '{name} zrywa {n} × {item} ({place})',
   'Kurt has a {ball} ready for you': 'Kurt ma dla Ciebie gotowy {ball}',
+  '{name} plants a {item} in your garden: your work grows it into a tree.': '{name} sadzi {item} w Twoim ogrodzie: Twoja praca wyhoduje z niego drzewko.',
+  'The {item} tree in your garden bears fruit: an Apricorn a day from now on.': 'Drzewko {item} w Twoim ogrodzie owocuje: odtąd jeden Apricorn dziennie.',
+  '{name} picks in your garden: {items}': '{name} zrywa w Twoim ogrodzie: {items}',
 }

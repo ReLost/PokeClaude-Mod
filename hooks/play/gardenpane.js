@@ -2,12 +2,13 @@
 // it has grown and each plant as far as it has, dressed for the season and the weather, your mon on
 // its bench, a wild visitor at a plot in flower, the Spearow that snatched a berry; under it how
 // many plots it has and the berries to its next, what the season and the weather do, the visitor,
-// each plot in words, planting and picking by hand with auto garden off, the herbarium's cards
+// each plot in words, its Apricorn trees, how grown or bearing, planting and picking by hand with auto garden off, the herbarium's cards
 // folded under its head, and the helpers in their four roles, how each role's helpers are picked with its radio buttons, by hand each one
 // that may help with its own, the one working, and its register folded under its head. In a
 // terminal, the same in words.
+import { APRICORN_COLORS, apricornItem, ORCHARD_MOST, TREE_WATER, treeRipe, treeStage } from '../apricorns.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY } from '../clients.js'
-import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed } from '../garden.js'
+import { BEDS_MOST, GARDEN_BERRIES, gardenOf, greenhouseOn, isRipe, plotText, savedGarden, toNextBed, waterText } from '../garden.js'
 import { GARDEN_SIZE, gardenMovingSvg, gardenRoom, lanternSvg, MOVE_LOOP_S } from '../garden-art.js'
 import { ROLES } from '../gardenwork.js'
 import { roleFold } from './folds.js'
@@ -95,12 +96,18 @@ function movingOf(data) {
 }
 function gardenPicture(elements, data, columns) {
   const { season, beds, hot } = data.weather
-  const room = gardenRoom({ sky: skyOf(S.nowMs), plots: data.garden.plots, season, dry: hot, glass: greenhouseOn(beds), scarecrow: data.scarecrow })
+  const trees = S.apricorns.garden.filter((tree) => APRICORN_COLORS.includes(tree.color)).slice(0, ORCHARD_MOST).map((tree) => ({ color: tree.color, stage: treeStage(tree) }))
+  const room = gardenRoom({ sky: skyOf(S.nowMs), plots: data.garden.plots, season, dry: hot, glass: greenhouseOn(beds), scarecrow: data.scarecrow, trees })
   // The night watch's lantern, lit at dusk and by night
   const watching = data.roles.some((view) => view.role === 'night' && view.working)
   const glow = watching ? lanternSvg(['dusk', 'night'].includes(skyOf(S.nowMs))) : null
   return elements.Box({ alignSelf: 'center', children: [roomLayers(elements, { ...room, moving: movingOf(data), glow }, { alt: t('Your garden'), columns, size: GARDEN_SIZE })] })
 }
+
+// The garden's Apricorn trees in words, like "  🌳 Red Apricorn tree: 1200/2500 💧" or "  🌳 Red
+// Apricorn tree: bearing fruit"
+const treeLines = () =>
+  S.apricorns.garden.filter((tree) => APRICORN_COLORS.includes(tree.color)).map((tree) => t('  🌳 {item} tree: {tree}', { item: itemName(apricornItem(tree.color)), tree: treeRipe(tree) ? t('bearing fruit') : waterText(tree.water, TREE_WATER) }))
 
 // The garden's presses: its roles' as play/jobroles.js has them, and the herbarium's fold among them
 const roleSection = (elements, view) => roleSectionOf(elements, GARDEN_BOARD, view, { open: Boolean(S.gardenRegisterOpen[view.role]), sort: S.gardenRegisterSort[view.role] ?? 'dex' })
@@ -124,7 +131,7 @@ export function gardenPane(elements, data, columns) {
     children: [
       Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
       gardenPicture(elements, data, columns),
-      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...[...weatherLines(data), ...guestLines(data)].map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] }))] }),
+      Box({ flexDirection: 'column', children: [Text({ children: [bedsLine(data)] }), ...[...weatherLines(data), ...guestLines(data)].map((line) => Text({ children: [line] })), ...garden.plots.map((plot, i) => Text({ dimColor: plot.berry === null, children: [t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(plot) })] })), ...treeLines().map((line) => Text({ children: [line] }))] }),
       ...tending,
       herbariumSection(elements, data.herbarium, columns),
       Text({ bold: true, children: [t('🧑‍🌾 Helpers from your Box')] }),
@@ -141,6 +148,7 @@ export const gardenText = (data, auto) =>
     ...weatherLines(data),
     ...guestLines(data),
     ...data.garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })),
+    ...treeLines(),
     ...herbariumLines(data.herbarium),
     t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')),
     ...data.roles.flatMap((view) => roleWords(GARDEN_BOARD, view)),

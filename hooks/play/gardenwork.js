@@ -2,7 +2,7 @@
 // pollinating, and keeping the night watch, each with its helpers from the Box taking turns, picked by hand, or none, tiring by
 // the waterings they work through and resting; the berries picked, which grow the garden its beds;
 // and the helpers in words, as the Garden tab and /pokemon garden tell them.
-import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES, nightChance, WATCH_KNACKS } from '../gardenwork.js'
+import { ROLE_JOBS, ROLES, gardenWorkOf, KNACK_NAMES, nightChance, waterMore, WATCH_KNACKS } from '../gardenwork.js'
 import { timeOfDay } from '../evolutions.js'
 import { itemName, t } from '../i18n.js'
 import { S } from '../state.js'
@@ -13,7 +13,7 @@ import { tabChanged } from './panes.js'
 import { GARDEN_PANE_ID } from './paneids.js'
 import { restoreSettled } from './saving.js'
 import { GARDEN_WORK_CLAIM_KEY, GARDEN_WORK_KEY } from '../storekeys.js'
-import { savedGarden } from '../garden.js'
+import { savedGarden, weatherMore } from '../garden.js'
 import { isOpen } from '../trainerlevel.js'
 import { isHot, isRaining, isSnowing, seasonOf } from '../weather.js'
 import { asleepAt } from '../rooms.js'
@@ -47,6 +47,9 @@ export async function readGardenWork($) {
   settleGardenHelpers()
   return raw
 }
+// The times the waterings of your work take on the garden as the season, the weather and the waterer
+// of workers at work give them, by the work's roles, as weatherMore has a berry's
+export const bedMore = (garden, work, workers) => weatherMore(weatherNow(garden), workers.water ? waterMore(work.roles.water, workers.water) : undefined)
 // The season and the weather over a garden, as garden.js weighs them
 export const weatherNow = (garden) => ({ season: seasonOf(S.nowMs), beds: garden.plots.length, rain: isRaining(), snow: isSnowing(S.nowMs), hot: isHot() })
 // The wild visitor at the garden now, of the kinds it may have, at its first bed in flower or ripe,

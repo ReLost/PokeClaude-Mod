@@ -6,15 +6,16 @@
 // wild visitors, the day's first following you into the wild
 
 import { TICK_MS } from '../constants.js'
-import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, GARDEN_JUICE, JUICE_ITEM, juiceOf, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, weatherMore, withWater } from '../garden.js'
-import { ROLE_JOBS, ROLES, scaresOff, seedMore, twiceChance, waterMore } from '../gardenwork.js'
+import { kurtOpen, treeRipe } from '../apricorns.js'
+import { BEDS_MOST, bedsOf, BERRY_ITEMS, GARDEN_BERRIES, GARDEN_JUICE, JUICE_ITEM, juiceOf, gardenOf, harvestMore, isRipe, pickSeed, savedGarden, SCARECROW_BEDS, stageOf, withWater } from '../garden.js'
+import { ROLE_JOBS, ROLES, scaresOff, seedMore, twiceChance } from '../gardenwork.js'
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { bagNow, changeBag, takeItem } from './bag.js'
 import { changeApart, claimed, restoreSettled } from './saving.js'
 import { isGone } from '../status.js'
 import { note } from './journaling.js'
-import { changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, weatherNow, workedThrough } from './gardenwork.js'
+import { bedMore, changeGardenWork, gardenOn, guestNow, readGardenWork, rolesAtWork, workedThrough } from './gardenwork.js'
 import { savedBox, turnsAgain } from './jobs.js'
 import { markDex } from './saving.js'
 import { guestSlot, spearowRoll, spearowSnatches } from '../gardenguests.js'
@@ -36,9 +37,13 @@ export const GARDEN_TICKS = 30000 / TICK_MS
 // Whether the garden grows, as play/gardenwork.js has it
 export { gardenOn }
 
-// A tool call that worked waters the garden, counted here until the next tending
+// A tool call that worked waters the garden, counted here until the next tending, and, once Kurt's
+// box is yours, its Apricorn trees while one still grows, till play/apricorns.js takes them at a
+// turn's end
 export function waterGarden() {
-  if (gardenOn()) S.gardenWater += 1
+  if (!gardenOn()) return
+  S.gardenWater += 1
+  if (kurtOpen() && S.apricorns.garden.some((tree) => !treeRipe(tree))) S.orchardWater += 1
 }
 
 // The waterings counted here added, and with auto garden on the ripe plots picked and the
@@ -107,7 +112,7 @@ async function tendWith($, last, drops, putBack) {
   // season and the weather give it
   const read = async () => gardenOf(await savedGarden($), before.picked)
   let saved = await read()
-  const more = weatherMore(weatherNow(saved), workers.water ? waterMore(before.roles.water, workers.water) : undefined)
+  const more = bedMore(saved, before, workers)
   let watered = drops > 0 ? withWater(saved, drops, more) : saved
   // Ripe plots are picked by one of the open sessions: another picking them now, this one's
   // water waits for its next tending, the garden left as that session writes it; held, it's read

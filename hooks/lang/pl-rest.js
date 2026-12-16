@@ -345,6 +345,8 @@ export const PL_REST = {
   ', ripe': ', dojrzała',
   'Your garden:': 'Twój Ogród:',
   '  Plot {n}: {plot}': '  Grządka {n}: {plot}',
+  '  🌳 {item} tree: {tree}': '  🌳 Drzewko {item}: {tree}',
+  'bearing fruit': 'owocuje',
   'Each tool call that works waters every plot. ': 'Każde udane wywołanie narzędzia podlewa każdą grządkę. ',
   'Auto garden plants and picks them for you; /pokemon autogarden turns it off.': 'Automatyczny ogród sadzi i zbiera za Ciebie; /pokemon autogarden go wyłącza.',
   'Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.': 'Sadź i zbieraj w zakładce Ogród albo /pokemon autogarden zrobi to za Ciebie.',

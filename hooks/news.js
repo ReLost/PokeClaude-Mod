@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.3',
+    icon: '🌳',
+    title: 'Apricorn trees',
+    rank: 1,
+    items: ['🌳 An Apricorn you have plenty of takes root in your garden, and your work grows it into a tree that gives one a day, even far from Johto.'],
+  },
+  {
     version: '1.4.2',
     icon: '🔨',
     title: "Kurt's smarter picks",

@@ -1,8 +1,9 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, run } from '../tests/helpers.ts'
+import { ANSWERED, quickTools, run } from '../tests/helpers.ts'
 import { mount, startedWith } from '../tests/desktop.ts'
-import { apricornDay, apricornsOf, ballsMade, forgedBall, heldApricorns, kurtBallFor, nextColor, suitedColor, treeAt } from './apricorns.js'
+import { apricornDay, apricornsOf, ballsMade, forgedBall, heldApricorns, kurtBallFor, nextColor, orchardDay, suitedColor, TREE_WATER, treeAt, treeStage } from './apricorns.js'
 import { dayKey } from './dates.js'
+import { gardenRoom } from './garden-art.js'
 import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
 import { ballNamed } from './keyitems.js'
@@ -56,13 +57,13 @@ test("the ball of Kurt's that holds the wild mon best beats the badges' ball, th
 
 test("Apricorns as saved: sound, a later version's colors, balls, places and fields kept, Kurt's next color picked by hand while held, else the one held most", () => {
   const saved = apricornsOf({ later: 1, box: { White: 2, Purple: 3, Red: -1, Blue: 1.5 }, balls: { 'Lure Ball': 1, 'Dream Ball': 2 }, picked: { 'Azalea Town': today, Nowhere: today, Bad: 3 }, kurt: { next: 'Gold', making: { ball: 'Dream Ball', day: today } } })
-  expect(saved).toEqual({ later: 1, met: null, box: { White: 2, Purple: 3 }, balls: { 'Lure Ball': 1, 'Dream Ball': 2 }, made: {}, picked: { 'Azalea Town': today, Nowhere: today }, kurt: { next: null, making: { ball: 'Dream Ball', day: today } } })
+  expect(saved).toEqual({ later: 1, met: null, box: { White: 2, Purple: 3 }, balls: { 'Lure Ball': 1, 'Dream Ball': 2 }, made: {}, picked: { 'Azalea Town': today, Nowhere: today }, kurt: { next: null, making: { ball: 'Dream Ball', day: today } }, garden: [] })
   // Only those this version knows are shown, made, or picked from
   expect(shownBagOf({}, null, null, saved)).toEqual({ 'White Apricorn': 2, 'Lure Ball': 1 })
   expect(nextColor(apricornsOf({ box: { Purple: 9, Red: 1 } }))).toBe('Red')
   expect(ballsMade(apricornsOf({ made: { 'Moon Ball': 2, 'Dream Ball': 1, 'Lure Ball': 1 } }))).toBe(2)
   expect(treeAt('toString')).toBe(null)
-  expect(apricornsOf(null)).toEqual({ met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null } })
+  expect(apricornsOf(null)).toEqual({ met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null }, garden: [] })
   expect(nextColor(apricornsOf({ box: { Red: 1, White: 3, Blue: 3 } }))).toBe('Blue')
   expect(nextColor(apricornsOf({ box: { Red: 1, White: 3 }, kurt: { next: 'Red' } }))).toBe('Red')
   expect(nextColor(apricornsOf({ box: { White: 3 }, kurt: { next: 'Red' } }))).toBe('White')
@@ -160,6 +161,77 @@ test("a turn's end at Johto's trees: the box given once, a tree picked once a da
   expect(next.told).toEqual([{ ball: 'Fast Ball' }])
   expect(next.record).toMatchObject({ box: {}, balls: { 'Fast Ball': 1 }, made: { 'Fast Ball': 1 }, kurt: { making: { ball: 'Fast Ball', day: dayKey(NOON + DAY) } } })
   expect(apricornDay(apricornsOf({ met: today }), { trees: [], day: today, random: two })).toBe(null)
+})
+
+test("the garden's Apricorn trees: one planted of a color held five times, growing with the waterings to bear an Apricorn a day, the next planted once the last bears, three at most", () => {
+  const record = apricornsOf({ met: today, box: { Red: 5, Blue: 6, White: 4 } })
+  const planted = orchardDay(record, { day: today, water: 0 })!
+  expect(planted.told).toEqual([{ planted: 'Blue' }])
+  expect(planted.record.box).toEqual({ Red: 5, Blue: 5, White: 4 })
+  expect(planted.record.garden).toEqual([{ color: 'Blue', water: 0, picked: null }])
+  // No other while it grows, and nothing done with no water
+  expect(orchardDay(planted.record, { day: today, water: 0 })).toBe(null)
+  const grown = orchardDay(planted.record, { day: today, water: TREE_WATER / 2 })!
+  expect(grown.told).toEqual([])
+  expect(treeStage(grown.record.garden[0])).toBe(2)
+  // Bearing, then the next planted of the color held most that has no tree
+  const bearing = orchardDay(grown.record, { day: today, water: TREE_WATER })!
+  expect(bearing.told).toEqual([{ ripe: 'Blue' }, { planted: 'Red' }])
+  expect(bearing.record.garden.map((tree) => tree.color)).toEqual(['Blue', 'Red'])
+  // An Apricorn a day from it
+  const picked = orchardDay(bearing.record, { day: today, water: 0 })!
+  expect(picked.told).toEqual([{ fruit: ['Blue'] }])
+  expect(picked.record.box.Blue).toBe(6)
+  expect(orchardDay(picked.record, { day: today, water: 0 })).toBe(null)
+  expect(orchardDay(picked.record, { day: dayKey(NOON + DAY), water: 0 })!.told).toEqual([{ fruit: ['Blue'] }])
+  // Its stages as a plot's: a sapling under three tenths of its water, young under seven, then in flower
+  expect([0, 0.29, 0.3, 0.69, 0.7, 1].map((share) => treeStage({ water: share * TREE_WATER }))).toEqual([1, 1, 2, 2, 3, 4])
+  // Three at most
+  const full = apricornsOf({ box: { Pink: 9 }, garden: ['Red', 'Blue', 'Green'].map((color) => ({ color, water: TREE_WATER, picked: today })) })
+  expect(orchardDay(full, { day: today, water: 10 })).toBe(null)
+  // A later version's color left as it is
+  expect(orchardDay(apricornsOf({ garden: [{ color: 'Gold', water: 5 }] }), { day: today, water: 100 })).toBe(null)
+  // As saved: sound, a color twice kept once, a later version's color kept
+  expect(apricornsOf({ garden: [{ color: 'Red', water: -3 }, { color: 'Red', water: 9 }, { color: 'Gold' }, 'x'] }).garden).toEqual([{ color: 'Red', water: 0, picked: null }, { color: 'Gold', water: 0, picked: null }])
+})
+
+test("the garden's picture shows its Apricorn trees over the fence, a Green one's fruit lighter, snow on them in winter", () => {
+  const scene = { sky: 'day', season: 'summer', dry: false, glass: false, scarecrow: false, plots: [{ berry: null, water: 0 }, { berry: null, water: 0 }] }
+  const bare = gardenRoom(scene).back
+  const green = gardenRoom({ ...scene, trees: [{ color: 'Green', stage: 4 }] }).back
+  expect(green).not.toBe(bare)
+  expect(green).toContain('#b8dc40')
+  expect(gardenRoom({ ...scene, trees: [{ color: 'Green', stage: 1 }] }).back).not.toContain('#b8dc40')
+  expect(gardenRoom({ ...scene, season: 'winter', trees: [{ color: 'Green', stage: 4 }] }).back).not.toBe(gardenRoom({ ...scene, season: 'winter' }).back)
+})
+
+test("a turn's end grows the garden's Apricorn trees with the work's waterings, told in the Journal and shown in the garden", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { White: 6 }, picked: { 'Azalea Town': today }, garden: [{ color: 'Red', water: TREE_WATER - 1, picked: null }] }
+  quickTools(on)
+  const { saved } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: NOON })
+  // Waterings fewer than a batch wait for more
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.garden[0].water).toBe(TREE_WATER - 1)
+  for (let i = 0; i < 100; i++) await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.garden.map((tree) => [tree.color, tree.water])).toEqual([['Red', TREE_WATER], ['White', 0]])
+  const lines = saved.journal.map((e) => e.text)
+  expect(lines).toContain('🌳 The Red Apricorn tree in your garden bears fruit: an Apricorn a day from now on.')
+  expect(lines).toContain('🌱 Pikachu plants a White Apricorn in your garden: your work grows it into a tree.')
+  expect(await run($, 'garden')).toContain('🌳 Red Apricorn tree: bearing fruit')
+})
+
+test("the garden trees' waterings short of a batch go in as the session ends", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: {}, picked: { 'Azalea Town': today }, garden: [{ color: 'Red', water: 0, picked: null }] }
+  on('session.end', () => ({ sessionId: 's' }))
+  quickTools(on)
+  const { saved } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: NOON })
+  for (let i = 0; i < 3; i++) await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.garden[0].water).toBe(0)
+  await $.session.end({ reason: 'other' })
+  expect(saved.apricorns.garden[0].water).toBeGreaterThan(0)
 })
 
 // The scene as a throw reads it: Cozy mode off, no attack under way, no buddy, a day without a

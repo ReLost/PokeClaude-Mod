@@ -2,10 +2,11 @@
 // route passing it has your mon pick some once a day; Kurt in Azalea Town makes a ball of one
 // color a day from them, ready the next day. A ball of his is thrown by itself at a wild mon it
 // suits, holding it better than the ball your badges give, or, the Friend Ball, making friends
-// with it at once.
+// with it at once. Apricorn trees grow in your garden too, an Apricorn a day from each.
 import { dexKey } from './dex.js'
 import { baseOf } from './egg.js'
 import { everyEvolutionOf, laterForms } from './evolutions.js'
+import { growthStage } from './garden.js'
 import { touredJohto } from './johto.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
@@ -99,7 +100,8 @@ export const apricornsPicked = (random) => (random() < 1 / PICK_TWO_ODDS ? 2 : 1
 // you the box; the Apricorns held by color, the balls by name, and those he ever made, each a
 // count; the day each place's tree was last picked; and Kurt's
 // work, { next, making }: the color picked by hand for his next ball, or null for the one held
-// most, and the ball he is making, { ball, day }, ready the day after; each sound, none at first.
+// most, and the ball he is making, { ball, day }, ready the day after; and, from 1.4.3, the
+// Apricorn trees of your garden as orchardOf has them; each sound, none at first.
 // A later version's colors, balls and places are kept as saved, used only where they are known.
 const countsOf = (saved) => (isRecord(saved) ? Object.fromEntries(Object.entries(saved).filter(([, n]) => Number.isInteger(n) && n > 0)) : {})
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -116,7 +118,64 @@ export function apricornsOf(saved) {
     made: countsOf(kept.made),
     picked,
     kurt: { ...kurt, next: APRICORN_COLORS.includes(kurt.next) ? kurt.next : null, making },
+    garden: orchardOf(kept.garden),
   }
+}
+// The Apricorn trees of your garden, from 1.4.3: one planted by itself at a turn's end, of a color
+// held PLANT_AT times or more that no tree of it has, the one held most, its Apricorn spent; the
+// first once the garden and Kurt's box are yours, each next once the last bears fruit, ORCHARD_MOST
+// at the most. Each grows with the waterings of your work, TREE_WATER of them, then gives an
+// Apricorn a day. Kept as [{ color, water, picked }], picked the day it was last picked or null;
+// each sound, a color twice kept once, a later version's colors kept as saved.
+export const ORCHARD_MOST = 3
+export const PLANT_AT = 5
+export const TREE_WATER = 2500
+export const treeRipe = (tree) => tree.water >= TREE_WATER
+// How far a tree has grown, as a plot of the garden does: 1 a sapling, 2 a young tree, 3 in flower,
+// 4 bearing fruit
+export const treeStage = (tree) => (treeRipe(tree) ? 4 : growthStage(tree.water / TREE_WATER))
+// The garden's trees as saved, sound, as kept above
+function orchardOf(saved) {
+  const trees = Array.isArray(saved) ? saved.filter((tree) => isRecord(tree) && typeof tree.color === 'string') : []
+  return trees
+    .filter((tree, i) => trees.findIndex((one) => one.color === tree.color) === i)
+    .map((tree) => ({ ...tree, water: Math.min(TREE_WATER, Math.max(0, Number(tree.water) || 0)), picked: typeof tree.picked === 'string' ? tree.picked : null }))
+}
+// The color the garden's next tree is planted of, or null with none due
+function colorToPlant({ box, garden }) {
+  if (garden.length >= ORCHARD_MOST || (garden.length > 0 && !treeRipe(garden[garden.length - 1]))) return null
+  const free = APRICORN_COLORS.filter((color) => box[color] >= PLANT_AT && !garden.some((tree) => tree.color === color))
+  return free.sort((a, b) => box[b] - box[a])[0] ?? null
+}
+// A turn's end in your garden on the day, given the waterings of your work since the last: each tree
+// not bearing yet grows with them, each bearing gives its Apricorn once a day, a later version's
+// color left as it is, and the next is planted when due. As { record, told }, told holding { ripe }, { fruit } and { planted }, the
+// colors, or null with nothing changed.
+export function orchardDay(saved, { day, water }) {
+  const told = []
+  const fruit = []
+  let box = saved.box
+  let garden = saved.garden.map((tree) => {
+    if (!APRICORN_COLORS.includes(tree.color)) return tree
+    if (!treeRipe(tree)) {
+      const grown = { ...tree, water: Math.min(TREE_WATER, tree.water + water) }
+      if (treeRipe(grown)) told.push({ ripe: tree.color })
+      return grown
+    }
+    if (tree.picked === day) return tree
+    box = counted(box, tree.color, 1)
+    fruit.push(tree.color)
+    return { ...tree, picked: day }
+  })
+  if (fruit.length > 0) told.push({ fruit })
+  const color = colorToPlant({ box, garden })
+  if (color) {
+    box = counted(box, color, -1)
+    garden = [...garden, { color, water: 0, picked: null }]
+    told.push({ planted: color })
+  }
+  const grew = garden.some((tree, i) => tree.water !== saved.garden[i]?.water)
+  return told.length > 0 || grew ? { record: { ...saved, box, garden }, told } : null
 }
 // The color held whose ball the wild mons ahead want most, given ahead as { wants, badgeBoost }: the
 // wild mons, each as a ball's boost takes it, and the badges' ball's hold. Each wants the ball of

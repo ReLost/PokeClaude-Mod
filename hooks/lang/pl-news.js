@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.3
+  'Apricorn trees': 'Drzewka Apricorn',
+  '🌳 An Apricorn you have plenty of takes root in your garden, and your work grows it into a tree that gives one a day, even far from Johto.':
+    '🌳 Apricorn, którego masz pod dostatkiem, zapuszcza korzenie w Twoim ogrodzie, a Twoja praca wyhoduje z niego drzewko, które daje jeden dziennie, nawet daleko od Johto.',
   // 1.4.2
   "Kurt's smarter picks": 'Mądrzejsze wybory Kurta',
   '🔨 On auto Kurt makes the ball the new kinds ahead of you want most, and his workshop comes alive: hammering, dozing, a shelf of every ball he made.':

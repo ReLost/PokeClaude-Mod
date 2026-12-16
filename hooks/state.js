@@ -725,6 +725,8 @@ export const S = {
   beatAt: null,
   garden: null,
   gardenWater: 0,
+  // The waterings of your work since the last turn's end, for the garden's Apricorn trees
+  orchardWater: 0,
   // The garden's helpers as play/gardenwork.js last read or saved them, and the one working in each
   // role, for the tab to draw again as they change
   gardenWork: null,
@@ -748,7 +750,7 @@ export const S = {
   juiceTriedAt: -Infinity,
   // The Apricorns and Kurt's balls as apricorns.js keeps them, as this session last read or wrote
   // them, so a throw knows the balls held at once
-  apricorns: { met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null } },
+  apricorns: { met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null }, garden: [] },
   // Kurt's balls thrown, as encounter.js throws them, not yet spent from the save
   kurtThrown: [],
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴

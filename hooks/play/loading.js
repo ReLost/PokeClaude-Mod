@@ -160,6 +160,7 @@ export async function loadSave($) {
   // water and picks counted for it, its berries gone with its bag
   forgetWaiting()
   S.gardenWater = 0
+  S.orchardWater = 0
   S.gardenWorkDue = 0
   S.gardenPicksHeld = []
   await loadCustom($).catch((err) => logOnce($, err))

@@ -303,6 +303,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🌼 Wild mons visit its plots in flower, one a day following you out into the wild, and a Spearow eyes your berries.
 - 🧃 A Shuckle in your Box turns an Oran Berry into Berry Juice once a day: the next feed reaches for it first, filling more than a garden berry and healing 20 HP.
 - 🌿 A herbarium keeps a card for each kind of berry you pick, gold at 100 picked; fill it, and it stands on your bookcase.
+- 🌳 Once Kurt has given you his box, an Apricorn you have plenty of is planted behind the fence: your work grows it into a tree that gives an Apricorn of its color a day, anywhere you are, up to three trees.
 
 ### Events and presents
 

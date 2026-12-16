@@ -109,14 +109,18 @@ export function pickSeed(random, more = () => 1) {
   return keys.find((key) => (left -= weightOf(key)) < 0) ?? keys[0]
 }
 
+// How far a plant not ripe yet has grown by the share of its water it has had: 1 a sprout, 2 a
+// bush, 3 in flower, as the garden's Apricorn trees grow too
+export const growthStage = (share) => (share < 0.3 ? 1 : share < 0.7 ? 2 : 3)
 // How far a plot has grown: 0 bare soil, 1 a sprout, 2 a bush, 3 in flower, 4 ripe
 export function stageOf(plot) {
   if (plot.berry === null) return 0
   if (isRipe(plot)) return 4
-  const share = plot.water / GARDEN_BERRIES[plot.berry].water
-  return share < 0.3 ? 1 : share < 0.7 ? 2 : 3
+  return growthStage(plot.water / GARDEN_BERRIES[plot.berry].water)
 }
 
+// The water a plant has had of what it takes, like "12/40 💧"
+export const waterText = (water, takes) => Math.floor(water) + '/' + takes + ' 💧'
 // A plot in words, like "Oran Berry, 12/40 💧", "Sitrus Berry, ripe", or "Empty"
-export const plotText = (plot) => (plot.berry === null ? t('Empty') : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? t(', ripe') : ', ' + Math.floor(plot.water) + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))
+export const plotText = (plot) => (plot.berry === null ? t('Empty') : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? t(', ripe') : ', ' + waterText(plot.water, GARDEN_BERRIES[plot.berry].water)))
 

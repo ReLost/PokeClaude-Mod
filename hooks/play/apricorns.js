@@ -1,9 +1,10 @@
 // Apricorns in play, out of Cozy mode, once Kurt gave you his box on your first visit to Azalea
 // Town: your mon picking them from the trees of the Johto places you are at today, once a day a
 // tree; Kurt making a ball a day of them, ready the next day; one of his balls thrown at a wild
-// mon it suits spent; the second ball his forge's helper has him make; his workshop in the Bag tab;
-// and /pokemon kurt.
-import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALL_NAMES, KURT_BALLS, kurtOpen, nextColor, suitedColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
+// mon it suits spent; the second ball his forge's helper has him make; the garden's Apricorn trees,
+// planted, grown by your work and bearing an Apricorn a day; his workshop in the Bag tab; and
+// /pokemon kurt.
+import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALL_NAMES, KURT_BALLS, kurtOpen, nextColor, orchardDay, suitedColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
 import { DESKTOP_CELL_PX } from '../constants.js'
 import { metLevel } from '../dex.js'
 import { caughtAnew, kurtWild } from '../encounter.js'
@@ -22,6 +23,7 @@ import { skyOf } from '../weather.js'
 import { APRICORNS_CLAIM_KEY, APRICORNS_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
 import { forgeSection } from './forgework.js'
+import { bedMore, gardenOn, workedThrough } from './gardenwork.js'
 import { note } from './journaling.js'
 import { tabFold } from './folds.js'
 import { roomColumns } from './panes.js'
@@ -62,23 +64,35 @@ async function spendThrown($) {
 
 // A turn's end: Kurt's box given the first time, the trees of today's Johto places picked, the
 // ball Kurt made yesterday or before put among yours, and his next one started from the box, as
-// apricorns.js works the day out; each told in the Journal once written, the box's coming with a
-// small toast too
-export async function apricornTurn($) {
+// apricorns.js works the day out, and the garden's trees planted, grown and picked first; each told
+// in the Journal once written, the box's coming with a small toast too. At the session's last, the
+// trees' waterings go in however few.
+export async function apricornTurn($, last = false) {
   await readApricorns($)
   if (!kurtOpen()) return
   const day = dayKey(S.nowMs)
   const trees = placesToday().map((place) => place.name).filter((name) => regionOfPlace(name) === 'johto' && treeAt(name))
   let told = []
   const ahead = kurtAhead()
+  // The trees' waterings taken once ORCHARD_BATCH have gathered, so a turn's end writes no more
+  // often for them, and kept for the next while not written; none of them going into a save a
+  // restore brought back meanwhile, which they weren't counted for
+  const drops = last || S.orchardWater >= ORCHARD_BATCH ? S.orchardWater : 0
+  const water = gardenOn() ? drops * orchardPace() : null
+  const seen = S.restoredSeen
   const written = await changeApricorns($, (saved) => {
-    const worked = apricornDay(saved, { trees, day, random: Math.random, ahead })
-    told = worked?.told ?? []
-    return worked?.record ?? null
+    const grown = water === null || S.restoredSeen !== seen ? null : orchardDay(saved, { day, water })
+    const worked = apricornDay(grown?.record ?? saved, { trees, day, random: Math.random, ahead })
+    told = [...(grown?.told ?? []), ...(worked?.told ?? [])]
+    return worked?.record ?? grown?.record ?? null
   })
   if (!written) return
+  S.orchardWater = Math.max(0, S.orchardWater - drops)
   for (const one of told) {
-    if (one.met) {
+    if (one.planted) note($, 'garden', '🌱 ' + t('{name} plants a {item} in your garden: your work grows it into a tree.', { name: nameOf(S.mon), item: itemName(apricornItem(one.planted)) }))
+    else if (one.ripe) note($, 'garden', '🌳 ' + t('The {item} tree in your garden bears fruit: an Apricorn a day from now on.', { item: itemName(apricornItem(one.ripe)) }))
+    else if (one.fruit) note($, 'garden', '🍑 ' + t('{name} picks in your garden: {items}', { name: nameOf(S.mon), items: one.fruit.map((color) => itemName(apricornItem(color))).join(', ') }))
+    else if (one.met) {
       const words = t('Kurt in Azalea Town gives you a box for Apricorns: your mon picks them from the trees of Johto, and he makes a ball a day of them.')
       note($, 'gift', '🍑 ' + words)
       smallToast($, '🍑 ' + words)
@@ -86,6 +100,14 @@ export async function apricornTurn($) {
       note($, 'gift', '🍑 ' + t('{name} picks {n} × {item} at {place}', { name: nameOf(S.mon), n: one.n, item: itemName(apricornItem(one.color)), place: one.place }))
     } else note($, 'gift', '⚾ ' + t('Kurt has a {ball} ready for you', { ball: itemName(one.ball) }))
   }
+}
+// The waterings gathered before a turn's end takes them for the garden's trees
+const ORCHARD_BATCH = 100
+// The times a watering of your work takes on the garden's trees, as the season, the weather and the
+// garden's waterer at work give a bed's
+function orchardPace() {
+  if (!S.garden) return 1
+  return bedMore(S.garden, S.gardenWork, S.gardenWork ? workedThrough(S.gardenWork, 0, S.nowMs).workers : {})(null)
 }
 
 // The wild mons of the journey's next AHEAD_PLACES places, today's first, that a catch would make new

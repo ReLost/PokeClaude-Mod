@@ -4,7 +4,8 @@
 // stage it has grown to; a stepping-stone path and the watering can in front. The season dresses
 // it: blossom in spring, red leaves in autumn, snow in winter; a heat wave cracks the beds' soil;
 // the greenhouse grows once the garden is grown in full, glowing in winter; the scarecrow stands
-// by the back row once Mom sent it, and your mon sits on the bench by the house. Over it, moving on
+// by the back row once Mom sent it, your mon sits on the bench by the house, and the Apricorn
+// trees planted rise over the fence among the trees behind, as grown as they are. Over it, moving on
 // its own by SMIL so the tab never draws again for it, the helpers at work: the waterer by the
 // first bed with drops falling on it, the seed picker in front stooping now and then, and the
 // pollinator flying over the beds with pollen drifting down, sparkles over them all while those
@@ -13,6 +14,7 @@
 // over it; the Spearow that snatched a berry circling; the rain or the snow, and the night's light
 // over all.
 
+import { APRICORN_INKS } from './apricorns.js'
 import { stamp } from './art.js'
 import { GARDEN_BERRIES, stageOf } from './garden.js'
 import { kept, lift, lightSvg, ROOM_SIZE, shrunk, zsOver } from './rooms.js'
@@ -207,6 +209,47 @@ const STONE = ['.oooooo.', 'oooooooO', '.OOOOOO.']
 const CAN = ['..mmmm...', '.m....m..', 'mmmmmmmmM', 'mmmmmmmM.', 'MMMMMMM..']
 const CAN_AT = [146, 78]
 
+// The garden's Apricorn trees over the fence, each at its place in the line of trees, the first
+// planted the leftmost, at each stage apricorns.js's treeStage gives, 1 a sapling to 4 bearing
+// fruit, its crown the wider the older
+const ORCHARD_AT = [28, 82, 102]
+const ORCHARD_FOOT = 37
+const CROWNS = { 1: [7, 6], 2: [11, 10], 3: [15, 14], 4: [15, 14] }
+// Its height at each stage, from the crown's top to its foot
+const TREE_TALL = { 1: 20, 2: 25, 3: 29, 4: 29 }
+const FRUIT_AT = [[3, 5], [9, 3], [6, 8], [11, 7], [2, 9], [8, 11]]
+// w the winter's snow on its crown
+const TREE_INKS = { L: 0x4f9a3a, D: 0x2f6e28, k: 0x7a5030, K: 0x553820, f: 0xfff0f4, w: 0xffffff }
+// A Green Apricorn's fruit a lighter green, to stand out on the leaves
+const FRUIT_ON_LEAVES = { Green: [0xb8dc40, 0x86a828, 0xf0ffb0] }
+// A tree's rows, tall in all: a round of leaves darker to the lower right, snowed on top in winter,
+// on a trunk down behind the fence; L and D its leaves, k and K its bark, f its blossom, a its
+// fruit, A the fruit's shade, h its shine
+function apricornTreeRows(stage, tall, snow) {
+  const [w, h] = CROWNS[stage]
+  const [cx, cy] = [(w - 1) / 2, (h - 1) / 2]
+  const leaf = (x, y) => ((x - cx) / (w / 2)) ** 2 + ((y - cy) / (h / 2)) ** 2 <= 1
+  const fruit = (x, y) => stage === 4 && FRUIT_AT.some(([fx, fy]) => x - fx >= 0 && x - fx < 2 && y - fy >= 0 && y - fy < 2)
+  const crown = rowsOf(w, h, (x, y) => {
+    if (!leaf(x, y)) return '.'
+    if (snow && !leaf(x, y - 1)) return 'w'
+    if (fruit(x, y)) return FRUIT_AT.some(([fx, fy]) => fx === x && fy === y) ? 'h' : (y + x) % 2 === 0 ? 'A' : 'a'
+    if (stage === 3 && (x * 7 + y * 5) % 11 === 0) return 'f'
+    return (x - cx) / w + (y - cy) / h > 0.2 ? 'D' : 'L'
+  })
+  const trunk = rowsOf(w, tall - h, (x) => (x === Math.floor(cx) - 1 || x === Math.floor(cx) ? 'k' : x === Math.floor(cx) + 1 ? 'K' : '.'))
+  return [...crown, ...trunk]
+}
+// The garden's trees, as { color, stage }, each in its place, its crown centred over the widest's
+// and its foot behind the fence, snowed on in winter
+function orchardStamps(trees, snow) {
+  return trees.map(({ color, stage }, i) => {
+    const [a, A, h] = FRUIT_ON_LEAVES[color] ?? APRICORN_INKS[color]
+    const left = ORCHARD_AT[i] + Math.floor((CROWNS[4][0] - CROWNS[stage][0]) / 2)
+    return stamp(left, ORCHARD_FOOT - TREE_TALL[stage], apricornTreeRows(stage, TREE_TALL[stage], snow), { ...TREE_INKS, a, A, h })
+  })
+}
+
 // The beds' places, the front row's three first, then the back row's, each [x, top, width, soil
 // rows, front rows]: a top of soil framed in boards over a front of planks
 export const BEDS = [[62, 58, 36, 11, 5], [18, 58, 36, 11, 5], [106, 58, 36, 11, 5], [66, 40, 30, 8, 4], [28, 40, 30, 8, 4], [104, 40, 30, 8, 4]]
@@ -238,6 +281,7 @@ function backStamps(scene) {
     stamp(0, 17, TREES, inks),
     stamp(0, SKY_ROWS, GRASS, inks),
     ...seasonStamps(season, inks),
+    ...orchardStamps(scene.trees ?? [], snow),
     stamp(0, 2, ROOF, snow ? { r: SNOW, R: 0xdde8f0 } : INKS),
     block(0, 6, 26, 34, 'w'),
     block(25, 6, 1, 34, 'W'),
@@ -394,6 +438,6 @@ export function gardenMovingSvg({ workers, rain, snow = false, beds = BEDS.lengt
 const backs = new Map()
 const EMPTY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"></svg>`
 export function gardenRoom(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.season, scene.dry, scene.glass, scene.scarecrow, scene.plots.map((plot) => plot.berry && plot.berry + stageOf(plot))])
+  const backKey = JSON.stringify([scene.sky, scene.season, scene.dry, scene.glass, scene.scarecrow, scene.plots.map((plot) => plot.berry && plot.berry + stageOf(plot)), scene.trees])
   return { back: kept(backs, backKey, () => svgOf(backStamps(scene))), front: EMPTY, light: lightSvg(scene.sky) }
 }

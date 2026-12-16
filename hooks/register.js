@@ -543,8 +543,9 @@ export function register(on) {
       await saveEggSteps($).catch((err) => logOnce($, err))
       await tendGarden($, true).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
-      // Kurt's balls thrown since the last turn, spent from the save
-      await readApricorns($).catch((err) => logOnce($, err))
+      // Kurt's balls thrown since the last turn, spent from the save, and the garden trees'
+      // waterings gathered short of a batch put in
+      await (S.orchardWater > 0 ? apricornTurn($, true) : readApricorns($)).catch((err) => logOnce($, err))
       await settleResearch($, true).catch((err) => logOnce($, err))
       // The journal's lines still being written, waited on for half of what the end has left, and
       // the counts gathered for a tally a moment later that never comes, if any were
