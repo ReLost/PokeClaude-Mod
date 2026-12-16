@@ -109,6 +109,7 @@ import { isReaderPress, pressReaderTab } from './ruinswork.js'
 import { isCenterPress, pressCenterTab } from './centerwork.js'
 import { isDojoPress, pressDojoTab } from './dojowork.js'
 import { isIcePress, pressIceStand } from './icework.js'
+import { colorOfKurtKey, pickKurtColor } from './apricorns.js'
 import { isCourierPress, pressCourierTab } from './courierwork.js'
 import { ruinsFolds } from './ruinsfolds.js'
 import { isGardenPress, pressGardenTab } from './gardenpane.js'
@@ -1197,12 +1198,14 @@ async function pressWelcome($, key) {
   if (key === 'starter-secret') tapForSecret($)
 }
 
-// A press in the bag pane: bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item>
+// A press in the bag pane: bag-kurt-<color> or bag-kurt-auto picks the color of Kurt's next ball,
+// bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item>
 // shows its card, and bag-use-<item>-<mon> uses it on the mon named, or bag-use-<item> on the
 // mon on show, as /pokemon use does. A stone or the Link Cable evolves only the mon on show,
 // so its mon goes on show first.
 async function pressBag($, key) {
-  if (key.startsWith('bag-filter-')) S.bagFilter = key.slice('bag-filter-'.length)
+  if (key.startsWith('bag-kurt-')) await pickKurtColor($, colorOfKurtKey(key))
+  else if (key.startsWith('bag-filter-')) S.bagFilter = key.slice('bag-filter-'.length)
   else if (key.includes('-pick-')) S.bagPicked = itemNamed(key.slice(key.indexOf('-pick-') + '-pick-'.length)) ?? S.bagPicked
   else if (key.startsWith('bag-use-')) {
     const [slug, ...mon] = key.slice('bag-use-'.length).split('-')

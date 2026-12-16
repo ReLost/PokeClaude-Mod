@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.0
+  "Apricorns and Kurt's balls": 'Apricorny i piłki Kurta',
+  "🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits. A mon keeps the ball it was caught in.":
+    '🍑 W Johto Twój mon zrywa po drodze Apricorny z drzew, a Kurt z Azalea Town robi z nich piłkę dziennie: Level, Lure, Moon, Friend, Love, Heavy i Fast, a każda leci sama w dzikiego mona, do którego pasuje. Mon zachowuje piłkę, w którą go złapano.',
   // 1.3.6 (its title, Ice cream stand, is the stand's own in pl-tabs.js)
   '🍦 Ice mons from your Box serve at an ice cream stand on the Ranch, now and then making an Ice Cream for your Bag; the next time you pet your mon, it gets one.':
     '🍦 Mony typu lodowego z Twojego Boxa obsługują lodziarnię na Ranczu i co jakiś czas robią lody w wafelku do Plecaka; przy następnym głaskaniu Twój mon dostaje jeden.',

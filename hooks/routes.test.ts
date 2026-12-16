@@ -62,15 +62,15 @@ test("today's place tells which of its mons aren't caught yet, and the map marks
 })
 
 test("a place's scenery is made once for a band's size, grass at the ground and a cave's rocks at its roof", () => {
-  const grass = sceneryStamp('grass', 12, 48, 16)
-  expect(sceneryStamp('grass', 12, 48, 16)).toBe(grass)
+  const grass = sceneryStamp({ kind: 'grass' }, 12, 48, 16)
+  expect(sceneryStamp({ kind: 'grass' }, 12, 48, 16)).toBe(grass)
   // The margin left of the strip has scenery too
   expect(grass.x).toBe(-12)
   expect(grass.rows).toHaveLength(16)
   expect(grass.rows.every((row) => row.length === 60)).toBe(true)
   expect(grass.rows.slice(0, 14).every((row) => /^\.+$/.test(row))).toBe(true)
   expect(grass.rows[15]).toContain('g')
-  const cave = sceneryStamp('cave', 12, 48, 16)
+  const cave = sceneryStamp({ kind: 'cave' }, 12, 48, 16)
   expect(cave.rows[0]).toContain('r')
   expect(cave.rows[15]).toContain('r')
 })

@@ -1,0 +1,158 @@
+// Apricorns and Kurt's balls. Each Johto place has an Apricorn tree of one color, and the day's
+// route passing it has your mon pick some once a day; Kurt in Azalea Town makes a ball of one
+// color a day from them, ready the next day. A ball of his is thrown by itself at a wild mon it
+// suits, holding it better than the ball your badges give, or, the Friend Ball, making friends
+// with it at once.
+import { dexKey } from './dex.js'
+import { baseOf } from './egg.js'
+import { everyEvolutionOf, laterForms } from './evolutions.js'
+import { touredJohto } from './johto.js'
+import { S } from './state.js'
+import { isOpen } from './trainerlevel.js'
+
+// The colors, as the Apricorns are named, each with its fruit's inks: its color, shade and light
+export const APRICORN_COLORS = ['Red', 'Blue', 'Yellow', 'Green', 'Pink', 'Black', 'White']
+export const APRICORN_INKS = {
+  Red: [0xe03a30, 0xa82420, 0xff9a8a],
+  Blue: [0x3a78e0, 0x2450a8, 0xa8c8ff],
+  Yellow: [0xf0c830, 0xc09018, 0xfff0a0],
+  Green: [0x4ab050, 0x2e7a38, 0xb0e8a8],
+  Pink: [0xf08ab8, 0xc85a8a, 0xffd0e4],
+  Black: [0x3a3a44, 0x1e1e26, 0x8a8a98],
+  White: [0xf0f0f0, 0xc0c0c8, 0xffffff],
+}
+export const apricornItem = (color) => color + ' Apricorn'
+export const APRICORN_ITEMS = APRICORN_COLORS.map(apricornItem)
+
+// The Moon Stone's families: a kind whose family evolves by one somewhere along it
+const moonStoneOf = (mon) => everyEvolutionOf(mon).some((entry) => entry.item === 'Moon Stone')
+const moonFamily = (mon) => [baseOf(mon), ...laterForms(baseOf(mon))].some(moonStoneOf)
+// Kinds over 100 kg, for the Heavy Ball
+const HEAVY = ['onix', 'steelix', 'snorlax', 'gyarados', 'lapras', 'golem', 'graveler', 'rhyhorn', 'rhydon', 'machamp', 'arcanine', 'dewgong', 'cloyster', 'dragonite', 'mantine', 'tyranitar', 'pupitar', 'donphan', 'ursaring', 'exeggutor', 'scizor', 'forretress', 'kingdra', 'meganium', 'entei', 'suicune', 'raikou', 'lugia', 'hooh', 'mewtwo']
+// Kinds quick to be off, for the Fast Ball
+const FAST = ['ponyta', 'rapidash', 'dodrio', 'jolteon', 'electrode', 'aerodactyl', 'crobat', 'persian', 'tauros', 'starmie', 'alakazam', 'dugtrio', 'sneasel', 'raikou', 'entei', 'suicune', 'jumpluff', 'pikachu', 'raichu', 'scyther']
+// Kinds that evolve by friendship, for the Friend Ball
+const friendly = (mon) => [mon, ...laterForms(mon)].some((kind) => everyEvolutionOf(kind).some((entry) => entry.friendship))
+
+// Kurt's balls, by the Apricorn each is made of: its top's color and its marks' for its pictures,
+// what it does, and how much better it holds a wild mon it suits, given { mon, fished, level,
+// foeLevel, shown, fullMoon }: the wild kind, whether a rod hooked it, your mon's level and its, the
+// kind of your mon fighting it, and whether the moon is full. The Friend Ball holds no better, but
+// the mon it holds starts with FRIEND_BALL_FRIENDSHIP.
+export const FRIEND_BALL_FRIENDSHIP = 200
+export const KURT_BALLS = [
+  { name: 'Level Ball', apricorn: 'Red', top: 0x38383e, mark: 0xe03030, does: "Holds a mon better the higher your mon's level is over its own", boost: ({ level, foeLevel }) => (level >= 2 * foeLevel ? 4 : level > foeLevel ? 2 : 1) },
+  { name: 'Lure Ball', apricorn: 'Blue', top: 0x2e8ad0, mark: 0xe03030, does: 'Holds a mon hooked by a rod three times as well', boost: ({ fished }) => (fished ? 3 : 1) },
+  { name: 'Moon Ball', apricorn: 'Yellow', top: 0x3a4a80, mark: 0xf0d040, does: "Holds a mon of the Moon Stone's families four times as well, six under a full moon", boost: ({ mon, fullMoon }) => (moonFamily(mon) ? (fullMoon ? 6 : 4) : 1) },
+  { name: 'Friend Ball', apricorn: 'Green', top: 0x3ca050, mark: 0xd03030, does: 'The mon it holds is friends with you at once', boost: () => 1, friend: ({ mon }) => friendly(mon) },
+  { name: 'Love Ball', apricorn: 'Pink', top: 0xf08ab8, mark: 0xd02050, does: 'Holds a mon of the same family as yours fighting it four times as well', boost: ({ mon, shown }) => (baseOf(mon) === baseOf(shown) ? 4 : 1) },
+  { name: 'Heavy Ball', apricorn: 'Black', top: 0x9aa2ac, mark: 0x2a3448, does: 'Holds a heavy mon, over 100 kg, three times as well', boost: ({ mon }) => (HEAVY.includes(dexKey(mon)) ? 3 : 1) },
+  { name: 'Fast Ball', apricorn: 'White', top: 0xf0ecdc, mark: 0xe04020, does: 'Holds a quick mon four times as well', boost: ({ mon }) => (FAST.includes(dexKey(mon)) ? 4 : 1) },
+]
+export const KURT_BALL_NAMES = KURT_BALLS.map((ball) => ball.name)
+export const ballOfApricorn = (color) => KURT_BALLS.find((ball) => ball.apricorn === color)
+
+// The ball of Kurt's held that suits a wild mon best: the one holding it best, if better than
+// the badges' ball's hold, else the Friend Ball for a kind that evolves by friendship; null for none
+export function kurtBallFor(held, wild, badgeBoost) {
+  const have = KURT_BALLS.filter((ball) => (held[ball.name] ?? 0) > 0)
+  const best = have.map((ball) => ({ ball, boost: ball.boost(wild) })).filter(({ boost }) => boost > badgeBoost).sort((a, b) => b.boost - a.boost)[0]
+  if (best) return { ball: best.ball, boost: best.boost }
+  const friend = have.find((ball) => ball.friend?.(wild))
+  return friend ? { ball: friend, boost: badgeBoost } : null
+}
+
+// Each Johto place's tree, by the place's name: none in a cave, a tower, or by the sea, nor at home
+const APRICORN_TREES = {
+  'Route 29': 'Green',
+  'Route 30': 'Blue',
+  'Route 31': 'Black',
+  'Ruins of Alph': 'Yellow',
+  'Azalea Town': 'White',
+  'Ilex Forest': 'Green',
+  'National Park': 'Red',
+  'Ecruteak City': 'Pink',
+  'Mahogany Town': 'Red',
+  'Blackthorn City': 'Black',
+}
+export const treeAt = (place) => (Object.hasOwn(APRICORN_TREES, place) ? APRICORN_TREES[place] : null)
+
+// Whether Apricorns and Kurt's balls are yours: out of Cozy mode, with the Bag open, once you have
+// been to Azalea Town
+export const kurtOpen = () => !S.cozy && isOpen('bag') && touredJohto('Azalea Town')
+// One or two picked from a tree a day, two one time in PICK_TWO_ODDS
+const PICK_TWO_ODDS = 3
+export const apricornsPicked = (random) => (random() < 1 / PICK_TWO_ODDS ? 2 : 1)
+
+// The Apricorns and Kurt's balls, kept under APRICORNS_KEY apart from the Bag, which a version
+// before them would drop them from, as { met, box, balls, made, picked, kurt }: the day Kurt gave
+// you the box; the Apricorns held by color, the balls by name, and those he ever made, each a
+// count; the day each place's tree was last picked; and Kurt's
+// work, { next, making }: the color picked by hand for his next ball, or null for the one held
+// most, and the ball he is making, { ball, day }, ready the day after; each sound, none at first.
+// A later version's colors, balls and places are kept as saved, used only where they are known.
+const countsOf = (saved) => (isRecord(saved) ? Object.fromEntries(Object.entries(saved).filter(([, n]) => Number.isInteger(n) && n > 0)) : {})
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+export function apricornsOf(saved) {
+  const kept = isRecord(saved) ? saved : {}
+  const picked = isRecord(kept.picked) ? Object.fromEntries(Object.entries(kept.picked).filter(([, day]) => typeof day === 'string')) : {}
+  const kurt = isRecord(kept.kurt) ? kept.kurt : {}
+  const making = isRecord(kurt.making) && typeof kurt.making.ball === 'string' && typeof kurt.making.day === 'string' ? { ball: kurt.making.ball, day: kurt.making.day } : null
+  return {
+    ...kept,
+    met: typeof kept.met === 'string' ? kept.met : null,
+    box: countsOf(kept.box),
+    balls: countsOf(kept.balls),
+    made: countsOf(kept.made),
+    picked,
+    kurt: { ...kurt, next: APRICORN_COLORS.includes(kurt.next) ? kurt.next : null, making },
+  }
+}
+// The color Kurt makes his next ball of: the one picked by hand while one is held, else the one
+// held most, the first of the colors on a tie; null with none held
+export function nextColor(apricorns) {
+  const { box, kurt } = apricorns
+  if (kurt.next && box[kurt.next] > 0) return kurt.next
+  const most = Math.max(0, ...APRICORN_COLORS.map((color) => box[color] ?? 0))
+  return most > 0 ? APRICORN_COLORS.find((color) => box[color] === most) : null
+}
+// The balls of Kurt's he ever made, of those this version knows, for the Ball Maker achievement
+export const ballsMade = (apricorns) => KURT_BALL_NAMES.filter((name) => apricorns.made[name] > 0).length
+
+// The count of name in counts n more or fewer, dropping it at 0, as items.js changes the Bag
+function counted(counts, name, n) {
+  const { [name]: had = 0, ...rest } = counts
+  return had + n > 0 ? { ...rest, [name]: had + n } : rest
+}
+// A turn's end on day at the Johto places with a tree named, as the record as saved has it: Kurt's
+// box given the first time, each tree not picked today picked, one or two by random, the ball Kurt
+// made on a day before put among yours, and his next one started of nextColor. The record changed
+// and what to tell of it, in order, or null with nothing to change.
+export function apricornDay(saved, { trees, day, random }) {
+  const told = saved.met ? [] : [{ met: true }]
+  let { box, balls, made, picked, kurt } = saved
+  for (const place of trees.filter((one) => picked[one] !== day)) {
+    const n = apricornsPicked(random)
+    box = counted(box, treeAt(place), n)
+    picked = { ...picked, [place]: day }
+    told.push({ place, color: treeAt(place), n })
+  }
+  if (kurt.making && kurt.making.day !== day) {
+    balls = counted(balls, kurt.making.ball, 1)
+    made = counted(made, kurt.making.ball, 1)
+    told.push({ ball: kurt.making.ball })
+    kurt = { ...kurt, making: null }
+  }
+  const color = kurt.making ? null : nextColor({ box, kurt })
+  if (color) {
+    box = counted(box, color, -1)
+    kurt = { ...kurt, making: { ball: ballOfApricorn(color).name, day } }
+  }
+  return told.length > 0 || color ? { record: { ...saved, met: saved.met ?? day, box, balls, made, picked, kurt }, told } : null
+}
+// The record held in this session: as saved, less the balls thrown since and not spent from the
+// save yet
+export const heldApricorns = (saved) => {
+  const record = apricornsOf(saved)
+  return { ...record, balls: S.kurtThrown.reduce((balls, ball) => counted(balls, ball, -1), record.balls) }
+}

@@ -81,6 +81,7 @@ import { sawYou, yourPrompt } from './play/awaycatch.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
+import { apricornTurn, readApricorns } from './play/apricorns.js'
 import { journeyRegion, placeKey, realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
@@ -290,6 +291,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
   await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
+  // The day's place known, its Apricorn tree picked, and Kurt's ball of the day before given
+  await apricornTurn($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null
   // The save's count just now, the truck's too
   if (S.turnsTotal !== null) S.truckTurns = S.turnsTotal
@@ -535,6 +538,8 @@ export function register(on) {
       await saveEggSteps($).catch((err) => logOnce($, err))
       await tendGarden($, true).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
+      // Kurt's balls thrown since the last turn, spent from the save
+      await readApricorns($).catch((err) => logOnce($, err))
       await settleResearch($, true).catch((err) => logOnce($, err))
       // The journal's lines still being written, waited on for half of what the end has left, and
       // the counts gathered for a tally a moment later that never comes, if any were

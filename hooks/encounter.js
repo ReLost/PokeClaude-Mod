@@ -13,6 +13,10 @@ import { S } from './state.js'
 import { storyNow } from './stories.js'
 import { thrownWild } from './wild.js'
 import { ballNow, hasMasterBall, MASTER_FOR } from './keyitems.js'
+import { kurtBallFor } from './apricorns.js'
+import { withItem } from './items.js'
+import { isFullMoon } from './moon.js'
+import { isDead, isGuest } from './status.js'
 import { t } from './i18n.js'
 
 // The wild mon on show, kept as data in wild.js, as the home mon faces it: its name, the
@@ -50,10 +54,31 @@ export function catchCommand() {
     S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), attack: null, masterBall: true, ball: 'Master Ball' }
     return { text: unmasked + t('You threw the Master Ball!') }
   }
-  const ball = ballNow()
+  const badges = ballNow()
+  const kurt = kurtBallNow(badges.boost)
+  const ball = kurt ? { name: kurt.ball.name, boost: kurt.boost } : badges
+  // One of Kurt's thrown is gone from those this session holds at once, play/apricorns.js
+  // spending it from the save at the turn's end
+  if (kurt) {
+    S.apricorns = { ...S.apricorns, balls: withItem(S.apricorns.balls, ball.name, -1) }
+    S.kurtThrown = [...S.kurtThrown, ball.name]
+  }
   // The foe's move in flight is let go, so a break free doesn't land it at once
   S.wild = { ...thrownWild(S.wild, S.tick, drop, ball.boost), attack: null, ball: ball.name }
   return { text: unmasked + t('You threw {a} {ball}!', { a: ball.name === 'Ultra Ball' ? 'an' : 'a', ball: ball.name }) }
+}
+
+// A ball of Kurt's that suits the foe, thrown in place of the badges' one, out of Cozy mode and
+// only at a kind a catch makes new in your Box, as the mon keeps the ball it was caught in: none
+// at a mon of your own come back, nor at one still at full HP, which no ball holds; at one with no
+// HP left any ball holds it, so only a Friend Ball goes, the others kept for a throw that needs them
+const caughtAnew = (mon) => !S.stats[mon] || isGuest(mon) || isDead(mon)
+function kurtBallNow(badgeBoost) {
+  if (S.cozy || S.wild.runaway || !caughtAnew(S.wild.mon) || S.wild.hp >= S.wild.maxHp) return null
+  const fighter = visitedBuddy()?.name ?? S.mon
+  const wild = { mon: S.wild.mon, fished: Boolean(S.wild.fished), level: levelOf(fighter), foeLevel: S.wild.level ?? 1, shown: fighter, fullMoon: isFullMoon(S.nowMs) }
+  const held = S.wild.hp > 0 ? S.apricorns.balls : { 'Friend Ball': S.apricorns.balls['Friend Ball'] ?? 0 }
+  return kurtBallFor(held, wild, badgeBoost)
 }
 
 // The moves that can reach a foe in front of the mon, or of another mon of yours

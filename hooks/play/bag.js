@@ -20,7 +20,7 @@ import { logOnce } from './errors.js'
 import { itemName, t } from '../i18n.js'
 import { withArticle } from '../names.js'
 import { dayKey } from '../dates.js'
-import { BAG_KEY, BERRY_JUICE_KEY, CUT_DAY_KEY, ICE_CREAM_KEY, ITEMS_OWED_CLAIM_KEY, ITEMS_OWED_KEY } from '../storekeys.js'
+import { APRICORNS_KEY, BAG_KEY, BERRY_JUICE_KEY, CUT_DAY_KEY, ICE_CREAM_KEY, ITEMS_OWED_CLAIM_KEY, ITEMS_OWED_KEY } from '../storekeys.js'
 
 export { withArticle }
 
@@ -208,7 +208,7 @@ export async function bagNow($) {
 // The bag as last saved, with Shuckle's juice and the stand's Ice Cream, kept apart from it, among
 // its items
 export async function shownBag($) {
-  return shownBagOf(await $.store.get(BAG_KEY), await $.store.get(BERRY_JUICE_KEY), await $.store.get(ICE_CREAM_KEY))
+  return shownBagOf(await $.store.get(BAG_KEY), await $.store.get(BERRY_JUICE_KEY), await $.store.get(ICE_CREAM_KEY), await $.store.get(APRICORNS_KEY))
 }
 
 // Take one of item from the bag, as last saved by any session; false with none in it

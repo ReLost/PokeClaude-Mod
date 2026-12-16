@@ -1,0 +1,138 @@
+// Apricorns in play, out of Cozy mode, once Kurt gave you his box on your first visit to Azalea
+// Town: your mon picking them from the trees of the Johto places you are at today, once a day a
+// tree; Kurt making a ball a day of them, ready the next day; one of his balls thrown at a wild
+// mon it suits spent; his workshop in the Bag tab; and /pokemon kurt.
+import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, heldApricorns, KURT_BALLS, kurtOpen, nextColor, treeAt } from '../apricorns.js'
+import { DESKTOP_CELL_PX } from '../constants.js'
+import { dayKey } from '../dates.js'
+import { t, itemName } from '../i18n.js'
+import { withItem } from '../items.js'
+import { touredJohto } from '../johto.js'
+import { WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
+import { nameOf } from '../records.js'
+import { placesToday, regionOfPlace } from '../routes.js'
+import { S } from '../state.js'
+import { APRICORNS_CLAIM_KEY, APRICORNS_KEY } from '../storekeys.js'
+import { buttonsClient, radioButtons } from '../clients.js'
+import { note } from './journaling.js'
+import { tabFold } from './folds.js'
+import { roomColumns } from './panes.js'
+import { changeApart } from './saving.js'
+import { smallToast } from './toasts.js'
+
+// The record as saved, changed as play/saving.js changes a record kept apart, this session's copy
+// kept as written, less the balls thrown and not spent yet, as the throw reads it at once
+const APRICORNS_APART = { key: APRICORNS_KEY, claimKey: APRICORNS_CLAIM_KEY, of: apricornsOf }
+async function changeApricorns($, change) {
+  const next = await changeApart($, APRICORNS_APART, change)
+  if (next) S.apricorns = heldApricorns(next)
+  return next
+}
+
+// The balls thrown since spent from the save, each once, then the record read again, as another
+// session may have changed it. One spend at a time, so two never take the same throw; a throw the
+// save holds no ball for any more is let go, one whose write didn't happen, as a restore under way,
+// waits for the next time.
+let spending = Promise.resolve()
+export function readApricorns($) {
+  spending = spending.then(() => spendThrown($)).catch(() => null)
+  return spending
+}
+async function spendThrown($) {
+  while (S.kurtThrown.length > 0) {
+    const [ball] = S.kurtThrown
+    let none = false
+    const spent = await changeApart($, APRICORNS_APART, (saved) => {
+      none = !(saved.balls[ball] > 0)
+      return none ? null : { ...saved, balls: withItem(saved.balls, ball, -1) }
+    })
+    if (!spent && !none) break
+    S.kurtThrown = S.kurtThrown.slice(1)
+  }
+  S.apricorns = heldApricorns(await $.store.get(APRICORNS_KEY))
+}
+
+// A turn's end: Kurt's box given the first time, the trees of today's Johto places picked, the
+// ball Kurt made yesterday or before put among yours, and his next one started from the box, as
+// apricorns.js works the day out; each told in the Journal once written, the box's coming with a
+// small toast too
+export async function apricornTurn($) {
+  await readApricorns($)
+  if (!kurtOpen()) return
+  const day = dayKey(S.nowMs)
+  const trees = placesToday().map((place) => place.name).filter((name) => regionOfPlace(name) === 'johto' && treeAt(name))
+  let told = []
+  const written = await changeApricorns($, (saved) => {
+    const worked = apricornDay(saved, { trees, day, random: Math.random })
+    told = worked?.told ?? []
+    return worked?.record ?? null
+  })
+  if (!written) return
+  for (const one of told) {
+    if (one.met) {
+      const words = t('Kurt in Azalea Town gives you a box for Apricorns: your mon picks them from the trees of Johto, and he makes a ball a day of them.')
+      note($, 'gift', '🍑 ' + words)
+      smallToast($, '🍑 ' + words)
+    } else if (one.place) {
+      note($, 'gift', '🍑 ' + t('{name} picks {n} × {item} at {place}', { name: nameOf(S.mon), n: one.n, item: itemName(apricornItem(one.color)), place: one.place }))
+    } else note($, 'gift', '⚾ ' + t('Kurt has a {ball} ready for you', { ball: itemName(one.ball) }))
+  }
+}
+
+// The color Kurt's next ball is picked from by hand, or null to have him make one of the color you
+// hold most
+export async function pickKurtColor($, color) {
+  await changeApricorns($, (saved) => (saved.kurt.next === color ? null : { ...saved, kurt: { ...saved.kurt, next: color } }))
+}
+
+// Kurt's work in words: the ball he is making, ready at your next turn once its day is over, and
+// the next one's color, the one picked by hand said to wait while none of it is held
+function kurtLines() {
+  const { kurt, box } = S.apricorns
+  const next = nextColor(S.apricorns)
+  const making = kurt.making
+    ? '🔨 ' + t(kurt.making.day === dayKey(S.nowMs) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
+    : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
+  return [
+    making,
+    next ? '🍑 ' + t('Next: a {ball}, from a {item}', { ball: itemName(ballOfApricorn(next).name), item: itemName(apricornItem(next)) }) + (next === kurt.next ? '' : ' · ' + t('the color you hold most')) : '',
+    kurt.next && next !== kurt.next ? t('You have no {item} yet: Kurt uses the color you hold most till you do.', { item: itemName(apricornItem(kurt.next)) }) : '',
+    Object.keys(box).length === 0 ? t('Your mon picks Apricorns at the Johto places with a tree, once a day each.') : '',
+  ].filter(Boolean)
+}
+
+// /pokemon kurt tells Kurt's work, and /pokemon kurt <color> or auto picks his next ball's color;
+// Cozy mode and a Bag still shut answered before, as pokemon.js answers every command of theirs
+const typedColor = (asked) => APRICORN_COLORS.find((color) => [color, color + ' apricorn', ballOfApricorn(color).name, ballOfApricorn(color).name.replace(' Ball', '')].some((name) => name.toLowerCase() === asked))
+export async function kurtCommand($, typed) {
+  if (!touredJohto('Azalea Town')) return { text: '🔒 ' + t('Kurt makes his balls in Azalea Town, in Johto: once you have been there, your mon picks Apricorns for him.') }
+  await readApricorns($)
+  const asked = typed.toLowerCase()
+  if (asked === 'auto') await pickKurtColor($, null)
+  else if (asked) {
+    const color = typedColor(asked)
+    if (!color) return { text: t('Pick a color, or a ball: {choices}, or auto.', { choices: KURT_BALLS.map((ball) => ball.apricorn.toLowerCase() + ' (' + itemName(ball.name) + ')').join(', ') }) }
+    await pickKurtColor($, color)
+  }
+  return { text: kurtLines().join('\n') }
+}
+
+// The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench, what he is making
+// and next, and the next ball's color picked as a radio button, auto first, among the colors held
+const AUTO_KEY = 'bag-kurt-auto'
+const kurtKey = (color) => (color ? 'bag-kurt-' + color.toLowerCase() : AUTO_KEY)
+export const colorOfKurtKey = (key) => APRICORN_COLORS.find((color) => kurtKey(color) === key) ?? null
+export const workshopShown = () => kurtOpen() && S.apricorns.met !== null
+export function kurtSection(elements, columns) {
+  const { Box, Svg, Text } = elements
+  const { box, kurt } = S.apricorns
+  const held = APRICORN_COLORS.filter((color) => box[color] > 0 || kurt.next === color)
+  const choices = [{ key: AUTO_KEY, label: t('Auto: the color held most') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
+  // Inside the fold's frame, two columns each side narrower
+  const width = roomColumns(columns - 4, WORKSHOP_SIZE) * DESKTOP_CELL_PX
+  return tabFold(elements, { name: 'bag-workshop', title: t("🔨 KURT'S WORKSHOP"), framed: true }, [
+    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
+    ...kurtLines().map((line) => Text({ children: [line] })),
+    ...(held.length > 0 ? [buttonsClient(elements, 'bag-kurt', radioButtons(choices, kurtKey(kurt.next)))] : []),
+  ])
+}

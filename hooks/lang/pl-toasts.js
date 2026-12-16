@@ -904,4 +904,7 @@ export const PL_TOASTS = {
   '{name} made an Ice Cream at the stand': '{name} robi w lodziarni lód w wafelku',
   '{name} made {n} Ice Creams at the stand': (v) => v.name + ' robi w lodziarni ' + v.n + ' ' + plural(v.n, 'lód', 'lody', 'lodów') + ' w wafelku',
   'The next time you pet your mon, it gets one.': 'Przy następnym głaskaniu Twój mon dostanie jeden.',
+  'Kurt in Azalea Town gives you a box for Apricorns: your mon picks them from the trees of Johto, and he makes a ball a day of them.': 'Kurt z Azalea Town daje Ci skrzynkę na Apricorny: Twój mon zrywa je z drzew w Johto, a Kurt robi z nich piłkę dziennie.',
+  '{name} picks {n} × {item} at {place}': '{name} zrywa {n} × {item} ({place})',
+  'Kurt has a {ball} ready for you': 'Kurt ma dla Ciebie gotowy {ball}',
 }

@@ -6,6 +6,7 @@ import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand,
 import { SHELL_TOOLS, TICK_MS } from '../constants.js'
 import { ALL_LEGENDARY, isCaught, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
+import { FRIEND_BALL_FRIENDSHIP } from '../apricorns.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
 import { ballsUsedOf } from '../keyitems.js'
@@ -222,7 +223,9 @@ export async function keepCaught($, caught) {
   // One met above its first level keeps the level it joined at, so Trainer XP counts only the
   // levels it grows with you
   const level = caught.level ?? startLevel(species)
-  S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }) }
+  // The ball it was caught in kept with it, the Friend Ball's mon a friend at once
+  const ball = caught.ball ? { ball: caught.ball, ...(caught.ball === 'Friend Ball' ? { friendship: FRIEND_BALL_FRIENDSHIP } : {}) } : {}
+  S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }), ...ball }
   await saveRecords($, [species])
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)

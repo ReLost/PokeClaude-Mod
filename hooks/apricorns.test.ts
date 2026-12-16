@@ -1,0 +1,194 @@
+import { test, expect } from '../tests/kit.ts'
+import { ANSWERED, run } from '../tests/helpers.ts'
+import { mount, startedWith } from '../tests/desktop.ts'
+import { apricornDay, apricornsOf, ballsMade, heldApricorns, kurtBallFor, nextColor, treeAt } from './apricorns.js'
+import { dayKey } from './dates.js'
+import { catchCommand } from './encounter.js'
+import { shownBagOf } from './items.js'
+import { ballNamed } from './keyitems.js'
+import { xpAt } from './levels.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
+import { S } from './state.js'
+
+// Apricorns picked from the trees of Johto, Kurt making a ball a day of them, and his balls
+// thrown at the wild mons they suit
+
+const DAY = 24 * 60 * 60 * 1000
+const NOON = new Date(2026, 10, 2, 12).getTime()
+const today = dayKey(NOON)
+const yesterday = dayKey(NOON - DAY)
+const FULL = { value: 100, at: NOON }
+const AZALEA = JOHTO_ROUTES.findIndex((place) => place.name === 'Azalea Town')
+const CHAMPION = { next: 0, run: [], fame: [{ at: NOON - 2 * DAY, team: ['pikachu'] }] }
+// A Champion in Johto at Azalea Town today, every place before it toured
+const atAzalea = (extra: Record<string, any> = {}): Record<string, any> => ({
+  mon: 'pikachu', wander: false, trainerLevel: 10, showAll: true, mode: 'free', league: structuredClone(CHAMPION), route: { index: 3, day: yesterday }, tour: [0, 1, 2, 3],
+  stats: { pikachu: { xp: xpAt(60), caught: true, food: FULL, happiness: FULL } },
+  johto: { departed: yesterday }, region: { name: 'johto', day: today, from: 'kanto' },
+  johtoRoute: { index: AZALEA, day: today }, johtoTour: Array.from({ length: AZALEA + 1 }, (_, i) => i),
+  ...extra,
+})
+const balls = (named: Record<string, number>) => apricornsOf({ balls: named }).balls
+const wildOf = (extra: Record<string, any> = {}) => ({ mon: 'pidgey', fished: false, level: 20, foeLevel: 20, shown: 'pikachu', fullMoon: false, ...extra })
+
+test("the ball of Kurt's that holds the wild mon best beats the badges' ball, the Friend Ball thrown at a friendship evolver otherwise", () => {
+  const all = balls({ 'Level Ball': 1, 'Lure Ball': 1, 'Moon Ball': 1, 'Friend Ball': 1, 'Love Ball': 1, 'Heavy Ball': 1, 'Fast Ball': 1 })
+  expect(kurtBallFor(all, wildOf({ fished: true, mon: 'magikarp' }), 1)?.ball.name).toBe('Lure Ball')
+  expect(kurtBallFor(all, wildOf({ level: 40, foeLevel: 10 }), 1)?.ball.name).toBe('Level Ball')
+  expect(kurtBallFor(all, wildOf({ mon: 'clefairy' }), 1)?.boost).toBe(4)
+  expect(kurtBallFor(all, wildOf({ mon: 'clefairy', fullMoon: true }), 1)).toMatchObject({ boost: 6 })
+  expect(kurtBallFor(all, wildOf({ mon: 'pidgeotto', shown: 'pidgey' }), 1)?.ball.name).toBe('Love Ball')
+  expect(kurtBallFor(all, wildOf({ mon: 'onix' }), 1)?.ball.name).toBe('Heavy Ball')
+  expect(kurtBallFor(all, wildOf({ mon: 'suicune' }), 1)?.boost).toBe(4)
+  // A form counts as its kind, Ho-Oh as heavy as Lugia
+  expect(kurtBallFor(all, wildOf({ mon: 'pikachu_female', shown: 'onix' }), 1)?.ball.name).toBe('Fast Ball')
+  expect(kurtBallFor(all, wildOf({ mon: 'hooh' }), 1)?.ball.name).toBe('Heavy Ball')
+  expect(kurtBallFor(all, wildOf({ mon: 'wigglytuff' }), 1)?.ball.name).toBe('Moon Ball')
+  // None fits better than an Ultra Ball: the Friend Ball for a mon that evolves by friendship
+  expect(kurtBallFor(all, wildOf({ mon: 'golbat' }), 2)).toMatchObject({ ball: { name: 'Friend Ball' }, boost: 2 })
+  expect(kurtBallFor(all, wildOf({ mon: 'rattata' }), 2)).toBe(null)
+  expect(kurtBallFor({}, wildOf({ fished: true }), 1)).toBe(null)
+})
+
+test("Apricorns as saved: sound, a later version's colors, balls, places and fields kept, Kurt's next color picked by hand while held, else the one held most", () => {
+  const saved = apricornsOf({ later: 1, box: { White: 2, Purple: 3, Red: -1, Blue: 1.5 }, balls: { 'Lure Ball': 1, 'Dream Ball': 2 }, picked: { 'Azalea Town': today, Nowhere: today, Bad: 3 }, kurt: { next: 'Gold', making: { ball: 'Dream Ball', day: today } } })
+  expect(saved).toEqual({ later: 1, met: null, box: { White: 2, Purple: 3 }, balls: { 'Lure Ball': 1, 'Dream Ball': 2 }, made: {}, picked: { 'Azalea Town': today, Nowhere: today }, kurt: { next: null, making: { ball: 'Dream Ball', day: today } } })
+  // Only those this version knows are shown, made, or picked from
+  expect(shownBagOf({}, null, null, saved)).toEqual({ 'White Apricorn': 2, 'Lure Ball': 1 })
+  expect(nextColor(apricornsOf({ box: { Purple: 9, Red: 1 } }))).toBe('Red')
+  expect(ballsMade(apricornsOf({ made: { 'Moon Ball': 2, 'Dream Ball': 1, 'Lure Ball': 1 } }))).toBe(2)
+  expect(treeAt('toString')).toBe(null)
+  expect(apricornsOf(null)).toEqual({ met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null } })
+  expect(nextColor(apricornsOf({ box: { Red: 1, White: 3, Blue: 3 } }))).toBe('Blue')
+  expect(nextColor(apricornsOf({ box: { Red: 1, White: 3 }, kurt: { next: 'Red' } }))).toBe('Red')
+  expect(nextColor(apricornsOf({ box: { White: 3 }, kurt: { next: 'Red' } }))).toBe('White')
+  expect(nextColor(apricornsOf({}))).toBe(null)
+  expect(treeAt('Azalea Town')).toBe('White')
+  expect(treeAt('Union Cave')).toBe(null)
+})
+
+test("the first turn at Azalea Town brings Kurt's box, the tree there picked once a day, and Kurt making a ball of what was picked, given the next day", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock, toasts } = await startedWith($, on, atAzalea(), {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.met).toBe(today)
+  expect(saved.apricorns.picked).toEqual({ 'Azalea Town': today })
+  expect(saved.apricorns.kurt.making).toEqual({ ball: 'Fast Ball', day: today })
+  const picked = (saved.apricorns.box.White ?? 0) + 1
+  expect([1, 2]).toContain(picked)
+  expect(toasts.some((line) => line.startsWith('🍑 Kurt in Azalea Town gives you a box for Apricorns'))).toBe(true)
+  expect(saved.journal.map((e) => e.text)).toContain('🍑 Pikachu picks ' + picked + ' × White Apricorn at Azalea Town')
+  // Another turn the same day picks nothing more
+  await clock.advance(30000)
+  await $.turn.complete(ANSWERED)
+  expect((saved.apricorns.box.White ?? 0) + 1).toBe(picked)
+})
+
+test("the day after, Kurt's ball is yours, the tree picked again, and his next ball started", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': yesterday }, kurt: { making: { ball: 'Fast Ball', day: yesterday } } }
+  const { saved } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.balls).toEqual({ 'Fast Ball': 1 })
+  expect(saved.apricorns.made).toEqual({ 'Fast Ball': 1 })
+  expect(saved.apricorns.picked).toEqual({ 'Azalea Town': today })
+  expect(saved.journal.map((e) => e.text)).toContain('⚾ Kurt has a Fast Ball ready for you')
+  expect(shownBagOf({}, null, null, saved.apricorns)['Fast Ball']).toBe(1)
+  // His next started at once, of the color held most
+  expect(saved.apricorns.kurt.making.day).toBe(today)
+})
+
+test('/pokemon kurt tells his work and picks the color of his next ball, auto going back to the most', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, atAzalea({ apricorns: { met: yesterday, box: { Red: 1, White: 3 }, picked: { 'Azalea Town': today } } }), {}, { now: NOON })
+  expect(await run($, 'kurt')).toContain('Next: a Fast Ball, from a White Apricorn · the color you hold most')
+  expect(await run($, 'kurt red')).toContain('Next: a Level Ball, from a Red Apricorn')
+  expect(saved.apricorns.kurt.next).toBe('Red')
+  expect(await run($, 'kurt lure')).toContain('You have no Blue Apricorn yet: Kurt uses the color you hold most till you do.')
+  expect(saved.apricorns.kurt.next).toBe('Blue')
+  await run($, 'kurt red apricorn')
+  expect(saved.apricorns.kurt.next).toBe('Red')
+  expect(await run($, 'kurt purple')).toContain('Pick a color, or a ball')
+  await run($, 'kurt auto')
+  expect(saved.apricorns.kurt.next).toBe(null)
+})
+
+test('Apricorns wait for a visit to Azalea Town', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, atAzalea({ johtoRoute: { index: AZALEA - 1, day: today }, johtoTour: Array.from({ length: AZALEA }, (_, i) => i) }), {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns).toBeUndefined()
+  expect(await run($, 'kurt')).toContain('once you have been there')
+})
+
+test('Apricorns are set aside in Cozy mode', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, atAzalea({ mode: 'cozy' }), {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns).toBeUndefined()
+})
+
+test("a turn's end at Johto's trees: the box given once, a tree picked once a day, Kurt's ball of a day before given and his next started", () => {
+  const two = () => 0
+  const fresh = apricornsOf(null)
+  const first = apricornDay(fresh, { trees: ['Azalea Town'], day: today, random: two })!
+  expect(first.told).toEqual([{ met: true }, { place: 'Azalea Town', color: 'White', n: 2 }])
+  expect(first.record).toMatchObject({ met: today, box: { White: 1 }, picked: { 'Azalea Town': today }, kurt: { making: { ball: 'Fast Ball', day: today } } })
+  expect(apricornDay(apricornsOf(first.record), { trees: ['Azalea Town'], day: today, random: two })).toBe(null)
+  const next = apricornDay(apricornsOf(first.record), { trees: [], day: dayKey(NOON + DAY), random: two })!
+  expect(next.told).toEqual([{ ball: 'Fast Ball' }])
+  expect(next.record).toMatchObject({ box: {}, balls: { 'Fast Ball': 1 }, made: { 'Fast Ball': 1 }, kurt: { making: { ball: 'Fast Ball', day: dayKey(NOON + DAY) } } })
+  expect(apricornDay(apricornsOf({ met: today }), { trees: [], day: today, random: two })).toBe(null)
+})
+
+// The scene as a throw reads it: Cozy mode off, no attack under way, no buddy, a day without a
+// full moon, and no badges, so the Poké Ball's hold is the one to beat
+const THROW_SCENE = { cozy: false, attack: null, mon: 'pikachu', buddies: [], gyms: {}, nowMs: NOON, kurtThrown: [] }
+const foe = (mon, hp = 5) => ({ mon, variant: 'default', tier: 'common', phase: 'battle', hp, maxHp: 10, throws: 0, seed: 1, level: 20 })
+test("a ball of Kurt's is thrown by itself at a kind a catch makes new, never at one in your Box, at one at full HP, or in Cozy mode, only a Friend Ball at one with no HP left, and goes from those held at once", () => {
+  Object.assign(S, THROW_SCENE, { stats: { pikachu: { xp: xpAt(20) } }, apricorns: apricornsOf({ balls: { 'Heavy Ball': 1, 'Friend Ball': 1 } }) })
+  S.wild = foe('onix', 10)
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  S.wild = foe('onix')
+  expect(catchCommand().text).toBe('You threw a Heavy Ball!')
+  expect(S.apricorns.balls).toEqual({ 'Friend Ball': 1 })
+  expect(S.kurtThrown).toEqual(['Heavy Ball'])
+  expect(ballNamed('Heavy Ball').name).toBe('Heavy Ball')
+  S.wild = foe('pikachu')
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  S.cozy = true
+  S.wild = foe('golbat')
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  S.cozy = false
+  // A mon with no HP left is held by any ball: only a Friend Ball goes
+  S.apricorns = apricornsOf({ balls: { 'Heavy Ball': 1, 'Friend Ball': 1 } })
+  S.wild = foe('onix', 0)
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  S.wild = foe('golbat', 0)
+  expect(catchCommand().text).toBe('You threw a Friend Ball!')
+  expect(S.apricorns.balls).toEqual({ 'Heavy Ball': 1 })
+  Object.assign(S, THROW_SCENE, { wild: null, stats: {}, apricorns: apricornsOf(null) })
+})
+
+test('the balls held in this session are those saved less the ones thrown and not yet spent from the save', () => {
+  S.kurtThrown = ['Lure Ball', 'Heavy Ball']
+  expect(heldApricorns({ balls: { 'Lure Ball': 2, 'Moon Ball': 1 } }).balls).toEqual({ 'Lure Ball': 1, 'Moon Ball': 1 })
+  S.kurtThrown = []
+})
+
+test("the Bag tab shows Kurt's workshop once he gave the box, folded till opened, its radio buttons picking his next ball", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, atAzalea({ apricorns: { met: yesterday, box: { Red: 1, White: 3 }, picked: { 'Azalea Town': today } } }), {}, { now: NOON })
+  const bag = await mount($, 'bag', 'Bag')
+  // Folded till its title is pressed
+  expect(JSON.stringify(await bag.drawn())).not.toContain('bag-kurt-auto')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  const drawn = JSON.stringify(await bag.drawn())
+  expect(drawn).toContain("🔨 KURT'S WORKSHOP")
+  expect(drawn).toContain('"key":"bag-kurt-auto","label":"● Auto: the color held most"')
+  await bag.press({ key: 'bag-kurt-red', in: 'bag-kurt' })
+  await clock.advance(100)
+  expect(saved.apricorns.kurt.next).toBe('Red')
+  expect(JSON.stringify(await bag.drawn())).toContain('"key":"bag-kurt-red","label":"● Level Ball"')
+})
+
+test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000 }, async ($, on) => {
+  await startedWith($, on, atAzalea({ bag: { Potion: 1 } }), {}, { now: NOON })
+  const bag = await mount($, 'bag', 'Bag')
+  expect(JSON.stringify(await bag.drawn())).not.toContain("KURT'S WORKSHOP")
+})

@@ -849,7 +849,7 @@ for (const [pose, who] of Object.entries(POSES)) {
 }
 
 const greyed = (colors) => Object.fromEntries(Object.keys(colors).map((k) => [k, LOCKED]))
-const leaderStamp = (key, locked, x = 0, y = 0) => {
+export const leaderStamp = (key, locked, x = 0, y = 0) => {
   const colors = { ...LEADER_INKS, ...LEADERS[key].colors }
   return stamp(x, y, LEADERS[key].rows, locked ? greyed(colors) : colors)
 }

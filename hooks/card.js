@@ -10,6 +10,7 @@ import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
 import { BEST_FRIENDS_AT, bondsOf } from './friends.js'
 import { ITEMS, itemUse, shownBagOf } from './items.js'
+import { apricornsOf, ballsMade, KURT_BALLS } from './apricorns.js'
 import { GARDEN_BERRIES } from './garden.js'
 import { goldCount, herbariumOf } from './herbarium.js'
 import { levelAt } from './levels.js'
@@ -32,7 +33,7 @@ import { rankOf, researchedKeys, researchFrom, researchOn, researchXp } from './
 import { modeOf } from './modes.js'
 import { isFull, lettersCaught, reportGlyphs, reportOf } from './unown.js'
 import { dayKey, fullDate } from './dates.js'
-import { ARCHIVE_KEY, BONDS_KEY, BUGS_FIXED_KEY, CALLS_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, CARD_THEME_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, FEEDS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRAVEYARD_KEY, GYMS_KEY, HATCHED_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_TOUR_KEY, JOURNEY_START_KEY, KEEPSAKES_KEY, LAST_YEAR_KEY, LEAGUE_KEY, MODE_KEY, MONTH_KEY, PETS_KEY, REDEEMED_KEY, RED_KEY, REMATCHES_KEY, RESEARCH_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_IN_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, UNOWN_KEY, WILD_CAUGHT_KEY, YEAR_KEY } from './storekeys.js'
+import { APRICORNS_KEY, ARCHIVE_KEY, BONDS_KEY, BUGS_FIXED_KEY, CALLS_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, CARD_THEME_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, FEEDS_KEY, GARDEN_WORK_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRAVEYARD_KEY, GYMS_KEY, HATCHED_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_TOUR_KEY, JOURNEY_START_KEY, KEEPSAKES_KEY, LAST_YEAR_KEY, LEAGUE_KEY, MODE_KEY, MONTH_KEY, PETS_KEY, REDEEMED_KEY, RED_KEY, REMATCHES_KEY, RESEARCH_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_IN_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, UNOWN_KEY, WILD_CAUGHT_KEY, YEAR_KEY } from './storekeys.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
 // the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
@@ -146,13 +147,14 @@ export const ACHIEVEMENTS = [
   { name: 'Mystery Gift', goal: "Make a Mystery Gift for a friend and open a friend's", target: 2, value: (s) => Number(s.giftMade) + Number(s.giftOpened) },
   { name: 'Trader', goal: 'Trade a Pokémon away and take one in', target: 2, value: (s) => Number(s.tradedOut) + Number(s.tradedIn) },
   { name: 'Botanist', goal: 'Pick 100 of each garden berry', target: Object.keys(GARDEN_BERRIES).length, value: (s) => s.herbariumGold, quiet: true },
+  { name: 'Ball Maker', goal: 'Have Kurt make each of his 7 balls', target: KURT_BALLS.length, value: (s) => s.kurtBalls },
 ]
 // Those told already as they're done, the herbarium complete with its own toast, so their unlock
 // goes into the Journal alone
 export const QUIET_UNLOCKS = ACHIEVEMENTS.filter((a) => a.quiet).map((a) => a.name)
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = [DEX_KEY, STATS_KEY, PETS_KEY, FEEDS_KEY, CALLS_KEY, GRAVEYARD_KEY, HATCHED_KEY, BUGS_FIXED_KEY, TOOL_TOTALS_KEY, REMATCHES_KEY, TOWER_KEY, LEAGUE_KEY, TOUR_KEY, JOHTO_TOUR_KEY, STORY_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, REDEEMED_KEY, TRADES_OUT_KEY, TRADES_IN_KEY, BONDS_KEY, GARDEN_WORK_KEY]
+export const RECORD_KEYS = [DEX_KEY, STATS_KEY, PETS_KEY, FEEDS_KEY, CALLS_KEY, GRAVEYARD_KEY, HATCHED_KEY, BUGS_FIXED_KEY, TOOL_TOTALS_KEY, REMATCHES_KEY, TOWER_KEY, LEAGUE_KEY, TOUR_KEY, JOHTO_TOUR_KEY, STORY_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, REDEEMED_KEY, TRADES_OUT_KEY, TRADES_IN_KEY, BONDS_KEY, GARDEN_WORK_KEY, APRICORNS_KEY]
 // What only the card's Bonds and Work rhythm read, kept off RECORD_KEYS: announceUnlocks reads
 // those every answered turn, and no ribbon, achievement or medal turns on any of these
 export const SECTION_KEYS = [TROPHIES_KEY, KEEPSAKES_KEY, ARCHIVE_KEY, MONTH_KEY, YEAR_KEY, LAST_YEAR_KEY, DAY_KEY, JOURNEY_START_KEY, MODE_KEY]
@@ -198,6 +200,7 @@ function madeStats(save) {
     medals: typeMedals(dex),
     hatched: Number(save.hatched) || 0,
     herbariumGold: goldCount(herbariumOf(save.gardenWork?.herbarium)),
+    kurtBalls: ballsMade(apricornsOf(save.apricorns)),
     bugsFixed: Number(save.bugsFixed) || 0,
     tour: Array.isArray(save.tour) ? new Set(save.tour.filter((i) => Number.isInteger(i) && i >= 0 && i < KANTO_PLACES)).size : 0,
     johtoTour: Array.isArray(save.johtoTour) ? new Set(save.johtoTour.filter((i) => Number.isInteger(i) && i >= 0 && i < JOHTO_PLACES)).size : 0,
@@ -585,7 +588,7 @@ ${simple ? `<section><span class="label">${t('Badges')}</span><div class="badges
 ${johto}
 ${feats}
 <section><span class="label">${t('Top of the box')}</span><div class="party">${party}</div></section>` : `${year}
-<section><span class="label">${t('Bag')}</span>${bagTiles(shownBagOf(save.bag, save.berryJuice, save.iceCream))}</section>
+<section><span class="label">${t('Bag')}</span>${bagTiles(shownBagOf(save.bag, save.berryJuice, save.iceCream, save.apricorns))}</section>
 <section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>
 ${johto}
 ${hall}

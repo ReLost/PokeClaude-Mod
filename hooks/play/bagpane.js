@@ -29,6 +29,8 @@ import { lootLines } from '../story.js'
 import { roomUnderIntro } from './guide.js'
 import { itemName, t } from '../i18n.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from '../clients.js'
+import { kurtSection, workshopShown } from './apricorns.js'
+import { APRICORN_ITEMS, KURT_BALL_NAMES } from '../apricorns.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -68,7 +70,7 @@ function useButtons(item) {
 function itemCard(elements, item, count) {
   const { Box, Text } = elements
   const buttons = useButtons(item)
-  const use = FEED_ITEMS.includes(item) || item === ICE_CREAM_ITEM ? []
+  const use = FEED_ITEMS.includes(item) || item === ICE_CREAM_ITEM || APRICORN_ITEMS.includes(item) || KURT_BALL_NAMES.includes(item) ? []
     : buttons.length === 0
     ? [Text({ dimColor: true, children: [t('No mon in your box can use it now.')] })]
     : [...(buttons[0].plain ? [Text({ dimColor: true, children: [t('Use it on:')] })] : []), buttonsClient(elements, 'bag-use', buttons.map((b) => ({ ...b, frame: FRAME_GREY })))]
@@ -103,6 +105,8 @@ export function bagScreen(elements, e, saved) {
       alignItems: 'center',
       children: [Svg({ source: itemSvg(name), alt: itemName(name), width: KEY_PX, height: KEY_PX }), Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ bold: true, children: [label] }), Text({ dimColor: true, children: [does] })] })],
     })
+  // Kurt's workshop, once his box is yours
+  const kurt = workshopShown() ? [kurtSection(elements, e.props.bodyColumns)] : []
   const coming = keyItemsComing()
   const rod = Box({
     flexDirection: 'column',
@@ -121,7 +125,7 @@ export function bagScreen(elements, e, saved) {
       ...lootLines().map((line) => Text({ children: [line] })),
     ],
   })
-  if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.')] }), rod] })
+  if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.')] }), ...kurt, rod] })
   const kinds = ITEM_KINDS.map((kind) => ({ ...kind, items: kind.items.filter((item) => bag[item]) })).filter((kind) => kind.items.length > 0)
   // A kind filtered to whose last item was used up shows them all again
   const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
@@ -150,6 +154,7 @@ export function bagScreen(elements, e, saved) {
       buttonsClient(elements, 'bag-filter', radioButtons(choices, 'bag-filter-' + filter)),
       ...(picked ? [] : [Text({ dimColor: true, children: [t('Click an item to see what it does and use it.')] })]),
       ...sections,
+      ...kurt,
       rod,
     ],
   })

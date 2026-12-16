@@ -46,6 +46,11 @@ test('the diary tells when you met and how long you have worked together', () =>
   S.cozy = true
   expect(diaryLines('haunter', {})).toHaveLength(2)
   S.cozy = false
+  // A mon caught since mons keep their ball tells it
+  S.stats.haunter.ball = 'Ultra Ball'
+  expect(diaryLines('haunter', {}).at(-1)).toBe('Caught in an Ultra Ball')
+  S.stats.haunter.ball = 'Moon Ball'
+  expect(diaryLines('haunter', {}).at(-1)).toBe('Caught in a Moon Ball')
 })
 
 test('a mon met before the diary was kept takes its date from the first catch of its family', () => {

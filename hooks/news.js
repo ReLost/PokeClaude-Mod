@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.0',
+    icon: '🍑',
+    title: "Apricorns and Kurt's balls",
+    rank: 2,
+    items: ["🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits. A mon keeps the ball it was caught in."],
+  },
+  {
     version: '1.3.6',
     icon: '🍦',
     title: 'Ice cream stand',
@@ -1552,7 +1559,7 @@ export const beforeLabel = (before) => t('Your version before: {version}', { ver
 // The newest entries that fit in this many characters, each as sizeOf measures it drawn with its
 // rule: under the 100,000 a drawn tree may hold, with room left for the line, the note and the tab
 // around them
-const NEWS_CHARS = 96000
+const NEWS_CHARS = 94000
 export function newsFitting(entries, sizeOf) {
   let left = NEWS_CHARS
   const fits = entries.findIndex((n) => (left -= sizeOf(n)) < 0)

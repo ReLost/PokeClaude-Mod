@@ -4,6 +4,7 @@
 import { stamp } from './art.js'
 import { GYMS, tmItem, otherTmItems } from './gyms.js'
 import { JOHTO_GYMS } from './gyms-johto.js'
+import { APRICORN_COLORS, APRICORN_INKS, apricornItem } from './apricorns.js'
 import { ITEM_ART } from './items-art.js'
 import { ballNamed } from './keyitems.js'
 import { stampsSvg } from './svg.js'
@@ -144,20 +145,55 @@ function ball(top, marks = {}) {
       if (d <= m + 0.5) c = d > m - 0.6 ? 'o' : y < m - 0.5 ? 't' : y > m + 0.5 ? 'w' : 'o'
       if (button) c = Math.hypot(x - m, y - m) < 1.3 ? 'w' : 'o'
       if (c === 't' && marks.at?.(x, y)) c = 'k'
+      if (c === 't' && marks.at2?.(x, y)) c = 'K'
       if (c === 't' && x + y < m + 2 && d > m - 3 && d < m - 1.5) c = 's'
       row += c
     }
     rows.push(row)
   }
-  return { rows, colors: { o: O, t: top, w: 0xf4f4f8, s: 0xffffff, k: marks.color ?? top } }
+  return { rows, colors: { o: O, t: top, w: 0xf4f4f8, s: 0xffffff, k: marks.color ?? top, K: marks.color2 ?? top } }
 }
-const tinted = (name, at) => ball(ballNamed(name).top, { at, color: ballNamed(name).mark })
+const tinted = (name, at, more = {}) => ball(ballNamed(name).top, { at, color: ballNamed(name).mark, ...more })
 const great = tinted('Great Ball', (x, y) => y >= 3 && y <= 5 && (x === 3 || x === 4 || x === 11 || x === 12))
 const ultra = tinted('Ultra Ball', (x, y) => (x === 3 || x === 4 || x === 11 || x === 12) && y >= 2 && y <= 6)
 // The GS Ball: a gold top with a darker gold band, a silver bottom
 const GS = ball(0xe8b830, { at: (x, y) => y === 5 && x >= 3 && x <= 12, color: 0xb88a20 })
 const GS_BALL = { ...GS, colors: { ...GS.colors, w: 0xc8ccd8 } }
 const master = tinted('Master Ball', (x, y) => (y === 4 && (x === 3 || x === 12)) || (y >= 3 && y <= 5 && x >= 6 && x <= 9 && (x === 6 || x === 9 || y === 3)))
+
+// Kurt's balls, each its top and marks as apricorns.js colors them, a second mark color on two
+const KURT_BALL_ICONS = {
+  'Level Ball': tinted('Level Ball', (x, y) => y >= 4 && y <= 5, { at2: (x, y) => y === 3 && x >= 6 && x <= 9, color2: 0xf0c830 }),
+  'Lure Ball': tinted('Lure Ball', (x, y) => (y === 2 || y === 4) && x >= 5 && x <= 10),
+  'Moon Ball': tinted('Moon Ball', (x, y) => (x === 4 && y >= 3 && y <= 5) || (x === 5 && (y === 2 || y === 6)) || (x === 6 && y === 2)),
+  'Friend Ball': tinted('Friend Ball', (x, y) => (x >= 7 && x <= 8 && y >= 1 && y <= 6) || (y === 4 && x >= 4 && x <= 11)),
+  'Love Ball': tinted('Love Ball', (x, y) => (y === 2 && (x === 6 || x === 9)) || (y === 3 && x >= 5 && x <= 10) || (y === 4 && x >= 6 && x <= 9) || (y === 5 && x >= 7 && x <= 8)),
+  'Heavy Ball': tinted('Heavy Ball', (x, y) => y === 3 || y === 5),
+  'Fast Ball': tinted('Fast Ball', (x, y) => y >= 3 && y <= 5 && (x <= 4 || x >= 11), { at2: (x, y) => y === 2 && x >= 6 && x <= 9, color2: 0xf0b020 }),
+}
+
+// An Apricorn: a round fruit in its color, light on its upper left and shaded on its lower right,
+// a pale cap round its stem on top, and a little leaf; o the outline, c its color, C its shade, h
+// its light, p the cap, s the stem, l the leaf
+function apricornIcon([color, shade, light]) {
+  const rows = []
+  for (let y = 0; y < 16; y++) {
+    let row = ''
+    for (let x = 0; x < 16; x++) {
+      const d = Math.hypot(x - 7.5, y - 9.5)
+      let p = '.'
+      if (d <= 6.1) p = d > 5 ? 'o' : x + y > 20 ? 'C' : 'c'
+      if (p === 'c' && Math.hypot(x - 5, y - 7.5) < 1.3) p = 'h'
+      if (p !== '.' && p !== 'o' && y <= 5 && x >= 5 && x <= 10) p = 'p'
+      if ((x === 7 || x === 8) && y >= 2 && y <= 4) p = y === 2 ? 'o' : 's'
+      if ((y === 2 && x >= 9 && x <= 11) || (y === 1 && x >= 10 && x <= 11)) p = 'l'
+      row += p
+    }
+    rows.push(row)
+  }
+  return { rows, colors: { o: O, c: color, C: shade, h: light, p: 0xf0e0b0, s: 0x6a4a2a, l: 0x4aa040 } }
+}
+const APRICORN_ICONS = Object.fromEntries(APRICORN_COLORS.map((color) => [apricornItem(color), apricornIcon(APRICORN_INKS[color])]))
 
 // The Itemfinder: a screen of green dots, a blinking red light up its antenna, and buttons; w
 // its light edge, d its body, e its shade, L and l the screen, x a button
@@ -516,6 +552,8 @@ const ITEM_ICONS = {
   'Great Ball': great,
   'Ultra Ball': ultra,
   'Master Ball': master,
+  ...KURT_BALL_ICONS,
+  ...APRICORN_ICONS,
   'HM Surf': tmIcon('Water'),
   'HM Flash': tmIcon('Electric'),
   'HM Cut': tmIcon('Normal'),
@@ -542,6 +580,8 @@ const ITEM_ICONS = {
   ...Object.fromEntries(otherTmItems().map(({ item, type }) => [item, tmIcon(type)])),
 }
 
+// Whether an item has a picture, as the Poké Ball has none of its own
+export const hasItemIcon = (item) => Object.hasOwn(ITEM_ICONS, item)
 // An item's picture's size in pixels, [width, height]
 export const itemSize = (item) => [ITEM_ICONS[item].rows[0].length, ITEM_ICONS[item].rows.length]
 

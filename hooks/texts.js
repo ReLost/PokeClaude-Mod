@@ -149,9 +149,9 @@ export function metAt(name, dex) {
 }
 
 // The Box card's diary of a mon, like ["Met on Sep 3, 2026", "Together: 41 h of work over
-// 23 days, 212 turns", "Favorite place: 🌲 Viridian Forest", "🎀 Work Ribbon"], its time
-// counted from the turns it was on show or a buddy for. Cozy mode leaves the place and the
-// ribbons out.
+// 23 days, 212 turns", "Favorite place: 🌲 Viridian Forest", "🎀 Work Ribbon", "Caught in a
+// Moon Ball"], its time counted from the turns it was on show or a buddy for, the ball told for one
+// caught since mons keep theirs. Cozy mode leaves the place and the ribbons out.
 export function diaryLines(name, dex) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
@@ -165,8 +165,12 @@ export function diaryLines(name, dex) {
       : null,
     place ? t('Favorite place: {place}', { place: place.icon + ' ' + place.name }) : null,
     ribbons.length > 0 ? '🎀 ' + ribbons.join(', ') : null,
+    ballLine(S.stats[name]?.ball),
   ].filter(Boolean)
 }
+
+// The ball a mon was caught in, in words, none for one from before mons kept theirs
+const ballLine = (ball) => (typeof ball === 'string' ? t('Caught in {a} {ball}', { a: ball === 'Ultra Ball' ? 'an' : 'a', ball: itemName(ball) }) : null)
 
 // An evolution in words, one into a kind your box holds already, which it can't take, marked
 const heldWords = (mon) => t(hasRunAway(mon) ? 'yours ran away' : 'you have one already')
@@ -454,6 +458,7 @@ export const HELP = [
     ['bag', 'Your items: stones, Rare Candy, and the rest; on the desktop the Bag tab, where a click on one tells what it does and uses it on a mon'],
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden [role [mon|auto|list]]', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the Bag, the next feed using one. A role named, water, grass, bug, or night, tells its helpers from the Box; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register. On the desktop it also opens the Garden tab"],
+    ['kurt [color|auto]', 'Kurt in Azalea Town makes a ball a day of the Apricorns your mon picks at the Johto places with a tree, once you have been to Azalea Town; it is yours the next day. He uses the color you hold most, or the one you name by its color or its ball, auto going back to the most. Each ball is thrown by itself at a wild mon it suits, one not in your Box yet: Level, Lure, Moon, Friend, Love, Heavy, and Fast'],
     ['icecream [mon|auto|none|list]', "The ice cream stand on the Ranch: auto has your Ice mons from the Box, out of your party, take turns serving, a mon named or manual picks one by hand, and none does without; while one serves, an Ice Cream goes to the Bag every few hours of your work, sooner in summer, later in winter, up to 5, and the next time you pet your mon, it gets one first; list shows the register of servers, with the gifts, knack, and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it"],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
     ['incubator [role [mon|auto]]', "The helpers from your Box at Professor Oak's incubator: a role named, fire to warm its Egg or electric to power it, tells its helpers; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register"],

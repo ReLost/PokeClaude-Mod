@@ -1,6 +1,7 @@
 import { DEX, inPokedex, JOHTO_DEX } from './dex.js'
 import { BERRY_ITEMS, FEED_ITEMS, JUICE_HEAL, JUICE_ITEM, juiceOf, withJuice } from './garden.js'
 import { ICE_CREAM_ITEM, ICE_CREAM_MOST, iceCreamOf } from './icework.js'
+import { APRICORN_COLORS, APRICORN_ITEMS, apricornItem, apricornsOf, ballOfApricorn, KURT_BALLS, KURT_BALL_NAMES } from './apricorns.js'
 import { evolutionsOf } from './evolutions.js'
 import { FOSSILS } from './errands.js'
 import { GYMS, otherTmItems, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
@@ -21,7 +22,7 @@ export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone
 export const TRADE_ITEMS = ["King's Rock", 'Metal Coat', 'Dragon Scale', 'Up-Grade']
 // The items used on a mon to evolve it
 export const EVOLUTION_ITEMS = [...STONES, 'Link Cable', ...TRADE_ITEMS]
-export const ITEMS = [...EVOLUTION_ITEMS, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...FEED_ITEMS, ICE_CREAM_ITEM, ...TM_ITEMS]
+export const ITEMS = [...EVOLUTION_ITEMS, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...FEED_ITEMS, ICE_CREAM_ITEM, ...TM_ITEMS, ...APRICORN_ITEMS, ...KURT_BALL_NAMES]
 
 // The bag's kinds, each with its items in the order the bag shows them
 export const ITEM_KINDS = [
@@ -32,6 +33,8 @@ export const ITEM_KINDS = [
   { name: 'Key items', items: ['Poké Flute', ...Object.keys(FOSSILS)] },
   { name: 'Berries', items: FEED_ITEMS },
   { name: 'Treats', items: [ICE_CREAM_ITEM] },
+  { name: 'Apricorns', items: APRICORN_ITEMS },
+  { name: 'Balls', items: KURT_BALL_NAMES },
 ]
 
 // The HP each Potion gives back, and the share of its HP each Revive wakes a fainted mon with
@@ -74,6 +77,8 @@ export const itemUse = (item) =>
     ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, t('Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere')])),
     [JUICE_ITEM]: t('Shuckle makes it from an Oran Berry once a day. The next feed reaches for it first: it fills three times as much as a berry tossed from nowhere and gives back {hp} HP', { hp: JUICE_HEAL }),
     [ICE_CREAM_ITEM]: t('Made at the ice cream stand on the Ranch, up to {most} in the Bag. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship', { most: ICE_CREAM_MOST }),
+    ...Object.fromEntries(APRICORN_COLORS.map((color) => [apricornItem(color), t('Picked from a tree in Johto. Kurt in Azalea Town makes a {ball} of it', { ball: ballOfApricorn(color).name })])),
+    ...Object.fromEntries(KURT_BALLS.map((ball) => [ball.name, t('Made by Kurt. {does}. Thrown by itself at a wild mon it suits, one not in your Box yet', { does: t(ball.does) })])),
     ...Object.fromEntries([...GYMS, ...JOHTO_GYMS].map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
     ...Object.fromEntries(otherTmItems().map(({ item, from }) => [item, t("{from}'s TM. Teaches {move} to a mon that doesn't know it yet", { from, move: tmTeaches(item) })])),
   })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })
@@ -95,13 +100,16 @@ export function withItem(bag, item, count = 1) {
   return left > 0 ? { ...rest, [item]: left } : rest
 }
 
-// The bag as shown, from the bag, Shuckle's juice and the stand's Ice Cream as saved, the last two
-// kept apart from it and shown among its items; Ice Cream still in the bag, as a backup from before
-// it was kept apart brings back, counted with it till it is moved
-export function shownBagOf(bag, juice, iceCream) {
+// The bag as shown, from the bag, Shuckle's juice, the stand's Ice Cream, and the Apricorns and
+// Kurt's balls as saved, all but the bag kept apart from it and shown among its items; Ice Cream
+// still in the bag, as a backup from before it was kept apart brings back, counted with it till it
+// is moved
+export function shownBagOf(bag, juice, iceCream, apricorns) {
   const shown = withJuice(bagOf(bag), juiceOf(juice))
   const held = iceCreamOf(iceCream).count
-  return held > 0 ? withItem(shown, ICE_CREAM_ITEM, held) : shown
+  const { box, balls } = apricornsOf(apricorns)
+  const apart = Object.fromEntries([...APRICORN_COLORS.filter((color) => box[color]).map((color) => [apricornItem(color), box[color]]), ...KURT_BALL_NAMES.filter((ball) => balls[ball]).map((ball) => [ball, balls[ball]])])
+  return { ...(held > 0 ? withItem(shown, ICE_CREAM_ITEM, held) : shown), ...apart }
 }
 
 // The item a name typed in any case and spacing stands for, like "rare candy" or "firestone", or

@@ -515,4 +515,14 @@ export const PL_REST = {
   'The Kimono Girls': 'Tancerki w kimonach',
   'Made at the ice cream stand on the Ranch, up to {most} in the Bag. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship':
     'Robi go lodziarnia na Ranczu, najwyżej {most} w Plecaku. Przy następnym głaskaniu Twój mon najpierw dostaje jeden: lód w wafelku daje dwa razy więcej szczęścia niż samo głaskanie i trochę przyjaźni',
+  'Picked from a tree in Johto. Kurt in Azalea Town makes a {ball} of it': 'Zerwany z drzewa w Johto. Kurt z Azalea Town robi z niego {ball}',
+  'Made by Kurt. {does}. Thrown by itself at a wild mon it suits, one not in your Box yet': 'Robota Kurta. {does}. Leci sam w dzikiego mona, do którego pasuje, a którego nie ma jeszcze w Twoim Boxie',
+  "Holds a mon better the higher your mon's level is over its own": 'Trzyma mona tym lepiej, im bardziej poziom Twojego mona przewyższa jego poziom',
+  'Holds a mon hooked by a rod three times as well': 'Trzyma mona złowionego na wędkę trzy razy lepiej',
+  "Holds a mon of the Moon Stone's families four times as well, six under a full moon": 'Trzyma mona z rodzin Moon Stone’a cztery razy lepiej, sześć razy przy pełni',
+  'The mon it holds is friends with you at once': 'Złapany w niego mon od razu się z Tobą przyjaźni',
+  'Holds a mon of the same family as yours fighting it four times as well': 'Trzyma cztery razy lepiej mona z tej samej rodziny co Twój mon, który z nim walczy',
+  'Holds a heavy mon, over 100 kg, three times as well': 'Trzyma ciężkiego mona, ponad 100 kg, trzy razy lepiej',
+  'Holds a quick mon four times as well': 'Trzyma szybkiego mona cztery razy lepiej',
+  'Caught in {a} {ball}': 'Złapany w {ball}',
 }

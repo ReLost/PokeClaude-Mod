@@ -714,4 +714,13 @@ export const PL_REPLIES = {
   'The Ice Cream goes to your mon the next time you pet it: /pokemon pet.': 'Lód w wafelku czeka na następne głaskanie: /pokemon pet.',
   '{name} gets an Ice Cream 🍦 from the stand too!': '{name} dostaje też lód w wafelku 🍦 z lodziarni!',
   '🔒 The ice cream stand opens with the Ranch, at {goal} species caught: {n}/{goal} so far.': '🔒 Lodziarnia otworzy się razem z Ranczem, przy {goal} złapanych gatunkach: na razie {n}/{goal}.',
+  'Kurt is making a {ball}; it is yours tomorrow.': 'Kurt robi {ball}; jutro będzie Twój.',
+  'Kurt waits for an Apricorn to make his next ball of.': 'Kurt czeka na Apricorna, z którego zrobi następną piłkę.',
+  'Next: a {ball}, from a {item}': 'Następny: {ball}, z owocu {item}',
+  'the color you hold most': 'kolor, którego masz najwięcej',
+  'Your mon picks Apricorns at the Johto places with a tree, once a day each.': 'Twój mon zrywa Apricorny w miejscach Johto, gdzie rośnie drzewo, w każdym raz dziennie.',
+  'Kurt has made a {ball}; it is yours at your next turn.': 'Kurt zrobił już {ball}; dostaniesz go przy następnej turze.',
+  'Kurt makes his balls in Azalea Town, in Johto: once you have been there, your mon picks Apricorns for him.': 'Kurt robi swoje piłki w Azalea Town, w Johto: gdy tam dotrzesz, Twój mon zacznie zrywać dla niego Apricorny.',
+  'Pick a color, or a ball: {choices}, or auto.': 'Wybierz kolor albo piłkę: {choices}, albo auto.',
+  'You have no {item} yet: Kurt uses the color you hold most till you do.': 'Nie masz jeszcze owocu {item}: do tego czasu Kurt bierze kolor, którego masz najwięcej.',
 }

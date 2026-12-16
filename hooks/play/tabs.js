@@ -98,7 +98,8 @@ import { bagNow, shownBag } from './bag.js'
 import { cardScreen } from './cardpane.js'
 import { tabFold } from './folds.js'
 import { travelShut } from './routing.js'
-import { t, typeName } from '../i18n.js'
+import { itemName, t, typeName } from '../i18n.js'
+import { hasItemIcon, itemSvg } from '../item-icons.js'
 import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../research.js'
 import { dexMovePicture } from './dexmove.js'
 import { SIGNATURE_MOVES } from '../moves.js'
@@ -1144,7 +1145,7 @@ export function registerTabs(on) {
     const binned = letsGo && !isDead(picked.key) && !hasRunAway(picked.key) && binTakes(released, picked.key, S.stats[picked.key])
     const card = picked
       ? [
-          Box({ flexDirection: 'column', children: [...monCard(picked.key, bag), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          Box({ flexDirection: 'row', gap: 1, children: [Box({ flexDirection: 'column', flexShrink: 1, children: [...monCard(picked.key, bag), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }), ...caughtBall(elements, S.stats[picked.key]?.ball)] }),
           ...(states.length > 0 ? [Text({ color: 'success', children: [states.join(' · ')] })] : []),
           buttonsClient(elements, 'box-actions', [
             ...(into ? [{ key: 'box-evolve-' + picked.key, label: t('✨ Evolve into {mon}', { mon: displayName(into) }), variant: 'primary' }] : []),
@@ -1301,4 +1302,10 @@ export function registerTabs(on) {
     const countRow = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [count] }), ...notebook] })
     return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, countRow, ...shown] }))
   })
+}
+
+// The ball a mon was caught in by its card, one with a picture of its own, as the Poké Ball has none
+const BALL_PX = 32
+function caughtBall({ Svg }, ball) {
+  return typeof ball === 'string' && hasItemIcon(ball) ? [Svg({ source: itemSvg(ball), alt: itemName(ball), width: BALL_PX, height: BALL_PX })] : []
 }

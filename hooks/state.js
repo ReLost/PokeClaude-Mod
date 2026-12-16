@@ -746,6 +746,11 @@ export const S = {
   // tried to make it
   juiceDay: null,
   juiceTriedAt: -Infinity,
+  // The Apricorns and Kurt's balls as apricorns.js keeps them, as this session last read or wrote
+  // them, so a throw knows the balls held at once
+  apricorns: { met: null, box: {}, balls: {}, made: {}, picked: {}, kurt: { next: null, making: null } },
+  // Kurt's balls thrown, as encounter.js throws them, not yet spent from the save
+  kurtThrown: [],
   // The garden's helpers resting as the Garden tab was last drawn, for their 😴
   gardenResting: '',
   // The incubator's helpers as play/incubatorwork.js last read or saved them, the one working in

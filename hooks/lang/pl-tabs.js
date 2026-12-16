@@ -1277,6 +1277,8 @@ export const PL_TABS = {
   'Your herbarium is complete, every card gold! It stands on your bookcase now.': 'Twój zielnik jest kompletny, każda karta złota! Stoi teraz na Twoim regale.',
   Botanist: 'Botanik',
   'Pick 100 of each garden berry': 'Zbierz po 100 jagód każdego rodzaju z ogrodu',
+  'Ball Maker': 'Kowal piłek',
+  'Have Kurt make each of his 7 balls': 'Niech Kurt zrobi każdą ze swoich 7 piłek',
   'the garden is grown in full': 'ogród jest w pełni rozwinięty',
   'one more berry picked grows the next': 'jeszcze jedna zebrana jagoda do następnej grządki',
   '{n} more berries picked grow the next': 'zebrane jagody do następnej grządki: jeszcze {n}',
@@ -1680,4 +1682,9 @@ export const PL_TABS = {
   'Treats': 'Smakołyki',
   // Audit 1.3.6
   '{name} is at Lv. {level}, so there is no more training for it.': '{name} jest już na Lv. {level}, więc trening nic mu nie da.',
+  "🔨 KURT'S WORKSHOP": '🔨 WARSZTAT KURTA',
+  "Kurt's workshop in Azalea Town": 'Warsztat Kurta w Azalea Town',
+  'Auto: the color held most': 'Auto: kolor, którego masz najwięcej',
+  'Apricorns': 'Apricorny',
+  'Balls': 'Piłki',
 }

@@ -203,6 +203,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa, and the rest.
 - 🔀 The map, the Gyms tab, and the Pokédex switch between Johto and Kanto, the other region a day trip away.
 - 🎀 A day at every place of Johto brings its Tour Ribbon.
+- 🍑 From your first day in Azalea Town, your mon picks Apricorns from the trees of the Johto places it works at, and Kurt makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a new kind it suits. Kurt's workshop, folded in the Bag tab, or `/pokemon kurt` picks the color of his next one. A mon keeps the ball it was caught in, shown on its Box card. Cozy mode sets them aside.
 - 🛋️ In Cozy mode Johto comes with time instead: Elm's starters from 60 days in, the GS Ball at 150.
 
 ### The Ruins of Alph
@@ -349,6 +350,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `joy [mon\|none\|auto\|manual\|list [sort]]` | Nurse Joy's helpers at the Pokémon Center, taking turns, one picked by hand, or none, and the healers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank` |
 | `dojo [mon\|none\|auto\|manual\|list [sort]\|train [mon\|auto]]` | The dojo's training partners by the gym, taking turns, one picked by hand, or none, the sparring partners' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the trainee, picked with `train` |
+| `kurt [color\|auto]` | Kurt's work in Azalea Town, and the color of Apricorn his next ball is made of |
 | `icecream [mon\|none\|auto\|manual\|list [sort]]` | The ice cream stand on the Ranch, taking turns, one picked by hand, or none, the servers' register, sorted by `power`, `stamina`, `rest`, `knack`, or `rank`, and the next Ice Cream |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, or cancel |
 

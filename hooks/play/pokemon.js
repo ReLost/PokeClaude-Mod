@@ -119,6 +119,7 @@ import { readerCommand } from './ruinswork.js'
 import { joyCommand } from './centerwork.js'
 import { dojoCommand } from './dojowork.js'
 import { iceCommand, takeIceCream } from './icework.js'
+import { kurtCommand } from './apricorns.js'
 import { monPetted } from './growth.js'
 import { courierCommand } from './courierwork.js'
 import { dayKey } from '../dates.js'
@@ -488,6 +489,8 @@ async function answerCommand($, e) {
     return dojoCommand($, asked.slice('dojo'.length).trim())
   } else if (asked === 'icecream' || asked.startsWith('icecream ')) {
     return iceCommand($, asked.slice('icecream'.length).trim())
+  } else if (asked === 'kurt' || asked.startsWith('kurt ')) {
+    return kurtCommand($, asked.slice('kurt'.length).trim())
   } else if ((asked === 'alph' || asked.startsWith('alph ')) && (reply = await alphDebugCommand($, asked.slice('alph'.length).trim()))) {
     if (!reply.ring) return reply
     await ringIn($)
@@ -849,7 +852,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', joy: "Nurse Joy's helpers", dojo: 'The dojo and its training partners', icecream: 'The ice cream stand and its servers', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { truck: 'The truck at Vermilion Harbor', room: 'Your room and its decorations', dig: 'The Ruins of Alph', reader: 'The Ruins of Alph', courier: 'Your room and its decorations', joy: "Nurse Joy's helpers", dojo: 'The dojo and its training partners', icecream: 'The ice cream stand and its servers', kurt: "Apricorns and Kurt's balls", lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", incubator: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', rumours: "Lenny's rumours", trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

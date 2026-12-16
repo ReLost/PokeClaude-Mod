@@ -2,6 +2,7 @@
 // grass, the trees of a forest, a cave's rocks hanging from its roof, or the waves of the sea.
 // It never moves, so it's made once for a band's size and kept as a single stamp.
 
+import { APRICORN_INKS } from './apricorns.js'
 import { INKS, stamp } from './art.js'
 import { scenePlace } from './past-art.js'
 import { S } from './state.js'
@@ -12,6 +13,10 @@ const TREE = ['..t..', '.ttt.', 'ttttt', '.ttt.', 'ttttt', '..b..']
 const ROOF_ROCK = ['rrr', '.r.']
 const PEBBLE = ['.r', 'rr']
 const WAVE = ['.ww.', 'w..w']
+// An Apricorn tree, its fruit in its color, one in the scenery of a Johto place that has one
+const APRICORN_TREE = ['..aaa..', '.aafaa.', 'aaaaafa', 'afaaaaa', '.aaafa.', '..aaa..', '...k...', '...k...']
+const APRICORN_TREE_AT = 0.6
+const APRICORN_TREE_INKS = { dark: { a: 0x2f6a3a, k: 0x6a4a30 }, light: { a: 0x6aa874, k: 0xa08060 } }
 
 // Each kind's art: the pieces, each with its row, from the top or from the ground, and how
 // far apart they stand
@@ -75,15 +80,16 @@ export const placeSky = (ms) => (scenePlace()?.mood === 'night' ? 'night' : skyO
 // A piece's column, nudged a little in turn, so a row of them doesn't look ruled
 const NUDGES = [0, 3, -2, 4, -1, 2]
 
-// The scenery for a kind of place as one stamp over a band columns wide and pixels tall,
+// The scenery for a kind of place, with the Apricorn tree of the color given or none, as one stamp
+// over a band columns wide and pixels tall,
 // and the margin left of it, the last few made kept for the next frames
 const sceneriesMade = new Map()
-export function sceneryStamp(kind, margin, columns, pixels) {
+export function sceneryStamp({ kind, tree = null }, margin, columns, pixels) {
   const theme = S.ink === INKS.light ? 'light' : 'dark'
-  const key = kind + '|' + margin + '|' + columns + '|' + pixels + '|' + theme
-  return kept(sceneriesMade, key, () => sceneryOf(kind, margin, columns, pixels, theme))
+  const key = kind + '|' + margin + '|' + columns + '|' + pixels + '|' + theme + '|' + tree
+  return kept(sceneriesMade, key, () => sceneryOf({ kind, tree }, margin, columns, pixels, theme))
 }
-function sceneryOf(kind, margin, columns, pixels, theme) {
+function sceneryOf({ kind, tree: apricorn }, margin, columns, pixels, theme) {
   const width = margin + columns
   const rows = Array.from({ length: pixels }, () => Array(width).fill('.'))
   for (const piece of KINDS[kind] ?? []) {
@@ -96,5 +102,13 @@ function sceneryOf(kind, margin, columns, pixels, theme) {
       })
     }
   }
-  return stamp(-margin, 0, rows.map((row) => row.join('')), COLORS[theme][kind] ?? {})
+  if (apricorn) {
+    const x = margin + Math.floor(columns * APRICORN_TREE_AT)
+    const top = pixels - APRICORN_TREE.length
+    APRICORN_TREE.forEach((line, dy) => [...line].forEach((c, dx) => {
+      if (c !== '.' && top + dy >= 0 && x + dx < width) rows[top + dy][x + dx] = c
+    }))
+  }
+  const fruit = apricorn ? { ...APRICORN_TREE_INKS[theme], f: APRICORN_INKS[apricorn][0] } : {}
+  return stamp(-margin, 0, rows.map((row) => row.join('')), { ...(COLORS[theme][kind] ?? {}), ...fruit })
 }

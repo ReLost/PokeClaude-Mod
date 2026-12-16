@@ -34,6 +34,7 @@ import { bobberStamps } from './fishing.js'
 import { walkStamps } from './trainerwalk.js'
 import { pastAt, pastStamps, scenePlace } from './past-art.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
+import { kurtOpen, treeAt } from './apricorns.js'
 import { ordinal } from './texts.js'
 import { t } from './i18n.js'
 import { celebrationStamps, dryUnder, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
@@ -1011,12 +1012,14 @@ function buddyDrawn(m, rows, asleep) {
 
 // Today's place behind a scene columns wide and pixels tall, the margin left of it given: its
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
-// sky all day, the moon in it only where withMoon says, the lead's scene alone having it
-export function placeStamps(columns, pixels, margin, withMoon) {
+// sky all day; the moon in it, and the Apricorn tree of a place with one once they are yours, only
+// in the lead's scene
+export function placeStamps(columns, pixels, margin, lead) {
   const place = scenePlace()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
-  const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, withMoon, placeSky(S.nowMs))
-  return [...mood, ...(place ? [sceneryStamp(place.kind, margin, columns, pixels)] : []), ...sky]
+  const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, lead, placeSky(S.nowMs))
+  const tree = lead && place && kurtOpen() ? treeAt(place.name) : null
+  return [...mood, ...(place ? [sceneryStamp({ kind: place.kind, tree }, margin, columns, pixels)] : []), ...sky]
 }
 
 // The buddy's row as drawn this tick, rows tall and columns wide, as frameNow draws the

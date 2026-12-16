@@ -13,6 +13,7 @@ import { isOpen } from './trainerlevel.js'
 import { isWon } from './story.js'
 import { holdsGsBall } from './celebi.js'
 import { itemName, t } from './i18n.js'
+import { KURT_BALLS } from './apricorns.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -32,7 +33,7 @@ export const ballNow = () => BALLS.findLast((ball) => badges() >= ball.badges)
 export const MASTER_FOR = ['mewtwo', 'mew', ...JOHTO_LEGENDARY]
 export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, when: 'with the Hall of Fame', does: "Kept for Mewtwo, Mew, and Johto's legends, whom it holds for sure, once" }
 // A ball by its name, a Poké Ball for none
-export const ballNamed = (name) => [...BALLS, MASTER_BALL].find((b) => b.name === name) ?? BALLS[0]
+export const ballNamed = (name) => [...BALLS, MASTER_BALL, ...KURT_BALLS].find((b) => b.name === name) ?? BALLS[0]
 const masterBallsEarned = () => (isWon(S.story, 'silph') ? 1 : 0) + (S.league.fame.length > 0 ? 1 : 0) + (S.unown.fullAt !== null ? 1 : 0)
 const masterBallsLeft = () => masterBallsEarned() - S.masterBallsUsed
 export const hasMasterBall = () => masterBallsLeft() > 0
