@@ -372,10 +372,11 @@ test('the Lab keeps his quizzes in a section of their own, a frame each, and onl
   await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf'], trainerLevel: 6, showAll: false, mode: 'trainer', specimens })
   const drawn = await (await mount($, 'lab', "Professor Oak's Lab", 80)).drawn()
   const text = textOf(drawn)
-  // Each frame's title, the studied mons' under the desk, the quizzes' under their own section
+  // Each frame's title, the ball registry's under the rating, the studied mons' under the desk, the
+  // quizzes' under their own section
   const frames = nodesOf(drawn).filter((n) => n.type === 'Box' && propsOf(n).borderStyle === 'round' && propsOf(n).borderColor === 'inactive')
   const titles = frames.map((n) => nodesOf(n).find((c) => c.type === 'Client')?.props?.props?.buttons?.[0]?.label).filter(Boolean)
-  expect(titles).toEqual(['▾ 📌 STUDIED MONS', "▾ ❓ WHO'S THAT POKÉMON?", '▸ 🧩 TYPE QUIZ', '▸ 📚 LORE QUIZ', '▸ 📜 NOTES'])
+  expect(titles).toEqual(['▸ ⚪ BALL REGISTRY', '▾ 📌 STUDIED MONS', "▾ ❓ WHO'S THAT POKÉMON?", '▸ 🧩 TYPE QUIZ', '▸ 📚 LORE QUIZ', '▸ 📜 NOTES'])
   const json = JSON.stringify(drawn)
   expect(json).toContain('RESEARCH DESK')
   expect(json.indexOf('RESEARCH DESK')).toBeLessThan(json.indexOf('STUDIED MONS'))

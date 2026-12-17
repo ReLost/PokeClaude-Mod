@@ -588,12 +588,19 @@ export const hasItemIcon = (item) => Object.hasOwn(ITEM_ICONS, item)
 // An item's picture's size in pixels, [width, height]
 export const itemSize = (item) => [ITEM_ICONS[item].rows[0].length, ITEM_ICONS[item].rows.length]
 
-// An item's picture as SVG, kept once made, since the bag draws them all at a time
+// An item's picture as SVG, kept once made, since the bag draws them all at a time; faded, each ink
+// a dark grey of its own lightness, as for a ball not yet held
 const itemSvgs = new Map()
-export function itemSvg(item) {
-  if (!itemSvgs.has(item)) {
+const fadedInk = (ink) => {
+  const grey = Math.round((((ink >> 16) & 0xff) * 0.3 + ((ink >> 8) & 0xff) * 0.59 + (ink & 0xff) * 0.11) * 0.45 + 30)
+  return (grey << 16) | (grey << 8) | grey
+}
+export function itemSvg(item, { faded = false } = {}) {
+  const key = faded ? 'faded ' + item : item
+  if (!itemSvgs.has(key)) {
     const { rows, colors } = ITEM_ICONS[item]
-    itemSvgs.set(item, stampsSvg([stamp(0, 0, rows, colors)], rows[0].length, rows.length))
+    const inks = faded ? Object.fromEntries(Object.entries(colors).map(([mark, ink]) => [mark, fadedInk(ink)])) : colors
+    itemSvgs.set(key, stampsSvg([stamp(0, 0, rows, inks)], rows[0].length, rows.length))
   }
-  return itemSvgs.get(item)
+  return itemSvgs.get(key)
 }

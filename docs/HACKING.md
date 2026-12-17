@@ -105,7 +105,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/play/departing.js` | Setting off for Johto, Professor Elm's starter, and his gift in Cozy mode |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
-| `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
+| `hooks/item-icons.js` | Each item's picture for the Bag tab, the Box card's ball, and the Lab's ball registry, faded for a ball not held; the Link Cable, Kurt's balls, and the Apricorns drawn by hand |
 | `hooks/garden.js`, `hooks/garden-art.js`, `hooks/gardenwork.js` | The berry garden's plots and berries, its beds and how they grow, its scene in front of the house, and its helpers' four roles, the night watch among them |
 | `hooks/play/garden.js`, `hooks/play/gardenwork.js`, `hooks/play/gardenpane.js` | The garden in play: its tending, its helpers as saved and settled, and the Garden tab and `/pokemon garden` |
 | `hooks/jobs.js`, `hooks/play/jobs.js`, `hooks/play/jobroles.js`, `hooks/play/jobwork.js` | What every job of the mons from your Box shares, the dig, the garden's and the incubator's roles, the Ruins' readers, the couriers in your room, Nurse Joy's helpers, the dojo's partners, and the ice cream stand's servers: gifts, ranks, tiring and resting, every other job's rest eased by the Center's helper (`easeRest`), taking turns, the register, one job a mon at a time, a job's roles as its tab and its command show them, and the helpers' work saved one session at a time, a turn's work in a role (`roleWorked`), picked, and pressed for |

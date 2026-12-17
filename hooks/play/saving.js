@@ -23,6 +23,7 @@ import { terrainGrew } from './ranch.js'
 import { panelsOpened } from './unown.js'
 import { DEX_KEY, EVOLVED_KEY, MON_KEY, RELEASED_KEY, RESTORED_AT_KEY, STATS_KEY } from '../storekeys.js'
 import { BALLS } from '../keyitems.js'
+import { notedBall } from '../texts.js'
 
 // A kind met for the first time keeps where you were; one the save already knows is left as
 // it is, rather than given today's place for a meeting of long ago
@@ -249,10 +250,15 @@ export function saveRecords($, names) {
 // A mon joined to the party, from 1.4.5: the ball it was caught in last kept for good, one from
 // before mons kept theirs the Poké Ball it's told in, as a later catch of its kind no longer
 // changes it (play/battling.js renewBall); a guest's record, or a lost or runaway mon's, as it is
-export const withBallKept = (record) => (record.ballKept || record.guest || record.dead || record.ranAway ? record : { ...record, ball: record.ball ?? BALLS[0].name, ballKept: true })
-// Those joined to the party, their balls kept, saved together
+export const withBallKept = (record) => (record.ballKept || record.guest || record.dead || record.ranAway ? record : { ...record, ball: notedBall(record) ?? BALLS[0].name, ballKept: true })
+// Those joined to the party, their balls kept, saved together: once one needs it, their records
+// read fresh first, as another session may have changed them since this one read the save; only a
+// record kept
+const needsBallKept = (name) => S.stats[name] && typeof S.stats[name] === 'object' && withBallKept(S.stats[name]) !== S.stats[name]
 export async function keepBalls($, names) {
-  const kept = names.filter((name) => S.stats[name] && withBallKept(S.stats[name]) !== S.stats[name])
+  if (!names.some(needsBallKept)) return
+  await freshen($, names)
+  const kept = names.filter(needsBallKept)
   for (const name of kept) S.stats[name] = withBallKept(S.stats[name])
   if (kept.length > 0) await saveRecords($, kept)
 }

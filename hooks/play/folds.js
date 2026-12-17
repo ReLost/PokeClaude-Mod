@@ -4,16 +4,17 @@ import { TABS_OPEN_KEY } from '../storekeys.js'
 
 // A section under a title that folds it away, a ▸ or ▾ before the title saying which; what
 // can't wait, as a button to press today, stands under the title folded or not; framed, the
-// section stands in a frame of its own, its title and all, so it reads apart from the next
-export function foldSection(elements, { key, title, open, always = [], gap = 0, framed = false }, children) {
+// section stands in a frame of its own, its title and all, so it reads apart from the next, grey or
+// in the frame color given
+export function foldSection(elements, { key, title, open, always = [], gap = 0, framed = false, frame = FRAME_GREY }, children) {
   const { Box } = elements
   const fold = buttonsClient(elements, key, [{ key, label: (open ? '▾ ' : '▸ ') + title, plain: true, bold: true }])
   const inner = open ? [Box({ flexDirection: 'column', gap, ...(framed ? {} : { paddingLeft: 2 }), children })] : []
-  return Box({ flexDirection: 'column', gap, ...(framed ? { borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1 } : {}), children: [fold, ...always, ...inner] })
+  return Box({ flexDirection: 'column', gap, ...(framed ? { borderStyle: 'round', borderColor: frame, paddingX: 1 } : {}), children: [fold, ...always, ...inner] })
 }
 
 // A long tab's section, folded till its title is pressed, as tabsOpen keeps it
-export const tabFold = (elements, { name, title, always, framed }, children) => foldSection(elements, { key: 'tab-fold-' + name, title, open: S.tabsOpen.includes(name), always, gap: 1, framed }, children)
+export const tabFold = (elements, { name, title, always, framed, frame }, children) => foldSection(elements, { key: 'tab-fold-' + name, title, open: S.tabsOpen.includes(name), always, gap: 1, framed, frame }, children)
 // A long tab's section open till its title is pressed, as tabsFolded keeps it
 export const openTabFold = (elements, { name, title, always, framed }, children) => foldSection(elements, { key: 'tab-shut-' + name, title, open: !S.tabsFolded.includes(name), always, gap: 1, framed }, children)
 

@@ -125,15 +125,18 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.7
+  'Ball registry': 'Rejestr piłek',
+  "⚪ Professor Oak keeps a ball registry in his Lab: how many of your mons rest in each ball, and Kurt's seven balls to gather in your Box, with a little something once all are there. A mon in one of Kurt's balls or a Master Ball now keeps it when its kind is caught again.": '⚪ Profesor Oak prowadzi w Laboratorium rejestr piłek: ile Twoich monów siedzi w każdej piłce i siedem piłek Kurta do zebrania w Boxie, a za komplet mała niespodzianka. Mon w piłce Kurta albo w Master Ballu zachowuje ją teraz, gdy znów złapiesz jego gatunek.',
   // 1.4.6
   "Kurt's granddaughter": 'Wnuczka Kurta',
   "👧 When Kurt naps or is lost in his studies, his granddaughter looks after the workshop, and has a word for you each day.": '👧 Gdy Kurt drzemie albo pochłaniają go badania, warsztatu dogląda jego wnuczka, a każdego dnia ma dla Ciebie słówko.',
   // 1.4.5
   "A guest at Kurt's": 'Gość u Kurta',
   "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.": '💎 Kamienie ewolucji są teraz rzadkie: znajdziesz je czasem w miejscach, gdzie leżą, także w sześciu miejscach Johto, i w skorupce niepospolitego jajka, już nie z Bugów, sal, złapań, zadań ani badań.',
-  "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.": '⚪ Dopóki mon nie dołączy do Twojej drużyny, jego ball to ten, w którym ostatnio złapano jego gatunek; potem zatrzymuje go na stałe i wychodzi do subagenta z balla w tych kolorach.',
+  "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.": '⚪ Dopóki mon nie dołączy do Twojej drużyny, jego piłka to ta, w której ostatnio złapano jego gatunek; potem zatrzymuje ją na stałe i wychodzi do subagenta z piłki w tych kolorach.',
   "🎒 The Bag's key items and what's still ahead stand in frames of their own, each folded with a click.": '🎒 Przedmioty kluczowe i to, co jeszcze przed Tobą, stoją w Plecaku we własnych ramkach, każda zwijana kliknięciem.',
-  "📦 A mon's card in the Box sets how it is and your time together side by side, the ball it was caught in by its name.": '📦 Karta mona w Boxie pokazuje obok siebie jego stan i Wasz wspólny czas, a przy imieniu ball, w którym go złapano.',
+  "📦 A mon's card in the Box shows its state and your time together side by side, the ball it was caught in by its name.": '📦 Karta mona w Boxie pokazuje obok siebie jego stan i Wasz wspólny czas, a przy imieniu piłkę, w którą go złapano.',
   "🧺 The Ranch's Extras stand in even frames, each with its name over its choices, a biome's frame in its ground's color.": '🧺 Dodatki na Ranczu stoją w równych ramkach, każdy z nazwą nad wyborem, ramka biomu w kolorze jego podłoża.',
   "💤 Once Azalea Town's trouble is over, a sleepy guest sometimes dozes in Kurt's doorway.": '💤 Gdy kłopoty Azalea Town się skończą, w progu Kurta drzemie czasem senny gość.',
   // 1.4.4
@@ -153,8 +156,8 @@ export const PL_NEWS = {
     '⚒️ Mony typu stalowego z Twojego Boxa pracują przy ogniu w kuźni Kurta, a on co jakiś czas robi drugą piłkę tego samego dnia.',
   // 1.4.0
   "Apricorns and Kurt's balls": 'Apricorny i piłki Kurta',
-  "🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits. A mon keeps the ball it was caught in.":
-    '🍑 W Johto Twój mon zrywa po drodze Apricorny z drzew, a Kurt z Azalea Town robi z nich piłkę dziennie: Level, Lure, Moon, Friend, Love, Heavy i Fast, a każda leci sama w dzikiego mona, do którego pasuje. Mon zachowuje piłkę, w którą go złapano.',
+  "🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits.":
+    '🍑 W Johto Twój mon zrywa po drodze Apricorny z drzew, a Kurt z Azalea Town robi z nich piłkę dziennie: Level, Lure, Moon, Friend, Love, Heavy i Fast, a każda leci sama w dzikiego mona, do którego pasuje.',
   // 1.3.6 (its title, Ice cream stand, is the stand's own in pl-tabs.js)
   '🍦 Ice mons from your Box serve at an ice cream stand on the Ranch, now and then making an Ice Cream for your Bag; the next time you pet your mon, it gets one.':
     '🍦 Mony typu lodowego z Twojego Boxa obsługują lodziarnię na Ranczu i co jakiś czas robią lody w wafelku do Plecaka; przy następnym głaskaniu Twój mon dostaje jeden.',

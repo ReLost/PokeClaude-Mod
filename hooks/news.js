@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.7',
+    icon: '⚪',
+    title: 'Ball registry',
+    rank: 1,
+    items: ["⚪ Professor Oak keeps a ball registry in his Lab: how many of your mons rest in each ball, and Kurt's seven balls to gather in your Box, with a little something once all are there. A mon in one of Kurt's balls or a Master Ball now keeps it when its kind is caught again."],
+  },
+  {
     version: '1.4.6',
     icon: '👧',
     title: "Kurt's granddaughter",
@@ -25,7 +32,7 @@ export const NEWS = [
       "💤 Once Azalea Town's trouble is over, a sleepy guest sometimes dozes in Kurt's doorway.",
       "🧺 The Ranch's Extras stand in even frames, each with its name over its choices, a biome's frame in its ground's color.",
       "🎒 The Bag's key items and what's still ahead stand in frames of their own, each folded with a click.",
-      "📦 A mon's card in the Box sets how it is and your time together side by side, the ball it was caught in by its name.",
+      "📦 A mon's card in the Box shows its state and your time together side by side, the ball it was caught in by its name.",
       "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.",
       "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.",
     ],
@@ -63,7 +70,7 @@ export const NEWS = [
     icon: '🍑',
     title: "Apricorns and Kurt's balls",
     rank: 2,
-    items: ["🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits. A mon keeps the ball it was caught in."],
+    items: ["🍑 In Johto your mon picks Apricorns from trees along the way, and Kurt in Azalea Town makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a wild mon it suits."],
   },
   {
     version: '1.3.6',

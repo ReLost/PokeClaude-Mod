@@ -44,6 +44,12 @@ test("a catch of a kind owned renews its ball till it joins the party, which kee
   expect(renewedBall({ xp: 64 }, 'Ultra Ball', true)).toEqual({ xp: 64, ball: 'Poké Ball', ballKept: true })
   const kept = { ...poke, ballKept: true }
   expect(renewedBall(kept, 'Ultra Ball', false)).toBe(kept)
+  // One in a ball of Kurt's or a Master Ball keeps it, party or not
+  for (const prized of ['Moon Ball', 'Master Ball']) {
+    const record = { ...poke, ball: prized }
+    expect(renewedBall(record, 'Ultra Ball', false)).toBe(record)
+    expect(renewedBall(record, 'Ultra Ball', true)).toEqual({ ...record, ballKept: true })
+  }
   // Joining the party keeps it, as a party add does, one from before mons kept theirs as a Poké Ball
   const saved: Record<string, any> = { wander: false, stats: { pikachu: { xp: 12 ** 3 }, pidgey: { xp: 5 ** 3, caught: true, ball: 'Great Ball' }, rattata: { xp: 4 ** 3, caught: true }, spearow: { xp: 4 ** 3, caught: true, ball: 'Lure Ball' } }, partyPicks: [] }
   const { clock } = await startedWith($, on, saved, 0)

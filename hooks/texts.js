@@ -25,7 +25,7 @@ import { caughtShiny, hasGlyph, isFull, lettersCaught, panelLetters, panelOpen, 
 import { fullDate, pad2, shortDate } from './dates.js'
 import { ITEMS, itemUse } from './items.js'
 import { errandsAhead, storyAhead } from './ahead.js'
-import { BALLS, keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { BALLS, isBallName, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { lootLines } from './story.js'
 import { rodText } from './fishing.js'
 
@@ -169,9 +169,12 @@ export function diaryLines(name, dex, { ball = true } = {}) {
   ].filter(Boolean)
 }
 
-// The ball a mon was caught in, one from before mons kept theirs a Poké Ball, the one its party ball
-// shows, from 1.4.5; none for a guest
-export const shownBall = (name) => (S.stats[name]?.guest ? null : S.stats[name]?.ball ?? BALLS[0].name)
+// The ball noted on a mon's record, or null with none, as from before mons kept theirs, or one a
+// broken save holds that is no ball's name
+export const notedBall = (record) => (isBallName(record?.ball) ? record.ball : null)
+// The ball a mon was caught in, one with none noted a Poké Ball, the one its party ball shows, from
+// 1.4.5; none for a guest
+export const shownBall = (name) => (S.stats[name]?.guest ? null : notedBall(S.stats[name]) ?? BALLS[0].name)
 // That ball in words
 export function caughtLine(name) {
   const ball = shownBall(name)

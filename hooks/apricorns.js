@@ -225,17 +225,18 @@ export function forgedBall(saved, spared, ahead = null) {
 // box given the first time, each tree not picked today picked, one or two by random, the ball Kurt
 // made on a day before put among yours, and his next one started of nextColor for the mons ahead,
 // ahead as nextColor takes it or null. The record changed and what to tell of it, in order, or null
-// with nothing to change.
+// with nothing to change. Days compare as their keys sort, so a clock set back past midnight picks
+// no tree again, nor gives Kurt's ball early.
 export function apricornDay(saved, { trees, day, random, ahead = null }) {
   const told = saved.met ? [] : [{ met: true }]
   let { box, balls, made, picked, kurt } = saved
-  for (const place of trees.filter((one) => picked[one] !== day)) {
+  for (const place of trees.filter((one) => !(picked[one] >= day))) {
     const n = apricornsPicked(random)
     box = counted(box, treeAt(place), n)
     picked = { ...picked, [place]: day }
     told.push({ place, color: treeAt(place), n })
   }
-  if (kurt.making && kurt.making.day !== day) {
+  if (kurt.making && kurt.making.day < day) {
     balls = counted(balls, kurt.making.ball, 1)
     made = counted(made, kurt.making.ball, 1)
     told.push({ ball: kurt.making.ball })

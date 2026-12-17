@@ -3,6 +3,7 @@
 
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
+import { APRICORN_ITEMS, KURT_BALL_NAMES } from '../apricorns.js'
 import { FEED_ITEMS } from '../garden.js'
 import { ICE_CREAM_ITEM } from '../icework.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
@@ -27,13 +28,14 @@ import { BAG_KEY } from '../storekeys.js'
 // the box is named. A stone or the Link Cable evolves the mon on show that it evolves, Rare
 // Candy raises a mon a level, a Lucky Egg or Soothe Bell works on the mon on show for some
 // turns, the Everstone is given to a mon to hold, or taken back from one holding it, a
-// Potion gives HP back, and a Revive wakes a fainted mon.
+// Potion gives HP back, and a Revive wakes a fainted mon. Apricorns and Kurt's balls are his, told so.
 export async function useCommand($, wanted) {
   const words = wanted.split(/\s+/)
   const at = words.findLastIndex((_, i) => itemNamed(words.slice(0, i + 1).join(' ')))
   const item = at === -1 ? null : itemNamed(words.slice(0, at + 1).join(' '))
   if (!item) return { text: t('Use what? /pokemon bag lists your items.') }
   if (FEED_ITEMS.includes(item)) return { text: t("Your garden's berries and Shuckle's juice go to the next feed: /pokemon feed.") }
+  if (APRICORN_ITEMS.includes(item) || KURT_BALL_NAMES.includes(item)) return { text: t("Kurt makes his balls of Apricorns, and each is thrown by itself at a wild mon it suits: /pokemon kurt.") }
   if (item === ICE_CREAM_ITEM) return { text: t('The Ice Cream goes to your mon the next time you pet it: /pokemon pet.') }
   // A fossil waits for the Cinnabar Lab
   if (FOSSILS[item]) return { text: itemUse(item) + '.' }

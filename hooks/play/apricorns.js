@@ -331,10 +331,12 @@ export function kurtSection(elements, columns) {
   const choices = [{ key: AUTO_KEY, label: t('Auto: what suits the mons ahead') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
   // Inside the fold's frame, two columns each side narrower
   const width = roomColumns(columns - 4, WORKSHOP_SIZE) * DESKTOP_CELL_PX
-  return tabFold(elements, { name: WORKSHOP_FOLD, title: t("🔨 KURT'S WORKSHOP"), framed: true }, [
+  // Its parts made only while it's open, as the Bag draws often
+  const open = S.tabsOpen.includes(WORKSHOP_FOLD)
+  return tabFold(elements, { name: WORKSHOP_FOLD, title: t("🔨 KURT'S WORKSHOP"), framed: true }, open ? [
     Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(workshopScene()), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
     ...kurtLines().map((line) => Text({ children: [line] })),
     ...(held.length > 0 ? [buttonsClient(elements, 'bag-kurt', radioButtons(choices, kurtKey(kurt.next)))] : []),
     ...forgeSection(elements),
-  ])
+  ] : [])
 }

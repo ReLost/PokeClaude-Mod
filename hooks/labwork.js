@@ -3,6 +3,7 @@
 // stones they wait for; your week of work as he studies it; the trophies his lab shows; the Box mon
 // he asks to study; and the incubator's pace. The save's side is play/labwork.js.
 
+import { KURT_BALL_NAMES } from './apricorns.js'
 import { caughtCountOf, DEX, dexKey, isCaught, LEGENDARY, tierOf } from './dex.js'
 import { EGG_MONS, EGG_TURNS, eggAmong, eggsFor, newEgg, tierEgg } from './egg.js'
 import { evolutionsOf, itemsFor, levelEvolutionOf } from './evolutions.js'
@@ -10,6 +11,7 @@ import { SPRITES } from './frames.js'
 import { GYMS } from './gyms.js'
 import { KNACK_EGG_ONCE, rarerChance, rarerTier, sharesType } from './incubatorwork.js'
 import { counted } from './journal.js'
+import { BALLS, MASTER_BALL } from './keyitems.js'
 import { andList, displayName } from './names.js'
 import { hashBy, merged } from './periods.js'
 import { levelOf, ownsKind } from './records.js'
@@ -155,6 +157,22 @@ export function labTrophies({ gyms, champion, dex, researched }) {
     posters: POSTERS_AT.map((n) => caught >= n),
     research: researched >= RESEARCH_POSTER_AT,
     researched,
+  }
+}
+
+// The ball registry, from 1.4.7, of the balls the Box's mons rest in, one a mon: how many in each,
+// most first, a tie in the balls' own order, the badges' first, then Kurt's and the Master Ball; and
+// the kinds of Kurt's balls among them, all seven hanging a ball rack on the lab's wall
+const BALL_ORDER = [...BALLS.map((ball) => ball.name), ...KURT_BALL_NAMES, MASTER_BALL.name]
+const orderOf = (ball) => (BALL_ORDER.includes(ball) ? BALL_ORDER.indexOf(ball) : BALL_ORDER.length)
+export function ballRegistry(balls) {
+  const counts = new Map()
+  for (const ball of balls) counts.set(ball, (counts.get(ball) ?? 0) + 1)
+  const kurt = KURT_BALL_NAMES.filter((name) => counts.has(name))
+  return {
+    counts: [...counts].map(([ball, n]) => ({ ball, n })).sort((a, b) => b.n - a.n || orderOf(a.ball) - orderOf(b.ball)),
+    kurt,
+    rack: kurt.length === KURT_BALL_NAMES.length,
   }
 }
 

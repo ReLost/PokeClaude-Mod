@@ -114,6 +114,7 @@ export const PL_REPLIES = {
 
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
+  "Kurt makes his balls of Apricorns, and each is thrown by itself at a wild mon it suits: /pokemon kurt.": 'Kurt robi swoje piłki z Apricornów, a każda leci sama w dzikiego mona, do którego pasuje: /pokemon kurt.',
   "Your garden's berries and Shuckle's juice go to the next feed: /pokemon feed.": 'Jagody z ogrodu i sok od Shuckle’a idą na następne karmienie: /pokemon feed.',
   'You have no {item}.': 'Nie masz: {item}.',
   'You have no {item}. /pokemon bag lists your items.': 'Nie masz: {item}. /pokemon bag wypisuje Twoje przedmioty.',
@@ -730,10 +731,10 @@ export const PL_REPLIES = {
   "Grandpa fell asleep again. I'll polish the balls before he wakes!": 'Dziadek znowu zasnął. Wypoleruję piłki, zanim się obudzi!',
   'Shh, he fell asleep waiting for Apricorns. I hope your mon finds some soon!': 'Ciii, zasnął, czekając na Apricorny. Oby Twój mon szybko jakieś znalazł!',
   'Grandpa says a ball polished with care shines brighter.': 'Dziadek mówi, że piłka polerowana z sercem błyszczy jaśniej.',
-  "Grandpa hasn't looked up from that golden ball all day. I made him tea.": 'Dziadek od rana nie odrywa wzroku od tego złotego balla. Zrobiłam mu herbatę.',
+  "Grandpa hasn't looked up from that golden ball all day. I made him tea.": 'Dziadek od rana nie odrywa wzroku od tej złotej piłki. Zrobiłam mu herbatę.',
   "He says the GS Ball is older than the town. I don't think he slept.": 'Mówi, że GS Ball jest starszy niż całe miasto. Chyba w ogóle nie spał.',
-  'His tea went cold again. That ball must be really special!': 'Herbata znowu mu wystygła. Ten ball musi być naprawdę wyjątkowy!',
-  "Grandpa's done with that golden ball! He wants to phone you.": 'Dziadek skończył z tym złotym ballem! Chce do Ciebie zadzwonić.',
+  'His tea went cold again. That ball must be really special!': 'Herbata znowu mu wystygła. Ta piłka musi być naprawdę wyjątkowa!',
+  "Grandpa's done with that golden ball! He wants to phone you.": 'Dziadek skończył z tą złotą piłką! Chce do Ciebie zadzwonić.',
   'Next: a {ball}, from a {item}': 'Następny: {ball}, z owocu {item}',
   'the color you hold most': 'kolor, którego masz najwięcej',
   'Your mon picks Apricorns at the Johto places with a tree, once a day each.': 'Twój mon zrywa Apricorny w miejscach Johto, gdzie rośnie drzewo, w każdym raz dziennie.',

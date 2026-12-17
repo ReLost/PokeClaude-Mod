@@ -32,8 +32,12 @@ export const ballNow = () => BALLS.findLast((ball) => badges() >= ball.badges)
 // legends, whom one holds for sure; its when is the Hall of Fame's, the story telling its own
 export const MASTER_FOR = ['mewtwo', 'mew', ...JOHTO_LEGENDARY]
 export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, when: 'with the Hall of Fame', does: "Kept for Mewtwo, Mew, and Johto's legends, whom it holds for sure, once" }
+// Every ball: the badges', the Master Ball, and Kurt's
+const ALL_BALLS = [...BALLS, MASTER_BALL, ...KURT_BALLS]
 // A ball by its name, a Poké Ball for none
-export const ballNamed = (name) => [...BALLS, MASTER_BALL, ...KURT_BALLS].find((b) => b.name === name) ?? BALLS[0]
+export const ballNamed = (name) => ALL_BALLS.find((b) => b.name === name) ?? BALLS[0]
+// Whether a name is a ball's, from 1.4.7, as a broken save may hold another
+export const isBallName = (name) => ALL_BALLS.some((b) => b.name === name)
 const masterBallsEarned = () => (isWon(S.story, 'silph') ? 1 : 0) + (S.league.fame.length > 0 ? 1 : 0) + (S.unown.fullAt !== null ? 1 : 0)
 const masterBallsLeft = () => masterBallsEarned() - S.masterBallsUsed
 export const hasMasterBall = () => masterBallsLeft() > 0

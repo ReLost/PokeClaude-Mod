@@ -48,11 +48,12 @@ const THRIFTY_ODDS = 3
 
 // The work toward the next ball after work so much at the helper's pace by name, on day, the last
 // ball made on madeDay, with an Apricorn held or not: as { progress, ball, spared }, ball whether one
-// is made, spared whether it keeps its Apricorn, random the roll for the thrifty knack
+// is made, spared whether it keeps its Apricorn, random the roll for the thrifty knack; none on a day
+// not past madeDay, as its keys sort, a clock set back included
 export function forgeWorked({ progress, work, name, day, madeDay, held, random }) {
   const done = progress + work * (forgeKnackOf(name) === 'quick' ? QUICK_PACE : 1)
   if (done < BALL_MS) return { progress: done, ball: false, spared: false }
-  if (!held || madeDay === day) return { progress: BALL_MS - 1, ball: false, spared: false }
+  if (!held || madeDay >= day) return { progress: BALL_MS - 1, ball: false, spared: false }
   return { progress: Math.min(done - BALL_MS, BALL_MS - 1), ball: true, spared: forgeKnackOf(name) === 'thrifty' && random() < 1 / THRIFTY_ODDS }
 }
 

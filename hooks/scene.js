@@ -35,7 +35,7 @@ import { walkStamps } from './trainerwalk.js'
 import { pastAt, pastStamps, scenePlace } from './past-art.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { kurtOpen, treeAt } from './apricorns.js'
-import { ordinal } from './texts.js'
+import { notedBall, ordinal } from './texts.js'
 import { t } from './i18n.js'
 import { celebrationStamps, dryUnder, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { legendFlash, legendShake, legendSince, legendSparkles } from './legendcome.js'
@@ -330,7 +330,7 @@ const ARC_PIXELS = 8
 // mon with no ball told or a ball no mon is set to come out of yet
 function partyShell(id) {
   const mon = S.crew.find((m) => m.id === id)?.mon
-  const ball = mon ? S.stats[mon]?.ball : null
+  const ball = mon ? notedBall(S.stats[mon]) : null
   if (!ball) return null
   const { top: R, mark: h } = ballNamed(ball)
   return { R, h }

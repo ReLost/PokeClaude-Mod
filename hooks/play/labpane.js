@@ -2,16 +2,19 @@
 // him walking about it, a visitor now and then, the hour and the weather in its window, his map of
 // the research, the incubator, the mon he studies, and the corkboard of those he studied, with what
 // the research grows there; the day's assignment, what to catch next, his tip
-// of the day, his rating of your Pokédex and the next one, the research desk as the Pokédex's goals
+// of the day, his rating of your Pokédex and the next one, the ball registry, the research desk as the Pokédex's goals
 // have it, the mon he studies (Lv. 6), his incubator (Lv. 8) and its helpers from your Box, the shelf of his Who's that Pokémon?
 // mons, and his notes, newest first. Your trophies and his study of your week are in your room. In a terminal, the same in words but
 // the picture, the shelf's mons, and the notes, which /pokemon oak lists.
 
 import { TICK_MS } from '../constants.js'
 import { SPRITES } from '../frames.js'
+import { KURT_BALL_NAMES, workshopShown } from '../apricorns.js'
 import { bagOf } from '../items.js'
+import { hasItemIcon, itemSvg } from '../item-icons.js'
+import { notedBall, shownBall } from '../texts.js'
 import { counted, journalDays } from '../journal.js'
-import { catchAdvice, INCUBATOR_UPGRADES, labGrowth, labTrophies, SPECIMEN_MS, studiedDay, studiedOf } from '../labwork.js'
+import { ballRegistry, catchAdvice, INCUBATOR_UPGRADES, labGrowth, labTrophies, SPECIMEN_MS, studiedDay, studiedOf } from '../labwork.js'
 import { BOARD_MOST, LAB_SIZE, labRoom, labSpots, RESEARCH_PER_PIN } from '../lab-art.js'
 import { isAway } from '../status.js'
 import { partyMons } from '../team.js'
@@ -40,7 +43,7 @@ import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
 import { loreShelfLine, loreShelfOf } from './lorequiz.js'
 import { isOpen } from '../trainerlevel.js'
-import { t, typeName } from '../i18n.js'
+import { itemName, t, typeName } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GOLD } from '../clients.js'
 import { LAB_PANE_ID } from './paneids.js'
@@ -112,8 +115,9 @@ function labScene(data) {
   }
 }
 
-// What the tab shows, read from the save: the day's tip, the rating, the research desk's lines,
-// the shelf newest first, this week's quiz mon while it waits for a guess, and his notes
+// What the tab shows, read from the save: the day's tip, the rating, the ball registry, the research
+// desk's lines, the shelf newest first, this week's quiz mon while it waits for a guess, and his
+// notes
 export async function labData($) {
   const now = await $.clock.now()
   const day = dayKey(now)
@@ -124,11 +128,13 @@ export async function labData($) {
   const names = boxNames()
   const studied = studiedOf(await $.store.get(SPECIMENS_KEY)).toReversed()
   const facts = research ? await researchFacts($) : null
+  const registry = { ...ballRegistry(names.map(shownBall)), old: names.some((name) => !notedBall(S.stats[name])) }
   return {
     now,
     assignment: await assignmentView($),
     advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get(BAG_KEY)), now }),
-    trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), rack: registry.rack },
+    registry,
     growth: labGrowth(S.researchedCount, dex, day),
     studied,
     // Each photo's kind's research as it stands, for its card
@@ -165,6 +171,53 @@ function ratingLines({ rated, caught }) {
   return [
     reached > 0 ? '“' + ratingWords(reached) + '”' : t('No rating yet: Professor Oak rates your Pokédex at {n} kinds caught.', { n: RATED_AT[0] }),
     ...(next && reached > 0 ? [t('Next rating at {n} kinds: {left} to go.', { n: next, left: next - caught })] : []),
+  ]
+}
+
+// Whether the registry shows Kurt's balls: once he gave his box, or one of them is in yours
+const kurtRowShown = (kurt) => workshopShown() || kurt.length > 0
+// The registry in a line, for the terminal: each ball and its count, most first, and the kinds of
+// Kurt's held once his row shows
+function registryLine({ counts, kurt }) {
+  const balls = counts.map(({ ball, n }) => itemName(ball) + ' ' + n).join(', ')
+  return '⚪ ' + balls + (kurtRowShown(kurt) ? ' · 🍑 ' + t("Kurt's balls in your Box: {n} of {all}", { n: kurt.length, all: KURT_BALL_NAMES.length }) : '')
+}
+// The ball registry, from 1.4.7, its frame gold once the rack hangs: the Box's mons by the ball each
+// rests in, most first, a bar each of the most; under them, once Kurt gave his box or one of his
+// balls is in it, his seven balls, those not in the Box faded, and the rack once all are; those of
+// before the balls were noted said to count as Poké Balls
+const REGISTRY_BAR = 12
+const REGISTRY_BALL_PX = 18
+function registryRows(elements, { counts, kurt, rack, old }) {
+  const { Box, Svg, Text } = elements
+  const icon = (ball, faded = false) => (hasItemIcon(ball) ? [Svg({ source: itemSvg(ball, { faded }), alt: faded ? t('{ball}, not in your Box yet', { ball: itemName(ball) }) : itemName(ball), width: REGISTRY_BALL_PX, height: REGISTRY_BALL_PX })] : [])
+  const most = counts[0]?.n ?? 0
+  const width = Math.max(0, ...counts.map(({ ball }) => cellsOf(itemName(ball)))) + 1
+  const row = ({ ball, n }) =>
+    Box({
+      flexDirection: 'row',
+      gap: 1,
+      alignItems: 'center',
+      children: [
+        ...icon(ball),
+        Box({ width, flexShrink: 0, children: [Text({ children: [itemName(ball)] })] }),
+        Text({ color: FRAME_GOLD, children: ['■'.repeat(Math.max(1, Math.round((n / most) * REGISTRY_BAR)))] }),
+        Text({ bold: true, children: [String(n)] }),
+      ],
+    })
+  const total = counts.reduce((sum, { n }) => sum + n, 0)
+  const kurtRows = kurtRowShown(kurt)
+    ? [
+        Text({ children: ['🍑 ' + t("Kurt's balls in your Box: {n} of {all}", { n: kurt.length, all: KURT_BALL_NAMES.length })] }),
+        Box({ flexDirection: 'row', gap: 1, children: KURT_BALL_NAMES.flatMap((ball) => icon(ball, !kurt.includes(ball))) }),
+        ...(rack ? [Text({ color: FRAME_GOLD, children: ['🏆 ' + t("Every ball of Kurt's in your Box! Professor Oak hangs a ball rack on his wall.")] })] : []),
+      ]
+    : []
+  return [
+    Text({ children: [counts.length === 1 ? t('Your Box holds one kind of ball: {ball}.', { ball: itemName(counts[0].ball) }) : t('{n} mons in your Box rest in {kinds} kinds of balls.', { n: total, kinds: counts.length })] }),
+    ...counts.map(row),
+    ...kurtRows,
+    ...(old ? [Text({ dimColor: true, children: [t('Old mons, caught before their ball was noted, count as Poké Balls.')] })] : []),
   ]
 }
 
@@ -236,6 +289,7 @@ const SPOT_CARDS = {
     return ['📌 ' + name + ' · ' + studiedDay(one), '📝 ' + t(one.note, { name }), ...(data.photoResearch[i] ? [data.photoResearch[i]] : []), t('👆 A click opens its Pokédex entry.')]
   },
   board: (data) => [data.studied.length > 0 ? t('📌 His corkboard: the mons he studied, {n} so far.', { n: data.studied.length }) : t('📌 His corkboard waits for the mons he studies.')],
+  rack: () => ['🏆 ' + t("Every ball of Kurt's in your Box! Professor Oak hangs a ball rack on his wall.")],
   wall: (data) => [t('🗺️ His map of Kanto: a pin for every {n} kinds researched.', { n: RESEARCH_PER_PIN }), ...ratingLines(data).map((line) => '📕 ' + line)],
   desk: (data) => ['🖥️ ' + t('His research desk'), ...assignmentLines(data).map((line) => '📋 ' + line), ...data.research],
   balls: (data) => ['🎯 ' + t('What to catch next'), ...data.advice],
@@ -269,6 +323,7 @@ export function labText(data) {
     ...data.advice,
     '💡 ' + data.tip,
     ...ratingLines(data),
+    ...(data.registry.counts.length > 0 ? [registryLine(data.registry)] : []),
     ...data.research,
     ...(isOpen('specimen') ? specimenLines(data) : []),
     ...(isOpen('specimen') && data.specimen?.until === null ? [t('/pokemon specimen send sends it.')] : []),
@@ -374,6 +429,7 @@ export function labScreen(elements, data, columns) {
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
+      ...(data.registry.counts.length === 0 ? [] : [tabFold(elements, { name: 'lab-balls', title: '⚪ ' + t('BALL REGISTRY'), framed: true, frame: data.registry.rack ? FRAME_GOLD : undefined }, registryRows(elements, data.registry))]),
       ...deskRows(elements, data, columns),
       ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary', frame: FRAME_GOLD }])] : [] }) : []),
       ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns, after: helperRows(elements, data) }) : []),
@@ -397,5 +453,5 @@ export function labScreen(elements, data, columns) {
 
 // The Lab's folds, its sections and the incubator's registers, one open at a time
 export function labFolds() {
-  return { ...tabFolds(['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes']), ...Object.fromEntries(INCUBATOR_ROLES.map((role) => [role, roleFold('incubatorRegisterOpen', role)])) }
+  return { ...tabFolds(['lab-balls', 'lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes']), ...Object.fromEntries(INCUBATOR_ROLES.map((role) => [role, roleFold('incubatorRegisterOpen', role)])) }
 }

@@ -25,7 +25,7 @@ import { lettersCaught } from '../unown.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { forgeShare } from '../forgework.js'
 import { S } from '../state.js'
-import { heldApricorns } from '../apricorns.js'
+import { heldApricorns, WORKSHOP_FOLD } from '../apricorns.js'
 import { mapLegendSvg } from '../map-art.js'
 import { mapRegion, regionMap } from './mapview.js'
 import { goldSilver } from '../johto.js'
@@ -429,7 +429,7 @@ let hpSeen = null
 let minuteSeen = null
 // Keys written as work goes, a turn's or a tool call's, too often to draw a tab again for each:
 // the tabs that show them look again once a minute
-const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY, COURIER_WORK_KEY], [PARTY_PANE_ID]: [CENTER_WORK_KEY], [GYMS_PANE_ID]: [DOJO_WORK_KEY], [BAG_PANE_ID]: [DAY_KEY, FORGE_WORK_KEY] }
+const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY, GARDEN_WORK_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY, GARDEN_WORK_KEY, COURIER_WORK_KEY], [PARTY_PANE_ID]: [CENTER_WORK_KEY], [GYMS_PANE_ID]: [DOJO_WORK_KEY], [BAG_PANE_ID]: [FORGE_WORK_KEY] }
 // Of a key written with every tending, only what those tabs show of it: the herbarium's gold cards
 // The couriers' work changes each turn one flies; the room shows who flies and how they're picked,
 // the mailbox's flag, and the scout
@@ -440,8 +440,9 @@ const MINUTE_VIEWS = {
   [CENTER_WORK_KEY]: (work) => [work?.roles?.normal?.helper, work?.roles?.normal?.auto],
   // The dojo's partner works each turn and its trainee grows; the Gyms tab shows who spars and trains
   [DOJO_WORK_KEY]: (work) => [work?.roles?.fighting?.helper, work?.roles?.fighting?.auto, work?.trainee],
-  // Kurt's forge's helper works each turn too; the Bag's workshop shows who works and today's ball
-  [FORGE_WORK_KEY]: (work) => [work?.roles?.steel?.helper, work?.roles?.steel?.auto, work?.made?.day, forgeShare(work?.made)],
+  // Kurt's forge's helper works each turn too; the Bag's workshop shows who works and today's ball,
+  // and how far the next has come while the workshop is open
+  [FORGE_WORK_KEY]: (work) => [work?.roles?.steel?.helper, work?.roles?.steel?.auto, work?.made?.day, S.tabsOpen.includes(WORKSHOP_FOLD) ? forgeShare(work?.made) : null],
 }
 const minuteView = (key, value) => (Object.hasOwn(MINUTE_VIEWS, key) ? MINUTE_VIEWS[key](value) : value)
 const minuteKeysSeen = new Map()

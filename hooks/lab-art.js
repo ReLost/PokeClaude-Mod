@@ -8,6 +8,7 @@
 // It's drawn as a back layer that changes slowly, a front layer of what moves, and a light over
 // both at night; each is kept once made. play/labroom.js moves the scene; this draws it.
 
+import { KURT_BALLS } from './apricorns.js'
 import { stamp } from './art.js'
 import { EGG, eggColors } from './egg.js'
 import { SPRITES } from './frames.js'
@@ -65,8 +66,9 @@ export const labLook = (frame) => ({ blink: frame % BLINK_EVERY === BLINK_AT, st
 
 // His research on the back wall: a map of Kanto, a pin at a place for every RESEARCH_PER_PIN kinds
 // researched, in the journey's order; and his rating of your Pokédex as posters under it, bronze,
-// silver, and gold at so many kinds caught, and blue with a star once enough are researched. Your
-// trophies, the badges, the cup, the fossils, and the legends, stand in your room.
+// silver, and gold at so many kinds caught, and blue with a star once enough are researched; from
+// 1.4.7, once every ball of Kurt's rests in your Box, a ball rack under the window, his seven balls
+// on it. Your trophies, the badges, the cup, the fossils, and the legends, stand in your room.
 export const RESEARCH_PER_PIN = 6
 const MAP_SIZE = [17, 9]
 const POSTER = (mark) => ['ppppp', 'p111p', 'p1' + mark + '1p', 'p111p', 'ppppp']
@@ -80,10 +82,22 @@ function researchMap(researched) {
     Array.from({ length: w }, (_, x) => (y === 0 || y === h - 1 || x === 0 || x === w - 1 ? 'B' : pins.has(x + ',' + y) ? 'R' : x + y < 5 || x > w - 4 + (y % 2) ? 'a' : 'o')).join(''),
   )
 }
+const RACK_AT = [14, 31]
+const RACK = ['p'.repeat(36), 'q'.repeat(36), '.qq' + '.'.repeat(30) + 'qq.', '..q' + '.'.repeat(30) + 'q..']
+const RACK_INKS = { p: 0xb07840, q: 0x7a5028 }
+const RACK_BALL = ['.tt.', 'tmmt', 'zzzz', '.ww.']
+function rackStamps() {
+  const [x, y] = RACK_AT
+  return [
+    ...KURT_BALLS.map((ball, i) => stamp(x + 1 + i * 5, y, RACK_BALL, { t: ball.top, m: ball.mark, z: 0x313131, w: 0xf4f4f8 })),
+    stamp(x, y + RACK_BALL.length, RACK, RACK_INKS),
+  ]
+}
 function trophyStamps(trophies) {
   if (!trophies) return []
-  const { posters, research, researched } = trophies
+  const { posters, research, researched, rack } = trophies
   return [
+    ...(rack ? rackStamps() : []),
     stamp(48, 6, researchMap(researched), INKS),
     ...posters.flatMap((up, i) => (up ? [stamp(49 + (i % 2) * 8, 18 + Math.floor(i / 2) * 7, POSTER('r'), { ...INKS, p: POSTER_INKS[i] })] : [])),
     ...(research ? [stamp(57, 25, POSTER('y'), { ...INKS, p: INKS.n })] : []),
@@ -294,7 +308,7 @@ export function labRoom(scene) {
 // What a pointer may rest on in the scene, each as a box, x, y, width and height, those in front
 // first, as the first box the pointer is in takes it: each photo on the corkboard by its place, the
 // telescope, the incubator, the mon on the examination table, the tanks, the desk, the table of Poké
-// Balls, the bookshelf, his map and posters, and the rest of the corkboard
+// Balls, the bookshelf, the ball rack once it hangs, his map and posters, and the rest of the corkboard
 export function labSpots(scene) {
   // Oak and a visitor first, as they stand in front of the stations
   const people = [['oak', scene.oak], ['visitor', scene.visitor]].filter(([, who]) => who && (!who.mon || SPRITES[who.mon])).map(([thing, who]) => {
@@ -314,6 +328,7 @@ export function labSpots(scene) {
     { thing: 'desk', box: [DESK_AT[0], DESK_AT[1] - 12, TABLE[0].length, TABLE.length + 12] },
     { thing: 'balls', box: [BALL_TABLE_AT[0], BALL_TABLE_AT[1] - BALL.length, TABLE[0].length, TABLE.length + BALL.length] },
     { thing: 'shelf', box: [...SHELF_AT, BOOKSHELF[0].length, BOOKSHELF.length] },
+    ...(scene.trophies?.rack ? [{ thing: 'rack', box: [...RACK_AT, RACK[0].length, RACK_BALL.length + RACK.length] }] : []),
     ...(scene.trophies ? [{ thing: 'wall', box: [48, 6, MAP_SIZE[0], 26] }] : []),
     { thing: 'board', box: [...BOARD_AT, BOARD[0].length, BOARD.length] },
   ]
