@@ -10,7 +10,7 @@ import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
 import { ballNamed } from './keyitems.js'
 import { xpAt } from './levels.js'
-import { SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
+import { GRANDDAUGHTER_LINES, SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 
@@ -298,12 +298,47 @@ test("the Bag tab's workshop shows Kurt hammering the ball he makes today and th
   expect(drawn).toContain('#f08ab8')
   expect(drawn).toContain('#2e8ad0')
   expect(drawn).toContain('attributeName=\\"opacity\\"')
+  // At work he has no granddaughter by
+  expect(drawn).not.toContain('#e8783a')
+  expect(await run($, 'kurt')).not.toContain('👧')
+})
+
+test("with a ball of a day before waiting to be given and no Apricorn, Kurt neither works nor dozes, his granddaughter away", { timeoutMs: 60000 }, async ($, on) => {
+  const waiting = { met: yesterday, box: {}, picked: { 'Azalea Town': today }, kurt: { making: { ball: 'Lure Ball', day: yesterday } } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns: waiting }), {}, { now: NOON })
+  expect(await run($, 'kurt')).not.toContain('👧')
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).not.toContain('#e8783a')
+})
+
+test("once Kurt is done with the GS Ball, till he calls, his granddaughter says so, not that he studies it", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  await startedWith($, on, atAzalea({ apricorns, celebi: { kurtAt: NOON - (KURT_DAYS + 1) * DAY - 1000 } }), {}, { now: NOON })
+  const said = await run($, 'kurt')
+  expect(said).toContain('🔍 ' + STUDY_LINES[KURT_DAYS])
+  expect(said).toContain('👧 ' + GRANDDAUGHTER_LINES.studied[0])
+})
+
+test("while Kurt dozes with no Apricorn his granddaughter polishes a ball by the bench and says a line of the day", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: {}, made: { 'Level Ball': 1 }, picked: { 'Azalea Town': today } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: NOON })
+  expect(await run($, 'kurt')).toContain('👧 ' + GRANDDAUGHTER_LINES.dozing[dayNumber(NOON) % GRANDDAUGHTER_LINES.dozing.length])
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).toContain('#e8783a')
 })
 
 test("while Kurt studies the GS Ball his workshop shows it on the anvil and tells a line of each day, none once he gave it back", { timeoutMs: 60000 }, async ($, on) => {
   const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
   const { saved, clock } = await startedWith($, on, atAzalea({ apricorns, celebi: { kurtAt: NOON - DAY - 1000 } }), {}, { now: NOON })
-  expect(await run($, 'kurt')).toContain('🔍 Kurt hears something stir inside the GS Ball, like leaves in the wind.')
+  const said = await run($, 'kurt')
+  expect(said).toContain('🔍 Kurt hears something stir inside the GS Ball, like leaves in the wind.')
+  // His granddaughter brings him tea, her line before his
+  const tea = '👧 ' + GRANDDAUGHTER_LINES.studying[dayNumber(NOON) % GRANDDAUGHTER_LINES.studying.length]
+  expect(said.indexOf(tea)).toBe(0)
   const bag = await mount($, 'bag', 'Bag')
   await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
   await clock.advance(100)
@@ -403,6 +438,9 @@ test("with debug on, /pokemon kurt preview shows Kurt's workshop in the Bag befo
   expect(saved.apricorns).toBeUndefined()
   await clock.advance(100)
   expect(JSON.stringify(await bag.drawn())).not.toContain("KURT'S WORKSHOP")
+  // Kurt dozing with nothing held, his granddaughter by
+  saved.debug = true
+  expect(await run($, 'kurt preview doze')).toContain('👧 ')
 })
 
 test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000 }, async ($, on) => {

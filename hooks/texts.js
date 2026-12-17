@@ -571,7 +571,7 @@ const DEBUG_HELP = ['Debug', [
   ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['errand try <trade>|try off', "Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is"],
-  ['kurt preview [what]|off', "Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), and night; off ends it"],
+  ['kurt preview [what]|off', "Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), night, and doze (no Apricorn); off ends it"],
   ['debug', 'Turn debug off'],
 ]]
 

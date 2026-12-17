@@ -1,8 +1,8 @@
 // Kurt's workshop in Azalea Town, in pixels: its forge, its glow wider and its planks darker at
 // night, Kurt by his bench, hammering the ball he is making on an anvil, dozing with no Apricorn to
 // make one of, or studying the GS Ball set on it, a shelf of each ball he ever made, the helper
-// working the fire, and every other day, once Team Rocket is gone from the Slowpoke Well, a Slowpoke
-// dozing in the open doorway.
+// working the fire, every other day, once Team Rocket is gone from the Slowpoke Well, a Slowpoke
+// dozing in the open doorway, and while Kurt dozes or studies, his granddaughter by the bench.
 import { APRICORN_INKS, KURT_BALLS } from './apricorns.js'
 import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
@@ -214,19 +214,42 @@ function slowpokeZs() {
   const big = stampsPaths([stamp(14, 0, BIG_Z, Z_INKS)], W, H)
   return inTurn(small, big)
 }
+// Kurt's granddaughter, from 1.4.6, 12 by 13: dark pigtails, an orange dress under a white apron,
+// her hands before her; while Kurt dozes, polishing a ball of his in them, a glint on it here and
+// then there, and while he studies the GS Ball, holding out a cup of tea to him, its steam rising
+const GIRL = [
+  '...hhhhhh...', '..hHhhhhHh..', 'hhhssssssshh', 'hh.skssks.hh', 'h..ssssss..h', '...ssmss....', '..DDDAADDD..',
+  '.DDDDAADDDD.', '.DsAAAAAAsD.', '..DAAAAAAD..', '.DDdDDDDdDD.', '...ss..ss...', '...BB..BB...',
+]
+const GIRL_INKS = { h: 0x5a3020, H: 0x7a4830, s: 0xf2c8a0, k: 0x2a2a2a, m: 0xc05050, D: 0xe8783a, d: 0xb85828, A: 0xf4f0e6, B: 0x6a3a2a }
+const GIRL_AT = { polishing: [47, 30], tea: [40, 30] }
+const CUP = ['wwwww', 'wcccw', '.www.']
+const CUP_INKS = { w: 0xf4f4f8, c: 0x9a6a3a }
+const STEAM = [['.v.', 'v..', '.v.'], ['v..', '.v.', 'v..']]
+const STEAM_INKS = { v: 0xe8e8f0 }
+function granddaughterPaths(studying) {
+  const [W, H] = WORKSHOP_SIZE
+  const paths = (x, y, rows, inks) => stampsPaths([stamp(x, y, rows, inks)], W, H)
+  if (studying) {
+    const [x, y] = GIRL_AT.tea
+    return paths(x, y, GIRL, GIRL_INKS) + paths(x - 3, y + 7, CUP, CUP_INKS) + inTurn(paths(x - 2, y + 2, STEAM[0], STEAM_INKS), paths(x - 2, y + 2, STEAM[1], STEAM_INKS))
+  }
+  const [x, y] = GIRL_AT.polishing
+  return paths(x, y, GIRL, GIRL_INKS) + paths(x + 3, y + 6, SHELF_BALL, shelfInks(KURT_BALLS[0])) + inTurn(paths(x + 6, y + 4, GLINT, HAMMER_INKS), paths(x + 2, y + 7, GLINT, HAMMER_INKS))
+}
 // The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying, slowpoke }:
 // the helper at the forge as { name, variant } or null, whether it is night, the ball Kurt is making
 // or null, whether he dozes, the names of the balls he ever made, whether he studies the GS Ball, and
-// whether a Slowpoke dozes in the open door; Kurt at his bench in front, the first stamp drawn on
-// top, the Slowpoke behind him, then the GS Ball, his work or his Zs, the Slowpoke's, and the helper
-// in front of all. Each kept once made.
+// whether a Slowpoke dozes in the open door; Kurt at his bench in front, the first stamp drawn on top,
+// the Slowpoke behind him, then the GS Ball, his work or his Zs, the Slowpoke's, his granddaughter by
+// the bench while he dozes or studies, and the helper in front of all. Each kept once made.
 const scenes = new Map()
 export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false, slowpoke = false } = {}) {
   const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying, slowpoke].join('|')
   return kept(scenes, key, () => {
     const rows = workshopRows({ night, working: Boolean(making) && !studying, doorOpen: slowpoke })
     const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...(slowpoke ? [slowpokeStamp()] : []), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
-    const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (slowpoke ? slowpokeZs() : '') + (helper ? helperPaths(helper) : '')
+    const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (slowpoke ? slowpokeZs() : '') + (dozing || studying ? granddaughterPaths(studying) : '') + (helper ? helperPaths(helper) : '')
     return more ? shop.replace('</svg>', more + '</svg>') : shop
   })
 }

@@ -183,6 +183,30 @@ export const SLOWPOKE_LINES = [
   "The Slowpoke in the doorway hasn't moved all day. Kurt lets it be.",
   "Kurt says a Slowpoke's yawn brings rain to Azalea Town, so the town is glad of it.",
 ]
+// Kurt's granddaughter's words, from 1.4.6, one a day in turn: while he dozes, while he studies the
+// GS Ball, and once he is done with it till he calls
+export const GRANDDAUGHTER_LINES = {
+  dozing: [
+    "Grandpa fell asleep again. I'll polish the balls before he wakes!",
+    'Shh, he fell asleep waiting for Apricorns. I hope your mon finds some soon!',
+    'Grandpa says a ball polished with care shines brighter.',
+  ],
+  studying: [
+    "Grandpa hasn't looked up from that golden ball all day. I made him tea.",
+    "He says the GS Ball is older than the town. I don't think he slept.",
+    'His tea went cold again. That ball must be really special!',
+  ],
+  studied: ["Grandpa's done with that golden ball! He wants to phone you."],
+}
+// Kurt dozing: no ball made today or waiting, and no Apricorn held to make the next of
+const kurtDozes = (apricorns) => !apricorns.kurt.making && nextColor(apricorns) === null
+// His granddaughter's line today, by his study's day or the Apricorns shown: while he studies the GS
+// Ball, or is done with it, or dozes, as the workshop draws her then, or null while he works and she's
+// away
+function granddaughterLine(apricorns, study) {
+  const lines = study === STUDY_LINES.length ? GRANDDAUGHTER_LINES.studied : study !== null ? GRANDDAUGHTER_LINES.studying : kurtDozes(apricorns) ? GRANDDAUGHTER_LINES.dozing : null
+  return lines ? lines[dayNumber(S.nowMs) % lines.length] : null
+}
 // The Slowpoke's visit, every other day once Team Rocket is beaten at the Slowpoke Well: its number,
 // the calendar day halved, so each visit's line is the next, or null on a day it stays away; in a
 // preview, its first visit as asked
@@ -191,9 +215,10 @@ function slowpokeVisit() {
   const day = dayNumber(S.nowMs)
   return isWon(S.story, 'slowpoke') && day % 2 === 0 ? day / 2 : null
 }
-// Kurt's work in words: his study of the GS Ball while it is his, the Slowpoke in his doorway on its
-// days, the ball he is making, ready at your next turn once its day is over, and the next one's
-// color, the one picked by hand said to wait while none of it is held
+// Kurt's work in words: his granddaughter's line while she's by, his study of the GS Ball while it is
+// his, the Slowpoke in his doorway on its days, the ball he is making, ready at your next turn once
+// its day is over, and the next one's color, the one picked by hand said to wait while none of it is
+// held
 function kurtLines() {
   const apricorns = shownApricorns()
   const { kurt, box } = apricorns
@@ -206,7 +231,9 @@ function kurtLines() {
     : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
   const study = studyShown()
   const visit = slowpokeVisit()
+  const granddaughter = granddaughterLine(apricorns, study)
   return [
+    granddaughter === null ? '' : '👧 ' + t(granddaughter),
     study === null ? '' : '🔍 ' + t(STUDY_LINES[study - 1]),
     visit === null ? '' : '💤 ' + t(SLOWPOKE_LINES[visit % SLOWPOKE_LINES.length]),
     making,
@@ -216,12 +243,13 @@ function kurtLines() {
   ].filter(Boolean)
 }
 
-// /pokemon kurt preview [slowpoke] [study] [night] or off, while debug is on: Kurt's workshop in the
-// Bag, unfolded, as though his box were yours, a few Apricorns held, a Level Ball on the anvil, four
-// balls on the shelf and a Steel helper at the fire, the forge's own while one works, the Slowpoke,
-// the GS Ball or the night as asked, for this session alone; its color picks change it alone, and
-// nothing of Kurt's is saved, the workshop's fold opened alone
-const PREVIEW_WORDS = ['slowpoke', 'study', 'night']
+// /pokemon kurt preview [slowpoke] [study] [night] [doze] or off, while debug is on: Kurt's workshop
+// in the Bag, unfolded, as though his box were yours, a few Apricorns held, a Level Ball on the
+// anvil, four balls on the shelf and a Steel helper at the fire, the forge's own while one works, the
+// Slowpoke, the GS Ball, the night, or Kurt dozing with no Apricorn held and nothing on the anvil, as
+// asked, for this session alone; its color picks change it alone, and nothing of Kurt's is saved, the
+// workshop's fold opened alone
+const PREVIEW_WORDS = ['slowpoke', 'study', 'night', 'doze']
 const PREVIEW_HELPER = 'magnemite'
 // The GS Ball's study day a preview shows, in the middle of it
 const PREVIEW_STUDY_DAY = 2
@@ -241,7 +269,8 @@ async function previewCommand($, rest) {
   const today = dayKey(S.nowMs)
   const box = { Red: 3, Blue: 2, Yellow: 1, Pink: 2, Black: 1 }
   const made = { 'Level Ball': 2, 'Lure Ball': 1, 'Moon Ball': 1, 'Heavy Ball': 1 }
-  const apricorns = apricornsOf({ met: today, box, made, kurt: { next: null, making: { ball: 'Level Ball', day: today } } })
+  const dozing = words.includes('doze')
+  const apricorns = apricornsOf({ met: today, box: dozing ? {} : box, made, kurt: { next: null, making: dozing ? null : { ball: 'Level Ball', day: today } } })
   S.kurtPreview = { apricorns, ...Object.fromEntries(PREVIEW_WORDS.map((word) => [word, words.includes(word)])) }
   await unfold($, TABS_OPEN_KEY, WORKSHOP_FOLD)
   panesChanged()
@@ -280,7 +309,7 @@ function workshopScene() {
     helper: helper ? { name: helper, variant: variantOf(helper) } : null,
     night: Boolean(S.kurtPreview?.night) || skyOf(S.nowMs) === 'night',
     making: kurt.making?.day === dayKey(S.nowMs) ? kurt.making.ball : null,
-    dozing: !kurt.making && nextColor(apricorns) === null,
+    dozing: kurtDozes(apricorns),
     shelf: KURT_BALL_NAMES.filter((name) => made[name] > 0),
     studying: studyShown() !== null,
     slowpoke: slowpokeVisit() !== null,
@@ -288,7 +317,8 @@ function workshopScene() {
 }
 
 // The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench and
-// his forge's helper at the fire, his study of the GS Ball while it is his, the Slowpoke in his
+// his forge's helper at the fire, his granddaughter's line while she's by, his study of the GS Ball
+// while it is his, the Slowpoke in his
 // doorway on its days, what he is making and next, the next ball's color picked as a radio button,
 // auto first, among the colors held, and the forge's helpers
 const AUTO_KEY = 'bag-kurt-auto'

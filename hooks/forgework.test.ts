@@ -88,11 +88,16 @@ test('Kurt hammers the ball he is making, dozes with nothing to make, and shelve
   expect(workshopSvg()).not.toContain('attributeName="opacity"')
   expect(workshopSvg({ shelf: ['Love Ball'] })).toContain('#f08ab8')
   expect(workshopSvg({ night: true })).not.toBe(workshopSvg())
-  // The GS Ball on the anvil while he studies it, glinting in turn, in place of his work
+  // The GS Ball on the anvil while he studies it, glinting in turn, in place of his work, his
+  // granddaughter's tea steaming in turn by it
   const studying = workshopSvg({ studying: true, making: 'Lure Ball' })
   expect(studying).toContain('#eef0f6')
   expect(studying).not.toContain('#2e8ad0')
-  expect(studying.match(/attributeName="opacity"/g)?.length).toBe(2)
+  expect(studying).toContain('#9a6a3a')
+  expect(studying.match(/attributeName="opacity"/g)?.length).toBe(4)
+  // While he dozes she polishes a ball, its glint in turn with his Zs
+  expect(workshopSvg({ dozing: true })).toContain('#e8783a')
+  expect(workshopSvg({ making: 'Lure Ball' })).not.toContain('#e8783a')
   // The Slowpoke dozing in the open doorway, the grass outside seen, its Zs in turn
   const slowpoke = workshopSvg({ slowpoke: true })
   expect(slowpoke).toContain('#6aa850')

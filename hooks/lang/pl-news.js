@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.6
+  "Kurt's granddaughter": 'Wnuczka Kurta',
+  "👧 When Kurt naps or is lost in his studies, his granddaughter looks after the workshop, and has a word for you each day.": '👧 Gdy Kurt drzemie albo pochłaniają go badania, warsztatu dogląda jego wnuczka, a każdego dnia ma dla Ciebie słówko.',
   // 1.4.5
   "A guest at Kurt's": 'Gość u Kurta',
   "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.": '💎 Kamienie ewolucji są teraz rzadkie: znajdziesz je czasem w miejscach, gdzie leżą, także w sześciu miejscach Johto, i w skorupce niepospolitego jajka, już nie z Bugów, sal, złapań, zadań ani badań.',
