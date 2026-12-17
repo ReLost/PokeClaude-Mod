@@ -10,7 +10,7 @@ import { COZY_SETTINGS, currentMode } from './modes.js'
 import { andList, displayName, orList, withArticle } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
-  nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
+  nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, ribbonTitle, stoneButtonLevel, togetherOf, tricksOf, xpOf,
 } from './records.js'
 import { placeByName, placeOfKey } from './routes.js'
 import { MONS } from './sprites.js'
@@ -25,7 +25,7 @@ import { caughtShiny, hasGlyph, isFull, lettersCaught, panelLetters, panelOpen, 
 import { fullDate, pad2, shortDate } from './dates.js'
 import { ITEMS, itemUse } from './items.js'
 import { errandsAhead, storyAhead } from './ahead.js'
-import { keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { BALLS, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { lootLines } from './story.js'
 import { rodText } from './fishing.js'
 
@@ -150,12 +150,12 @@ export function metAt(name, dex) {
 
 // The Box card's diary of a mon, like ["Met on Sep 3, 2026", "Together: 41 h of work over
 // 23 days, 212 turns", "Favorite place: 🌲 Viridian Forest", "🎀 Work Ribbon", "Caught in a
-// Moon Ball"], its time counted from the turns it was on show or a buddy for, the ball told for one
-// caught since mons keep theirs. Cozy mode leaves the place and the ribbons out.
-export function diaryLines(name, dex) {
+// Moon Ball"], its time counted from the turns it was on show or a buddy for, and its ball unless
+// asked not to, as the Box tells it by the name. Cozy mode leaves the place and the ribbons out.
+export function diaryLines(name, dex, { ball = true } = {}) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
-  const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => t('{ribbon} Ribbon', { ribbon: t(ribbon.name) })) : []
+  const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map(ribbonTitle) : []
   const [favorite] = Object.entries(together?.places ?? {}).filter(([key, ms]) => placeOfKey(key) && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
   const place = favorite && !S.cozy ? placeOfKey(favorite[0]) : null
   return [
@@ -165,12 +165,18 @@ export function diaryLines(name, dex) {
       : null,
     place ? t('Favorite place: {place}', { place: place.icon + ' ' + place.name }) : null,
     ribbons.length > 0 ? '🎀 ' + ribbons.join(', ') : null,
-    ballLine(S.stats[name]?.ball),
+    ball ? caughtLine(name) : null,
   ].filter(Boolean)
 }
 
-// The ball a mon was caught in, in words, none for one from before mons kept theirs
-const ballLine = (ball) => (typeof ball === 'string' ? t('Caught in {a} {ball}', { a: ball === 'Ultra Ball' ? 'an' : 'a', ball: itemName(ball) }) : null)
+// The ball a mon was caught in, one from before mons kept theirs a Poké Ball, the one its party ball
+// shows, from 1.4.5; none for a guest
+export const shownBall = (name) => (S.stats[name]?.guest ? null : S.stats[name]?.ball ?? BALLS[0].name)
+// That ball in words
+export function caughtLine(name) {
+  const ball = shownBall(name)
+  return ball ? t('Caught in {a} {ball}', { a: ball === 'Ultra Ball' ? 'an' : 'a', ball: itemName(ball) }) : null
+}
 
 // An evolution in words, one into a kind your box holds already, which it can't take, marked
 const heldWords = (mon) => t(hasRunAway(mon) ? 'yours ran away' : 'you have one already')
@@ -565,6 +571,7 @@ const DEBUG_HELP = ['Debug', [
   ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['errand try <trade>|try off', "Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is"],
+  ['kurt preview [what]|off', "Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), and night; off ends it"],
   ['debug', 'Turn debug off'],
 ]]
 

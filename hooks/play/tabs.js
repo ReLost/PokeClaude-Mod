@@ -33,7 +33,7 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { beforeAt, beforeLabel, groupsOf, headlineOf, NEWS, newsFitting, newsText, sinceNews } from '../news.js'
-import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
+import { bagText, berryTitle, caughtLine, diaryLines, diplomaLine, monCard, panelWords, settingsText, shownBall } from '../texts.js'
 import { caughtShiny, GLYPHS, hasGlyph, isFull, LETTERS, letterName, lettersCaught, PANELS, reportGlyphs } from '../unown.js'
 import { panelCluesOf } from './unown.js'
 import { letterKey } from '../unown-art.js'
@@ -1145,7 +1145,7 @@ export function registerTabs(on) {
     const binned = letsGo && !isDead(picked.key) && !hasRunAway(picked.key) && binTakes(released, picked.key, S.stats[picked.key])
     const card = picked
       ? [
-          Box({ flexDirection: 'row', gap: 1, children: [Box({ flexDirection: 'column', flexShrink: 1, children: [...monCard(picked.key, bag), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }), ...caughtBall(elements, S.stats[picked.key]?.ball)] }),
+          ...boxCardBody(elements, picked.key, { bag, dex, story }),
           ...(states.length > 0 ? [Text({ color: 'success', children: [states.join(' · ')] })] : []),
           buttonsClient(elements, 'box-actions', [
             ...(into ? [{ key: 'box-evolve-' + picked.key, label: t('✨ Evolve into {mon}', { mon: displayName(into) }), variant: 'primary' }] : []),
@@ -1304,7 +1304,23 @@ export function registerTabs(on) {
   })
 }
 
-// The ball a mon was caught in by its card, one with a picture of its own, as the Poké Ball has none
+// The card of the mon picked, from 1.4.5: its name and level by the ball it was caught in, then how
+// it is and what you've been through together, side by side, one under the other in a narrow pane
+const CARD_COLUMN_CELLS = 28
+function boxCardBody(elements, name, { bag, dex, story }) {
+  const { Box, Text } = elements
+  const [title, ...state] = monCard(name, bag)
+  const together = [...diaryLines(name, dex, { ball: false }), ...(typeof story === 'string' ? [story] : [])]
+  const caught = caughtLine(name)
+  const column = (heading, lines) =>
+    Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: CARD_COLUMN_CELLS, children: [Text({ bold: true, dimColor: true, children: [heading] }), ...lines.map((line) => Text({ children: [line] }))] })
+  return [
+    Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, alignItems: 'center', children: [Text({ bold: true, children: [title] }), ...caughtBall(elements, shownBall(name)), ...(caught ? [Text({ dimColor: true, children: [caught] })] : [])] }),
+    Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, rowGap: 1, children: [column(t('📊 State'), state), ...(together.length > 0 ? [column(t('📖 Together'), together)] : [])] }),
+  ]
+}
+
+// The ball a mon was caught in by its card, one with a picture of its own
 const BALL_PX = 32
 function caughtBall({ Svg }, ball) {
   return typeof ball === 'string' && hasItemIcon(ball) ? [Svg({ source: itemSvg(ball), alt: itemName(ball), width: BALL_PX, height: BALL_PX })] : []

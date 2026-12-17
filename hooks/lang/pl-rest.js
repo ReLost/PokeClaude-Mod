@@ -216,7 +216,7 @@ export const PL_REST = {
   "Kept for Mewtwo, Mew, and Johto's legends, whom it holds for sure, once": 'Tylko na Mewtwo, Mew i legendy Johto: łapie na pewno, jednorazowo',
   'At places with water, more of their own mons, and now and then a Lapras': 'W miejscach z wodą więcej ich własnych monów, a czasem Lapras',
   'At caves, more of their own mons': 'W jaskiniach więcej ich własnych monów',
-  "Pickup finds something every 30 turns, not 50, and a place's own item one time in two": 'Pickup znajduje coś co 30 tur, nie co 50, a przedmiot danego miejsca co drugi raz',
+  "Pickup finds something every 30 turns, not 50, and a place's own item one time in two, though evolution stones stay rare": 'Pickup znajduje coś co 30 tur, nie co 50, a przedmiot danego miejsca co drugi raz, choć kamienie ewolucji pozostają rzadkie',
   'A wild mon of a species you have is passed over one time in two, so new ones come more': 'Dziki mon gatunku, który już masz, jest pomijany co drugi raz, więc nowe przychodzą częściej',
   "The Safari Zone's rarest mons come on its days": 'Najrzadsze mony Safari Zone przychodzą w jego dni',
   'Wild mons come every 15 to 30 minutes of work, not 20 to 40': 'Dzikie mony przychodzą co 15 do 30 minut pracy, nie co 20 do 40',

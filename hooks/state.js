@@ -162,6 +162,8 @@ export const S = {
   cardOpen: [],
   // The long tabs' sections unfolded, the Gyms' and the Lab's, saved
   tabsOpen: [],
+  // The long tabs' sections open till folded, the Bag's key items and what's ahead, folded as saved
+  tabsFolded: [],
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
@@ -576,6 +578,9 @@ export const S = {
   unown: { caught: {}, shown: null, fullAt: null, shiny: {} },
   // A Report shown in its place by /pokemon unown preview while debug is on, never saved, or null
   unownPreview: null,
+  // Kurt's workshop shown by /pokemon kurt preview while debug is on, never saved, or null:
+  // { apricorns, slowpoke, study, night }
+  kurtPreview: null,
   // A trainer's battle shows the Party's row of buttons ('row') or its pictures ('pictures'),
   // room or not, by /pokemon switchrow while debug is on, never saved, or null
   switchRowPreview: null,

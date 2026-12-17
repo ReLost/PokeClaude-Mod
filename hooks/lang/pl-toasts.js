@@ -164,8 +164,11 @@ export const PL_TOASTS = {
   'Pet it now and then on show to see it.': 'Pogłaszcz go czasem, gdy jest wystawiony, żeby ją zobaczyć.',
   "{name}'s favorite berry is the {berry}!": 'Ulubiona jagoda {name} to {berry}!',
   "{name}'s favorite berry is the {berry}": 'Ulubiona jagoda {name} to {berry}',
-  '{name} earned the {ribbon} Ribbon: {hours} h of work together!': '{name} zdobywa wstęgę {ribbon}: {hours} h wspólnej pracy!',
-  '{name} earned the {ribbon} Ribbon, {hours} h of work together': '{name} zdobył wstęgę {ribbon}, {hours} h wspólnej pracy',
+  '{name} earned the {ribbon}: {hours} h of work together!': '{name}: {ribbon} za {hours} h wspólnej pracy!',
+  '{name} earned the {ribbon}, {hours} h of work together': '{name}: {ribbon} za {hours} h wspólnej pracy',
+  'Work Ribbon': 'Wstęga Pracy',
+  'Partner Ribbon': 'Wstęga Partnera',
+  'Best Friends Ribbon': 'Wstęga Najlepszych Przyjaciół',
   '{name} grew to Lv. {level}!': '{name} osiąga Lv. {level}!',
   'Each turn Claude answers gives your mon XP. Its levels bring new moves and, in time, an evolution.':
     'Każda tura, na którą odpowiada Claude, daje Twojemu monowi XP. Poziomy przynoszą nowe ruchy, a z czasem ewolucję.',

@@ -843,6 +843,7 @@ async function debugCommand($) {
     // The Ruins opened by debug shut again, as their readers and dig would work on with none caught
     S.alphDebug = false
     endPreview()
+    S.kurtPreview = null
     $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples cleared from the save.' }
   }

@@ -335,6 +335,8 @@ export const STREAK_KEY = 'streak'
 export const STREAK_CLAIM_KEY = 'streakClaim'
 export const SYNC_KEY = 'sync'
 export const TABS_OPEN_KEY = 'tabsOpen'
+// The long tabs' sections open till folded, the Bag's, folded as listed here for every session
+export const TABS_FOLDED_KEY = 'tabsFolded'
 export const TIME_OFF_CLAIM_KEY = 'timeOffClaim'
 export const TIPS_SEEN_KEY = 'tipsSeen'
 export const TOASTS_KEY = 'toasts'

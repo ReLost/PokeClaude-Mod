@@ -1,7 +1,8 @@
 // Kurt's workshop in Azalea Town, in pixels: its forge, its glow wider and its planks darker at
 // night, Kurt by his bench, hammering the ball he is making on an anvil, dozing with no Apricorn to
-// make one of, or studying the GS Ball set on it, a shelf of each ball he ever made, and the helper
-// working the fire.
+// make one of, or studying the GS Ball set on it, a shelf of each ball he ever made, the helper
+// working the fire, and every other day, once Team Rocket is gone from the Slowpoke Well, a Slowpoke
+// dozing in the open doorway.
 import { APRICORN_INKS, KURT_BALLS } from './apricorns.js'
 import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
@@ -11,14 +12,14 @@ import { stampsPaths, stampsSvg } from './svg.js'
 // A fruit in the basket, 4 by 4: h its light, f its color, F its shade
 const FRUIT = ['.hf.', 'hffF', 'ffFF', '.FF.']
 
-// Kurt's workshop, 120 by 48: the planked wall and floor, a shelf for his balls, a workbench with a
-// basket of Apricorns, a half-made ball in its vice and, while Kurt isn't using it, his hammer, an
-// anvil before Kurt, and the forge: a stone hood up the wall, a brick hearth with an arched mouth, embers and tongues of
-// flame, sparks, its glow on the floor, wider at night, the bellows beside it and tongs hung by it;
-// Kurt at the bench
+// Kurt's workshop, 120 by 48: the planked wall and floor, the door at its left, shut or open on the
+// town, a shelf for his balls, a workbench with a basket of Apricorns, a half-made ball in its vice
+// and, while Kurt isn't using it, his hammer, an anvil before Kurt, and the forge: a stone hood up
+// the wall, a brick hearth with an arched mouth, embers and tongues of flame, sparks, its glow on the
+// floor, wider at night, the bellows beside it and tongs hung by it; Kurt at the bench
 export const WORKSHOP_SIZE = [120, 48]
 const KURT_AT = [14, 24]
-function workshopRows({ night, working }) {
+function workshopRows({ night, working, doorOpen }) {
   const [W, H] = WORKSHOP_SIZE
   const cells = Array.from({ length: H }, () => Array(W).fill('.'))
   const put = (x, y, p) => {
@@ -32,6 +33,20 @@ function workshopRows({ night, working }) {
   for (let x = 0; x < W; x += 12) rect(x, 0, 1, 30, 'W')
   rect(0, 30, W, 18, 'f')
   for (let y = 33; y < H; y += 5) rect(0, y, W, 1, 'F')
+  // The door at the left, framed: shut, its planks, a window up top, and its knob, or open, the sky
+  // and the grass outside, the door's edge by its hinge
+  rect(1, 7, 12, 23, 'B')
+  if (doorOpen) {
+    rect(2, 8, 10, 14, 'i')
+    rect(2, 22, 10, 8, 'p')
+    rect(2, 8, 2, 22, 'L')
+  } else {
+    rect(2, 8, 10, 22, 'l')
+    for (let x = 4; x < 12; x += 3) rect(x, 8, 1, 22, 'L')
+    rect(4, 10, 6, 4, 'B')
+    rect(5, 11, 4, 2, 'i')
+    put(10, 20, 'Q')
+  }
   // The shelf, its finished balls
   rect(24, 10, 46, 2, 'b')
   rect(24, 12, 46, 1, 'B')
@@ -117,7 +132,7 @@ const WORKSHOP_INKS = {
   j: 0x5a1a10, o: 0xe86a20, O: 0xc83a18, y: 0xf8b030, Y: 0xfff4c0,
   b: 0xb08048, B: 0x6a4a2a, k: 0x8a6a3a, K: 0xc8a060, l: 0x8a5a30, L: 0x6a4224, v: 0x6a6a74, V: 0x8a8a94, n: 0xf4f4f8, z: 0x313131,
   a: APRICORN_INKS.Red[0], A: APRICORN_INKS.Red[1], c: APRICORN_INKS.Blue[0], C: APRICORN_INKS.Blue[1], d: APRICORN_INKS.Green[0], D: APRICORN_INKS.Green[1],
-  e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], h: 0xfff0e0,
+  e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], h: 0xfff0e0, i: 0x9cc8e8, p: 0x6aa850,
 }
 // The helper at the forge, as { name, variant }, standing before the hearth facing its fire, its
 // frame as large as it is drawn, as Steelix's fits the workshop's height, bobbing as it works
@@ -129,8 +144,8 @@ function helperPaths({ name, variant }) {
   const { rows, colors } = monRows(name, variant, { flip: true, most: HELPER_MOST })
   return `<g>${BOB}${stampsPaths([stamp(HELPER_AT - Math.floor(rows[0].length / 2), HELPER_FEET - rows.length, rows, colors)], ...WORKSHOP_SIZE)}</g>`
 }
-// The night's darker planks and brighter glow
-const NIGHT_INKS = { w: 0x8a7050, W: 0x6a5438, f: 0x6a5438, F: 0x50402a, g: 0xe8a050, G: 0xb87838 }
+// The night's darker planks, sky and grass, and brighter glow
+const NIGHT_INKS = { w: 0x8a7050, W: 0x6a5438, f: 0x6a5438, F: 0x50402a, g: 0xe8a050, G: 0xb87838, i: 0x283858, p: 0x2a4a30 }
 // A ball of Kurt's on the shelf, 5 by 5: t its top, m its mark, z its band, n its bottom
 const SHELF_BALL = ['.tmt.', 'ttttt', 'zzzzz', 'nnnnn', '.nnn.']
 const shelfInks = (ball) => ({ t: ball.top, m: ball.mark, z: 0x313131, n: 0xf4f4f8 })
@@ -182,18 +197,36 @@ function dozingPaths() {
   const big = stampsPaths([stamp(30, 14, BIG_Z, Z_INKS)], W, H)
   return inTurn(small, big)
 }
-// The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying }: the
-// helper at the forge as { name, variant } or null, whether it is night, the ball Kurt is making or
-// null, whether he dozes, the names of the balls he ever made, and whether he studies the GS Ball;
-// Kurt at his bench in front, the first stamp drawn on top, then the GS Ball, his work or his Zs,
-// and the helper in front of all. Each kept once made.
+// The Slowpoke back from the well, dozing in the open doorway, facing in, too big for it: what the
+// door's frame hides of it left out, behind Kurt; and its Zs, small and big in turn, by the door
+const SLOWPOKE_MOST = 24
+const DOORWAY = [2, 12]
+const DOORWAY_FOOT = 30
+function slowpokeStamp() {
+  const { rows, colors } = monRows('slowpoke', 'default', { flip: true, most: SLOWPOKE_MOST })
+  const [left, right] = DOORWAY
+  const hidden = Math.max(0, rows[0].length - (right - left))
+  return stamp(left, DOORWAY_FOOT - rows.length, rows.map((row) => row.slice(hidden)), colors)
+}
+function slowpokeZs() {
+  const [W, H] = WORKSHOP_SIZE
+  const small = stampsPaths([stamp(11, 3, SMALL_Z, Z_INKS)], W, H)
+  const big = stampsPaths([stamp(14, 0, BIG_Z, Z_INKS)], W, H)
+  return inTurn(small, big)
+}
+// The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying, slowpoke }:
+// the helper at the forge as { name, variant } or null, whether it is night, the ball Kurt is making
+// or null, whether he dozes, the names of the balls he ever made, whether he studies the GS Ball, and
+// whether a Slowpoke dozes in the open door; Kurt at his bench in front, the first stamp drawn on
+// top, the Slowpoke behind him, then the GS Ball, his work or his Zs, the Slowpoke's, and the helper
+// in front of all. Each kept once made.
 const scenes = new Map()
-export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false } = {}) {
-  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying].join('|')
+export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false, slowpoke = false } = {}) {
+  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying, slowpoke].join('|')
   return kept(scenes, key, () => {
-    const rows = workshopRows({ night, working: Boolean(making) && !studying })
-    const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
-    const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (helper ? helperPaths(helper) : '')
+    const rows = workshopRows({ night, working: Boolean(making) && !studying, doorOpen: slowpoke })
+    const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...(slowpoke ? [slowpokeStamp()] : []), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
+    const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (slowpoke ? slowpokeZs() : '') + (helper ? helperPaths(helper) : '')
     return more ? shop.replace('</svg>', more + '</svg>') : shop
   })
 }

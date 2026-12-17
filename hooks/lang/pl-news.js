@@ -125,6 +125,14 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.5
+  "A guest at Kurt's": 'Gość u Kurta',
+  "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.": '💎 Kamienie ewolucji są teraz rzadkie: znajdziesz je czasem w miejscach, gdzie leżą, także w sześciu miejscach Johto, i w skorupce niepospolitego jajka, już nie z Bugów, sal, złapań, zadań ani badań.',
+  "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.": '⚪ Dopóki mon nie dołączy do Twojej drużyny, jego ball to ten, w którym ostatnio złapano jego gatunek; potem zatrzymuje go na stałe i wychodzi do subagenta z balla w tych kolorach.',
+  "🎒 The Bag's key items and what's still ahead stand in frames of their own, each folded with a click.": '🎒 Przedmioty kluczowe i to, co jeszcze przed Tobą, stoją w Plecaku we własnych ramkach, każda zwijana kliknięciem.',
+  "📦 A mon's card in the Box sets how it is and your time together side by side, the ball it was caught in by its name.": '📦 Karta mona w Boxie pokazuje obok siebie jego stan i Wasz wspólny czas, a przy imieniu ball, w którym go złapano.',
+  "🧺 The Ranch's Extras stand in even frames, each with its name over its choices, a biome's frame in its ground's color.": '🧺 Dodatki na Ranczu stoją w równych ramkach, każdy z nazwą nad wyborem, ramka biomu w kolorze jego podłoża.',
+  "💤 Once Azalea Town's trouble is over, a sleepy guest sometimes dozes in Kurt's doorway.": '💤 Gdy kłopoty Azalea Town się skończą, w progu Kurta drzemie czasem senny gość.',
   // 1.4.4
   "Kurt's study": 'Badania Kurta',
   '🔍 While Kurt studies a certain ball, you can watch him at it in his workshop, and read what he finds day by day.':

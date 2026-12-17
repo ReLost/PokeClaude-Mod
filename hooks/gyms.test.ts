@@ -16,7 +16,7 @@ async function gymReady($, on, mon: string, level: number, extra: Record<string,
   const toasts = toastsOf(on)
   quickTools(on)
   on('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { mon, wander: false, journal: [], stats: { [mon]: { xp: xpAt(level), food: FULL, happiness: FULL } }, ...extra }
+  const saved: Record<string, any> = { mon, wander: false, journal: [], stats: { [mon]: { xp: xpAt(level), food: FULL, happiness: FULL, ball: 'Poké Ball', ballKept: true } }, ...extra }
   const { clock } = await startedWith($, on, saved, 0)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   await clock.advance(1000)

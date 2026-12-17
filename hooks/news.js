@@ -10,6 +10,20 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.5',
+    icon: '💤',
+    title: "A guest at Kurt's",
+    rank: 1,
+    items: [
+      "💤 Once Azalea Town's trouble is over, a sleepy guest sometimes dozes in Kurt's doorway.",
+      "🧺 The Ranch's Extras stand in even frames, each with its name over its choices, a biome's frame in its ground's color.",
+      "🎒 The Bag's key items and what's still ahead stand in frames of their own, each folded with a click.",
+      "📦 A mon's card in the Box sets how it is and your time together side by side, the ball it was caught in by its name.",
+      "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.",
+      "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.",
+    ],
+  },
+  {
     version: '1.4.4',
     icon: '🔍',
     title: "Kurt's study",

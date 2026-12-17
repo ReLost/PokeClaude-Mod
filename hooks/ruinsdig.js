@@ -5,11 +5,12 @@
 // finds it turns up twice as often. Hours dug raise its rank, a little faster each. The helpers take
 // turns by themselves, the next rested one, the fastest, stepping in as one tires, unless one is
 // picked by hand or none is.
-// Mostly an evolution stone or Rare Candy, now and then a Helix or Dome Fossil or one of the ancient
-// ornaments for your room till you have them all, rarely Old Amber, and very rarely a stone carved
-// with a letter you miss, calling its Unown. The pit goes down through four layers as finds come,
-// all but the clay turning up some finds more often. On the ancient floor each find uncovers a piece
-// of a mosaic too, picked at random among those still hidden. It never ends. Saved under alphDig
+// Mostly Rare Candy, an Everstone, or a Revive, now and then a Helix or Dome Fossil or one of the
+// ancient ornaments for your room till you have them all, rarely an evolution stone (from 1.4.5) or
+// Old Amber, and very rarely a stone carved with a letter you miss, calling its Unown. The pit goes
+// down through four layers as finds come, all but the clay turning up some finds more often. On the
+// ancient floor each find uncovers a piece of a mosaic too, picked at random among those still
+// hidden. It never ends. Saved under alphDig
 // { worked, helper, finds, found, auto, helpers, mosaic }, found all it ever found, helpers each
 // helper's { dug, at, total }, the work it dug since it last rested, when it last dug, and all it
 // ever dug, mosaic the pieces uncovered, each { piece, at }, in the order they came; the ornaments
@@ -36,34 +37,37 @@ export const ORNAMENT_NAMES = {
   feather: 'Golden feather',
 }
 
-// What a find may be, by weight out of 100: an ornament while one is still missing, a letter
-// stone while a letter of the panels awake is, each weighed in again otherwise
+// What a find may be, by weight: an ornament while one is still missing, a letter stone while a
+// letter of the panels awake is, each weighed in again otherwise; an evolution stone rare, from 1.4.5
 const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone', 'Sun Stone']
 const FOSSILS = ['Helix Fossil', 'Dome Fossil', 'Old Amber']
 const FINDS = [
-  ...STONES.slice(0, 5).map((item) => ({ item, weight: 9 })),
-  { item: 'Sun Stone', weight: 6 },
+  ...STONES.map((item) => ({ item, weight: 1 })),
   { item: 'Rare Candy', weight: 18 },
   { item: 'Helix Fossil', weight: 6 },
   { item: 'Dome Fossil', weight: 6 },
   { ornament: true, weight: 14 },
   { item: 'Old Amber', weight: 3 },
   { letter: true, weight: 2 },
+  // In place of most of the evolution stones before 1.4.5: an Everstone, a stone that keeps a mon
+  // from evolving, and a Revive
+  { item: 'Everstone', weight: 20 },
+  { item: 'Revive', weight: 20 },
 ]
 // A helper's knack: the finds it turns up twice as often
 export const KNACKS = {
-  stones: (find) => STONES.includes(find.item),
+  stones: (find) => STONES.includes(find.item) || find.item === 'Everstone',
   fossils: (find) => FOSSILS.includes(find.item),
   ornaments: (find) => Boolean(find.ornament),
   candy: (find) => find.item === 'Rare Candy',
 }
-export const KNACK_NAMES = { stones: 'evolution stones', fossils: 'fossils', ornaments: 'ornaments', candy: 'Rare Candy' }
+export const KNACK_NAMES = { stones: 'stones', fossils: 'fossils', ornaments: 'ornaments', candy: 'Rare Candy' }
 
 // The pit's layers, each reached once so many finds came up before it, and how much more or less
 // often it turns up the finds of a knack, a letter stone, or Old Amber
 const FAVOURED = { ...KNACKS, letters: (find) => Boolean(find.letter), amber: (find) => find.item === 'Old Amber' }
 export const LAYERS = [
-  { name: 'Sand', at: 0, odds: { stones: 1.5, candy: 1.5, ornaments: 0.5 }, favours: 'Evolution stones and Rare Candy turn up more often here, ornaments less often.' },
+  { name: 'Sand', at: 0, odds: { stones: 1.5, candy: 1.5, ornaments: 0.5 }, favours: 'Stones and Rare Candy turn up more often here, ornaments less often.' },
   { name: 'Clay', at: 3, odds: {}, favours: 'A little of everything turns up here.' },
   { name: 'Bedrock', at: 9, odds: { fossils: 2 }, favours: 'Fossils and Old Amber turn up twice as often here.' },
   { name: 'Ancient floor', at: 19, odds: { ornaments: 2, letters: 2, amber: 2 }, favours: 'Ornaments, letter stones and Old Amber turn up twice as often here.' },

@@ -93,6 +93,11 @@ test('Kurt hammers the ball he is making, dozes with nothing to make, and shelve
   expect(studying).toContain('#eef0f6')
   expect(studying).not.toContain('#2e8ad0')
   expect(studying.match(/attributeName="opacity"/g)?.length).toBe(2)
+  // The Slowpoke dozing in the open doorway, the grass outside seen, its Zs in turn
+  const slowpoke = workshopSvg({ slowpoke: true })
+  expect(slowpoke).toContain('#6aa850')
+  expect(workshopSvg()).not.toContain('#6aa850')
+  expect(slowpoke.match(/attributeName="opacity"/g)?.length).toBe(2)
   // The bench's hammer is in Kurt's hand while he works, and the second look starts hidden
   expect(working).toContain('<g opacity="0">')
   expect(workshopSvg({ dozing: true })).toContain('<g opacity="0">')

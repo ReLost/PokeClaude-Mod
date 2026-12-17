@@ -155,6 +155,8 @@ export const PL_REPLIES = {
   "{name} needs a friendship of {need} to evolve into {into}. It's {now}.": '{name} potrzebuje przyjaźni {need}, by ewoluować w {into}. Teraz ma {now}.',
   '{name} needs {anItem} and {another} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.':
     '{name} potrzebuje: {item} i {other}, by ewoluować w {into}. Przedmioty trafiają się przy złapaniach, naprawionych Bugach, w jajkach i odblokowaniach.',
+  '{name} needs {anItem} to evolve into {into}. Evolution stones are rare: your mon finds one now and then at a place that has it.':
+    '{name} potrzebuje: {item}, by ewoluować w {into}. Kamienie ewolucji są rzadkie: Twój mon czasem znajduje je w miejscach, gdzie leżą.',
   '{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.':
     '{name} potrzebuje: {item}, by ewoluować w {into}. Przedmioty trafiają się przy złapaniach, naprawionych Bugach, w jajkach i odblokowaniach.',
   'The trade sets something off: {name} is evolving!': 'Wymiana coś uruchamia: {name} ewoluuje!',
@@ -720,6 +722,11 @@ export const PL_REPLIES = {
   'Kurt hears something stir inside the GS Ball, like leaves in the wind.': 'Kurt słyszy, jak coś szeleści w GS Ballu niczym liście na wietrze.',
   'Kurt reads an old scroll about the shrine in Ilex Forest, the GS Ball on the anvil before him.': 'Kurt czyta stary zwój o kapliczce w Ilex Forest, a przed nim na kowadle leży GS Ball.',
   'Kurt is done with the GS Ball and means to call you about it.': 'Kurt skończył badać GS Ball i zamierza zadzwonić do Ciebie w tej sprawie.',
+  'A Slowpoke from the well dozes in the doorway; Kurt steps over it with care.': 'Slowpoke ze studni drzemie w progu; Kurt ostrożnie nad nim przechodzi.',
+  'The Slowpoke in the doorway yawns, and Kurt yawns with it.': 'Slowpoke w progu ziewa, a Kurt ziewa razem z nim.',
+  'Kurt says Azalea Town is lively again now the Slowpoke are back, thanks to you.': 'Kurt mówi, że odkąd Slowpoke wróciły, Azalea Town znów tętni życiem – dzięki Tobie.',
+  "The Slowpoke in the doorway hasn't moved all day. Kurt lets it be.": 'Slowpoke w progu nie ruszył się przez cały dzień. Kurt mu nie przeszkadza.',
+  "Kurt says a Slowpoke's yawn brings rain to Azalea Town, so the town is glad of it.": 'Kurt mówi, że ziewnięcie Slowpoke’a sprowadza deszcz na Azalea Town, więc miasto się z niego cieszy.',
   'Next: a {ball}, from a {item}': 'Następny: {ball}, z owocu {item}',
   'the color you hold most': 'kolor, którego masz najwięcej',
   'Your mon picks Apricorns at the Johto places with a tree, once a day each.': 'Twój mon zrywa Apricorny w miejscach Johto, gdzie rośnie drzewo, w każdym raz dziennie.',

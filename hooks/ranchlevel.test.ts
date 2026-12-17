@@ -243,7 +243,7 @@ test('Cozy mode, without finds, hears of none in what a level brings', () => {
   expect(levelWords(3)).toBe('🪑 a bench')
   S.cozy = false
   expect(levelWords(3)).toBe('🪑 a bench and 2 finds a day')
-  expect(levelWords(9)).toContain('evolution stones')
+  expect(levelWords(9)).toContain('evolution stone')
 })
 
 test('what the ranch earned is put away and shown again, for every session, the grown bush by the young one\'s name', async () => {

@@ -15,7 +15,7 @@ import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
 import { ICE_CREAM_FRIENDSHIP, ICE_CREAM_PETS } from '../icework.js'
 import { hpOf, withHp } from '../hp.js'
 import { andList, displayName } from '../names.js'
-import { bumpFriendship, dueEvolution, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP, friendshipOf, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
+import { bumpFriendship, dueEvolution, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP, friendshipOf, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, ribbonTitle, togetherOf, tricksOf, xpOf } from '../records.js'
 import { journeyRegion, placeKey, realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
@@ -333,8 +333,8 @@ function spendTogether($, name, turnMs) {
   if (S.cozy || !isOpen('collection')) return
   const had = ribbonsAt(was.ms).length
   for (const ribbon of ribbonsAt(was.ms + durationMs).slice(had)) {
-    toast($, '🎀 ' + t('{name} earned the {ribbon} Ribbon: {hours} h of work together!', { name: nameOf(name), ribbon: ribbon.name, hours: ribbon.hours }))
-    note($, 'ribbon', t('{name} earned the {ribbon} Ribbon, {hours} h of work together', { name: nameOf(name), ribbon: ribbon.name, hours: ribbon.hours }), name)
+    toast($, '🎀 ' + t('{name} earned the {ribbon}: {hours} h of work together!', { name: nameOf(name), ribbon: ribbonTitle(ribbon), hours: ribbon.hours }))
+    note($, 'ribbon', t('{name} earned the {ribbon}, {hours} h of work together', { name: nameOf(name), ribbon: ribbonTitle(ribbon), hours: ribbon.hours }), name)
   }
 }
 

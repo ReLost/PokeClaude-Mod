@@ -2,14 +2,14 @@ import { test, expect } from '../tests/kit.ts'
 import { cornerButton, placedButtons } from './play/buttons.js'
 import { mount, startedWith } from '../tests/desktop.ts'
 import { BAND, nodesOf, propsOf } from '../tests/helpers.ts'
-import { stampPixel } from './art.js'
+import { INKS, stampPixel } from './art.js'
 import { COLORS } from './sprites.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
 import { PET_SLEEP_LINES } from './petlines.js'
 import { flushToasts } from './play/toasts.js'
 import { BERRY_EVERY_TICKS, BOND_TICKS, EGG_BONDS, FRIEND_TICKS, RANCH_SPECIES, RANCH_TURN_MS, nextOutOf, standable, ranchBandSvg, ranchCandidates, ranchLight, ranchNow, ranchSights, ranchSpots, ranchStamps, ranchSvg, spotFor, stepRanch } from './ranch.js'
 import { FIRST_SEED, SPILL, layoutOf, ranchZones, zoneAt, zoneOf } from './ranchlayout.js'
-import { barnOf, fameTeam, decorOf, decorStamps, earnedExtras, groundRows, groundWaiting, ranchBackSvg } from './ranchmeadow.js'
+import { barnOf, fameTeam, decorOf, decorStamps, earnedExtras, groundFrame, groundRows, groundWaiting, ranchBackSvg } from './ranchmeadow.js'
 import Touch from './touch-client.js'
 import { S } from './state.js'
 import { stepCozyRanch } from './play/ranch.js'
@@ -1605,6 +1605,10 @@ test("the Extras list sets the terrain: a biome grown back to its start size or 
   expect(shown).not.toContain('ranch-terrain:snow start')
   expect(shown).toContain('ranch-terrain:forest start')
   expect(shown).toContain('ranch-terrain:forest grown')
+  // Each biome framed and named in its ground's hue, brighter on the dark theme, darker on the light
+  expect(shown).toContain('"frame":"' + groundFrame('snow') + '"')
+  expect(shown).toContain('"color":"' + groundFrame('forest') + '"')
+  expect(groundFrame('forest')).toBe(S.ink === INKS.light ? '#2e8a3a' : '#5cbf60')
   S.ranchExtras = false
 })
 

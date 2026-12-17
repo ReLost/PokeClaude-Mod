@@ -38,7 +38,7 @@ const LEVELS = [
   { level: 6, seats: 6, decor: 'well', says: () => t('🪣 a well and 6 mons out at once') },
   { level: 7, finds: 3, findOdds: 1 / 30, decor: 'hive', says: () => (S.cozy ? t('🐝 a beehive and a silo by the barn') : t('🐝 a beehive, a silo by the barn, and 3 finds a day, turning up more often')) },
   { level: 8, berryFriendship: 2, decor: 'bigBush', says: () => t('🫐 a bigger berry bush: a berry brings twice the friendship, a favorite one four times') },
-  { level: 9, seats: 7, stones: true, decor: 'scarecrow', says: () => (S.cozy ? t('🎃 a scarecrow and 7 mons out at once') : t('🎃 evolution stones in the grass, a scarecrow, and 7 mons out at once')) },
+  { level: 9, seats: 7, stones: true, decor: 'scarecrow', says: () => (S.cozy ? t('🎃 a scarecrow and 7 mons out at once') : t('🎃 now and then an evolution stone in the grass, a scarecrow, and 7 mons out at once')) },
   { level: 10, seats: 8, finds: 4, decor: 'windmill', says: () => (S.cozy ? t('🌬 a windmill, a weathervane on the barn, and 8 mons out at once') : t('🌬 a windmill, a weathervane on the barn, 8 mons out at once, and 4 finds a day')) },
 ]
 

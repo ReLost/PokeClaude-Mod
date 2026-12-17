@@ -18,7 +18,6 @@ import { panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreMark, restoreSettled } from './saving.js'
 import { smallToast } from './toasts.js'
 import { giveBundle, giveOrOwe } from './bag.js'
-import { STONES } from '../items.js'
 import { logOnce } from './errors.js'
 import { checkAssignment } from './labwork.js'
 import { dayKey } from '../dates.js'
@@ -103,27 +102,26 @@ const PERFECT_WORDS = {
 }
 
 // Each species researched and not told yet, told with a toast and in the Journal, a Rare Candy with
-// it, and with every tier reached, an evolution stone with it, each owed till the Bag opens, one
-// after another. More than a few at once, as the research opens or Cozy mode is left, are told in one
-// toast and one line of the Journal, their items given together, so the Journal keeps the rest of
-// its days. A count of them Professor Oak speaks of, told by him.
+// it, and with every tier reached, another Rare Candy (an evolution stone before 1.4.5), each owed
+// till the Bag opens, one after another. More than a few at once, as the research opens or Cozy
+// mode is left, are told in one toast and one line of the Journal, their items given together, so
+// the Journal keeps the rest of its days. A count of them Professor Oak speaks of, told by him.
 const TOLD_ONE_BY_ONE = 3
 async function tellResearch($, { done, perfect }, [was, now]) {
   for (const at of RESEARCH_MILESTONES.filter((at) => was < at && now >= at)) oakExplains($, 'research' + at).catch((err) => logOnce($, err))
-  const stones = perfect.map(() => STONES[Math.floor(Math.random() * STONES.length)])
-  if (done.length + perfect.length > TOLD_ONE_BY_ONE) return tellMany($, { done, perfect }, stones)
+  if (done.length + perfect.length > TOLD_ONE_BY_ONE) return tellMany($, { done, perfect })
   for (const key of done) {
     smallToast($, t(RESEARCHED_WORDS[shinyWay(key)], { name: displayName(key) }))
     note($, 'research', t('Researched {name}', { name: displayName(key) }), key)
     await giveOrOwe($, 'Rare Candy', t('for researching {name}', { name: displayName(key) }), true)
   }
-  for (const [i, key] of perfect.entries()) {
+  for (const key of perfect) {
     smallToast($, t(PERFECT_WORDS[shinyWay(key)], { name: displayName(key) }))
     note($, 'research', t('Every research task of {name} done', { name: displayName(key) }), key)
-    await giveOrOwe($, stones[i], t('for every research task of {name}', { name: displayName(key) }), true)
+    await giveOrOwe($, 'Rare Candy', t('for every research task of {name}', { name: displayName(key) }), true)
   }
 }
-async function tellMany($, { done, perfect }, stones) {
+async function tellMany($, { done, perfect }) {
   const names = (keys) => keys.map(displayName).join(', ')
   if (done.length > 0) {
     const words = t('🔬 {n} kinds researched: {names}!', { n: done.length, names: names(done) })
@@ -135,9 +133,7 @@ async function tellMany($, { done, perfect }, stones) {
     smallToast($, words)
     note($, 'research', words)
   }
-  const items = {}
-  for (const item of [...done.map(() => 'Rare Candy'), ...stones]) items[item] = (items[item] ?? 0) + 1
-  await giveBundle($, items, t('for your research'))
+  await giveBundle($, { 'Rare Candy': done.length + perfect.length }, t('for your research'))
 }
 
 // A wild mon caught: at night, in the rain, and where, each a task of its research

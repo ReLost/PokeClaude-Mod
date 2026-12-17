@@ -121,26 +121,32 @@ export const itemKey = (item) => squeeze(item)
 
 // What each source may give, by the tier of the mon or Egg it came of. A catch gives one
 // now and then; a fixed Bug, a hatched Egg, an unlock, a quest done, and a gym won always do. An
-// event's present is drawn from its own, in events.js.
+// event's present is drawn from its own, in events.js. From 1.4.5 none gives an evolution stone
+// but an uncommon Egg's shell, at STONE_DROPS' odds; a stone is a rare find of the places that have
+// one (routes.js placeFind, the Ranch, the Ruins' dig).
 const CATCH_ODDS = 1 / 5
 const many = (count, item) => Array(count).fill(item)
 const BETTER = ['Rare Candy', 'Lucky Egg', 'Link Cable', ...TRADE_ITEMS, 'Everstone', 'Poké Flute']
 const DROPS = {
-  catch: { common: [...STONES, 'Potion'], uncommon: [...STONES, 'Rare Candy', 'Soothe Bell', 'Super Potion'], rare: [...BETTER, 'Revive'], legendary: [...BETTER, 'Max Revive'] },
-  bug: { common: ['Rare Candy', 'Potion', ...STONES] },
-  hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', ...TRADE_ITEMS, 'Revive'] },
-  unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', ...TRADE_ITEMS, 'Revive', ...STONES] },
-  quest: { common: [...STONES, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
-  gym: { common: ['Rare Candy', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Super Potion', 'Revive', ...STONES] },
+  catch: { common: ['Potion'], uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: [...BETTER, 'Revive'], legendary: [...BETTER, 'Max Revive'] },
+  bug: { common: ['Rare Candy', 'Potion', 'Super Potion'] },
+  hatch: { common: ['Potion', 'Super Potion'], uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', ...TRADE_ITEMS, 'Revive'] },
+  unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', ...TRADE_ITEMS, 'Revive'] },
+  quest: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
+  gym: { common: ['Rare Candy', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Super Potion', 'Revive'] },
   // Mostly berries and Potions, Rare Candy one time in twenty, as Pickup finds in the games
   pickup: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion'), 'Rare Candy'] },
   // A friend's partner leaves Pickup's berries and Potions, never a Rare Candy
   visit: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion')] },
 }
 
+// The odds a source of a tier gives an evolution stone, any of the six, in place of its table's
+const STONE_DROPS = { hatch: { uncommon: 1 / 10 } }
 // The item a source gives, or null. random() returns a number in [0, 1).
 export function dropFor(source, tier, random) {
   if (source === 'catch' && random() >= CATCH_ODDS) return null
+  const stoneOdds = STONE_DROPS[source]?.[tier] ?? 0
+  if (stoneOdds > 0 && random() < stoneOdds) return STONES[Math.floor(random() * STONES.length)]
   const table = DROPS[source][tier] ?? DROPS[source].common
   return table[Math.floor(random() * table.length)]
 }

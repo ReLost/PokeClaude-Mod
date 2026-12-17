@@ -14,9 +14,11 @@ export function foldSection(elements, { key, title, open, always = [], gap = 0, 
 
 // A long tab's section, folded till its title is pressed, as tabsOpen keeps it
 export const tabFold = (elements, { name, title, always, framed }, children) => foldSection(elements, { key: 'tab-fold-' + name, title, open: S.tabsOpen.includes(name), always, gap: 1, framed }, children)
+// A long tab's section open till its title is pressed, as tabsFolded keeps it
+export const openTabFold = (elements, { name, title, always, framed }, children) => foldSection(elements, { key: 'tab-shut-' + name, title, open: !S.tabsFolded.includes(name), always, gap: 1, framed }, children)
 
-// The sections unfolded as saved under key, cardOpen or tabsOpen, kept in S under the same
-// name, as the sync and a press read them; whether they changed
+// The sections as saved under key, unfolded under cardOpen or tabsOpen, folded under tabsFolded,
+// kept in S under the same name, as the sync and a press read them; whether they changed
 export async function readOpen($, key) {
   const saved = await $.store.get(key)
   const open = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : []

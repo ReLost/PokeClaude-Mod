@@ -838,7 +838,8 @@ test('/pokemon nickname names the active mon, keeps its case, and its species na
   expect(await run('nickname')).toBe('Name it with /pokemon nickname <name>, up to 12 characters.')
   expect(await run('nickname Sir Sparks A Lot')).toBe('That\'s too long. A nickname fits 12 characters.')
   expect(await run('nickname  Sparky ')).toBe('Pikachu is now Sparky!')
-  expect(saved.stats.pikachu).toEqual({ xp: 12 ** 3, nickname: 'Sparky' })
+  // On show, its ball is kept, a Poké Ball from before mons kept theirs
+  expect(saved.stats.pikachu).toEqual({ xp: 12 ** 3, ball: 'Poké Ball', ballKept: true, nickname: 'Sparky' })
   expect(await run('nickname')).toBe('Pikachu goes by Sparky. Name it with /pokemon nickname <name>, up to 12 characters.')
   expect(await run('nickname Zappy')).toBe('Sparky is now Zappy!')
 
@@ -878,7 +879,7 @@ test('a nickname carries through evolution', { timeoutMs: 30000 }, async ($, on)
   expect(await run('evolve')).toBe('You use a Thunder Stone on Sparky.')
   await clock.advance(7100)
   expect(toasts).toEqual(['What? Sparky is evolving!', 'Congratulations! Your Sparky evolved into Raichu!'])
-  expect(saved.stats).toEqual({ raichu: { xp: 12 ** 3, nickname: 'Sparky' } })
+  expect(saved.stats).toEqual({ raichu: { xp: 12 ** 3, ball: 'Poké Ball', ballKept: true, nickname: 'Sparky' } })
   expect(await run('nickname')).toBe('Raichu goes by Sparky. Name it with /pokemon nickname <name>, up to 12 characters.')
 })
 

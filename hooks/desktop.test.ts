@@ -804,6 +804,26 @@ test('the Bag shows the rod the badges give, the Super Rod with six', async ($, 
   expect(nodesOf(await bag.drawn()).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Super Rod')).toBe(true)
 })
 
+test("the Bag's key items and what's still ahead stand in frames, open till a title folds one for every session", async ($, on) => {
+  const gyms = Object.fromEntries(['brock', 'misty', 'surge', 'erika', 'koga', 'sabrina'].map((key) => [key, { at: 1, mon: 'haunter', tm: true }]))
+  const { saved, clock } = await startedWith($, on, { gyms, bag: { Potion: 1 } })
+  const bag = await mount($, 'bag', 'Bag')
+  const drawn = async () => JSON.stringify(await bag.drawn())
+  expect(await drawn()).toContain('▾ 🗝 EARNED AS YOU GO')
+  expect(await drawn()).toContain('▾ 🧭 STILL AHEAD')
+  expect(textOf(await bag.drawn())).toContain('🎣 Super Rod')
+  await bag.press({ key: 'tab-shut-bag-earned', in: 'tab-shut-bag-earned' })
+  await clock.advance(100)
+  expect(await drawn()).toContain('▸ 🗝 EARNED AS YOU GO')
+  expect(textOf(await bag.drawn())).not.toContain('🎣 Super Rod')
+  expect(await drawn()).toContain('▾ 🧭 STILL AHEAD')
+  expect(saved.tabsFolded).toEqual(['bag-earned'])
+  await bag.press({ key: 'tab-shut-bag-earned', in: 'tab-shut-bag-earned' })
+  await clock.advance(100)
+  expect(textOf(await bag.drawn())).toContain('🎣 Super Rod')
+  expect(saved.tabsFolded).toEqual([])
+})
+
 test('an item clicked in the Bag shows what it does and a button for each mon it works on now, and a press uses it', async ($, on) => {
   const { saved, toasts } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { ...BAG } })
   const bag = await mount($, 'bag', 'Bag')
@@ -1201,7 +1221,14 @@ test('a mon\'s card in the box tells the story of its first catch, as the Pokéd
   await startedWith($, on, { dex: { haunter: { seen: 1, caught: 1, story } } })
   const view = await mount($, 'box', 'Box')
   await clickSpot(view, 'box-pick-haunter')
-  expect(textOf(await view.drawn())).toContain(story)
+  const drawn = textOf(await view.drawn())
+  expect(drawn).toContain(story)
+  // Its name by the ball it was caught in, a Poké Ball from before mons kept theirs, then how it is
+  // and what you've been through together, each under a title of its own
+  expect(drawn).toContain('Caught in a Poké Ball')
+  expect(JSON.stringify(await view.drawn())).toContain('"alt":"Poké Ball"')
+  expect(drawn.indexOf('📊 State')).toBeLessThan(drawn.indexOf('HP '))
+  expect(drawn.indexOf('📖 Together')).toBeLessThan(drawn.indexOf(story))
 })
 
 test("the scene's frames draw again only what reads them, not every pane of the mod", async ($, on) => {

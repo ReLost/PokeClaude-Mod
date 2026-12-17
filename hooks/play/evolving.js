@@ -11,7 +11,7 @@ import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, 
 import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFree, isGuest } from '../status.js'
 import { evolutionText } from '../texts.js'
-import { bagOf } from '../items.js'
+import { bagOf, STONES } from '../items.js'
 import { giveItem, takeItems, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
 import { note, tally } from './journaling.js'
@@ -196,6 +196,8 @@ async function lackingWords($, needs, name, into) {
   const missing = needs.filter((item) => !bag[item])
   if (missing.length > 1) return t('{name} needs {anItem} and {another} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(missing[0]), item: missing[0], another: withArticle(missing[1]), other: missing[1], into })
   const item = missing[0] ?? needs[0]
+  // A stone, rare from 1.4.5, is found at the places that have one
+  if (STONES.includes(item)) return t('{name} needs {anItem} to evolve into {into}. Evolution stones are rare: your mon finds one now and then at a place that has it.', { name, anItem: withArticle(item), item, into })
   return t('{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(item), item, into })
 }
 

@@ -204,7 +204,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa, and the rest.
 - 🔀 The map, the Gyms tab, and the Pokédex switch between Johto and Kanto, the other region a day trip away.
 - 🎀 A day at every place of Johto brings its Tour Ribbon.
-- 🍑 From your first day in Azalea Town, your mon picks Apricorns from the trees of the Johto places it works at, and Kurt makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a new kind it suits. On auto Kurt makes the ball the new kinds of the next few places want most. Kurt's workshop, folded in the Bag tab, shows him hammering, dozing with no Apricorn, and a shelf of every ball he has made; it or `/pokemon kurt` picks the color of his next one. A mon keeps the ball it was caught in, shown on its Box card. Cozy mode sets them aside.
+- 🍑 From your first day in Azalea Town, your mon picks Apricorns from the trees of the Johto places it works at, and Kurt makes a ball a day of them: Level, Lure, Moon, Friend, Love, Heavy, and Fast, each thrown by itself at a new kind it suits. On auto Kurt makes the ball the new kinds of the next few places want most. Kurt's workshop, folded in the Bag tab, shows him hammering, dozing with no Apricorn, and a shelf of every ball he has made; every other day once Team Rocket is gone from the Slowpoke Well, a Slowpoke dozes in his open doorway. The workshop or `/pokemon kurt` picks the color of his next ball. Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, shown on its Box card and on its ball when it comes out for a subagent. Cozy mode sets them aside.
 - 🛋️ In Cozy mode Johto comes with time instead: Elm's starters from 60 days in, the GS Ball at 150.
 
 ### The Ruins of Alph
@@ -213,7 +213,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 📞 Professor Elm calls from the Ruins for your help: a weekly riddle, a strange radio signal, a sliding puzzle, each bringing a letter still to catch.
 - 🏛️ The Ruins tab opens with your first letter: the Research Center, four chambers with words in Unown to read, and your letters floating over the grass.
 - 🕳️ All 26 letters open something more, and ! and ? are still to find.
-- ⛏️ Your work digs the dig site: stones, Rare Candy, fossils, ornaments for your room, and an ancient mosaic deep down. Ground and Rock mons from your Box help.
+- ⛏️ Your work digs the dig site: Rare Candy, Everstones, Revives, fossils, ornaments for your room, now and then an evolution stone, and an ancient mosaic deep down. Ground and Rock mons from your Box help.
 - 🔮 Psychic mons from your Box read the Ruins with you: Elm's signal lasts longer, his riddle shows a letter now and then, his puzzle points at the next tile, and the sky spells more words.
 - 📓 The researchers write up each week in a notebook, and now and then the letters spell a word in the sky.
 - 🛋️ Cozy mode sets the Ruins tab, Elm's calls, the dig, and the readers aside; the letters still come.
@@ -265,7 +265,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🤝 Mons make friends, do chores by their type, and have ways of their own, like Snorlax napping across the path.
 - 🐦 Wild mons, your trainer, and Professor Oak drop by now and then.
 - 🌧️ The weather, night, and the year's events show on the meadow too.
-- 🧺 Extras lets you put away or bring back what the levels brought.
+- 🧺 Extras lets you put away or bring back what the levels brought, each in a frame of its own, a biome's in the color of its ground.
 - 🍦 An ice cream stand serves on the meadow once an Ice mon of your Box is there to serve.
 
 ### Research tasks
@@ -274,7 +274,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 📋 They count on their own as things happen: catches, pets, berries, battles, days on the Ranch with its tab open, and more.
 - ⭐ 15 points make a kind researched, a ★ on its cell, and every tier of every task a gold ⭐.
 - ✨ Research brings shinies: a researched kind comes shiny more often, and special mons and legends come shiny only through it.
-- 🎁 Rewards come along: Rare Candies, stones, Trainer XP, rank perks, outfits, and at all 151 the Oval Charm.
+- 🎁 Rewards come along: Rare Candies, Trainer XP, rank perks, outfits, and at all 151 the Oval Charm.
 - 📖 As a kind's research grows, its Pokédex entry shows more: its favorite berry, its signature move, a field note, and its shiny colors.
 - 📓 Professor Oak visits the Ranch, observes a mon, and writes about it in the Journal.
 
@@ -290,6 +290,7 @@ nothing: what one mode sets aside waits for you in the others.
 ![A few items: a Fire Stone, Rare Candy, a Lucky Egg, and a Potion](docs/bag.svg)
 
 - 🎒 Items turn up as you play: some evolve a mon, some help it grow, and some heal it.
+- 💎 Evolution stones are rare: your mon finds one now and then at a place that has it, like a Moon Stone at Mt. Moon or a Leaf Stone in Ilex Forest.
 - 🔗 A few Kanto mons evolve as in Gold and Silver: Gloom into Bellossom with a Sun Stone, and Poliwhirl, Slowpoke, Onix, Scyther, Seadra, and Porygon in a trade holding a King's Rock, a Metal Coat, a Dragon Scale, or an Up-Grade. The Dark and Steel types come with them, and gen 2's mons come with the mod, so an evolution or an Egg never waits for a download. In Cozy mode they wait for 60 days of your journey.
 
 ### The berry garden

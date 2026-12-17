@@ -249,7 +249,7 @@ test('a mon brought in that would evolve into one you have already joins the box
   const gengar = { xp: xpAt(60), caught: true, friendship: 200 }
   const { saved } = await trader($, on, { stats: { gengar } })
   expect(await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'haunter', nickname: null, learned: [] }))).toBe('🔁 Haunter arrived from Misty! It would evolve in a trade, but you have Gengar already, so it joined your box as it is.')
-  expect(saved.stats.gengar).toEqual(gengar)
+  expect(saved.stats.gengar).toEqual({ ...gengar, ball: 'Poké Ball', ballKept: true })
   expect(saved.stats.haunter).toMatchObject({ caught: true })
   expect(saved.mon).toBe('pikachu')
 })

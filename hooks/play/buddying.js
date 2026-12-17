@@ -14,7 +14,7 @@ import { S } from '../state.js'
 import { inBox, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { isAtBuddy, isHere } from '../wild.js'
 import { questEvent } from './quests.js'
-import { freshen, pollStats, saveRecords, statSaving, statWrites } from './saving.js'
+import { freshen, pollStats, saveRecords, statSaving, statWrites, withBallKept } from './saving.js'
 import { errandEvent } from './errands.js'
 import { CREW_SIZE } from '../crew.js'
 import { partyList } from '../team.js'
@@ -129,7 +129,8 @@ async function addBuddy($, name) {
   S.nowMs = await $.clock.now()
   await freshen($, [name])
   unpark(name)
-  const { asleep, ...record } = S.stats[name]
+  // A buddy is of the party, its ball kept for good
+  const { asleep, ...record } = withBallKept(S.stats[name])
   S.stats[name] = isTuckedIn() ? { ...record, asleep: true } : record
   await saveRecords($, [name])
   // Picked again meanwhile, by a second press, it's out once

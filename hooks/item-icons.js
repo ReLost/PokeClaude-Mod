@@ -154,6 +154,8 @@ function ball(top, marks = {}) {
   return { rows, colors: { o: O, t: top, w: 0xf4f4f8, s: 0xffffff, k: marks.color ?? top, K: marks.color2 ?? top } }
 }
 const tinted = (name, at, more = {}) => ball(ballNamed(name).top, { at, color: ballNamed(name).mark, ...more })
+// The Poké Ball plain, its red top unmarked, from 1.4.5 for the Box card of a mon caught in one
+const poke = tinted('Poké Ball', () => false)
 const great = tinted('Great Ball', (x, y) => y >= 3 && y <= 5 && (x === 3 || x === 4 || x === 11 || x === 12))
 const ultra = tinted('Ultra Ball', (x, y) => (x === 3 || x === 4 || x === 11 || x === 12) && y >= 2 && y <= 6)
 // The GS Ball: a gold top with a darker gold band, a silver bottom
@@ -549,6 +551,7 @@ const ITEM_ICONS = {
   'Rainbow Wing': RAINBOW_WING,
   'Link Cable': LINK_CABLE,
   ...RODS,
+  'Poké Ball': poke,
   'Great Ball': great,
   'Ultra Ball': ultra,
   'Master Ball': master,
@@ -580,7 +583,7 @@ const ITEM_ICONS = {
   ...Object.fromEntries(otherTmItems().map(({ item, type }) => [item, tmIcon(type)])),
 }
 
-// Whether an item has a picture, as the Poké Ball has none of its own
+// Whether an item has a picture of its own
 export const hasItemIcon = (item) => Object.hasOwn(ITEM_ICONS, item)
 // An item's picture's size in pixels, [width, height]
 export const itemSize = (item) => [ITEM_ICONS[item].rows[0].length, ITEM_ICONS[item].rows.length]

@@ -124,6 +124,8 @@ export const PL_TABS = {
   All: 'Wszystkie',
   Show: 'Wystaw',
   'On show': 'Wystawiony',
+  '📊 State': '📊 Stan',
+  '📖 Together': '📖 Wspólnie',
   Cancel: 'Anuluj',
   '📋 Copy': '📋 Kopiuj',
   Partner: 'Partner',
@@ -421,7 +423,7 @@ export const PL_TABS = {
   '🐝 a beehive, a silo by the barn, and 3 finds a day, turning up more often': '🐝 ul, silos przy stodole i 3 znaleziska dziennie, trafiające się częściej',
   '🐝 a beehive and a silo by the barn': '🐝 ul i silos przy stodole',
   '🫐 a bigger berry bush: a berry brings twice the friendship, a favorite one four times': '🫐 większy krzak jagód: jagoda daje dwa razy więcej przyjaźni, a ulubiona cztery razy więcej',
-  '🎃 evolution stones in the grass, a scarecrow, and 7 mons out at once': '🎃 kamienie ewolucji w trawie, strach na wróble i 7 monów naraz',
+  '🎃 now and then an evolution stone in the grass, a scarecrow, and 7 mons out at once': '🎃 czasem kamień ewolucji w trawie, strach na wróble i 7 monów naraz',
   '🎃 a scarecrow and 7 mons out at once': '🎃 strach na wróble i 7 monów naraz',
   '🌬 a windmill, a weathervane on the barn, 8 mons out at once, and 4 finds a day': '🌬 wiatrak, wiatrowskaz na stodole, 8 monów naraz i 4 znaleziska dziennie',
   '🌬 a windmill, a weathervane on the barn, and 8 mons out at once': '🌬 wiatrak, wiatrowskaz na stodole i 8 monów naraz',
@@ -633,7 +635,8 @@ export const PL_TABS = {
   'No mon in your box can use it now.': 'Żaden mon w Twoim Boxie nie może teraz tego użyć.',
   'Use it on:': 'Użyj na:',
   '🗝 EARNED AS YOU GO': '🗝 ZDOBYTE PO DRODZE',
-  'Still to come: {items}': 'Jeszcze przed Tobą: {items}',
+  '🧭 STILL AHEAD': '🧭 JESZCZE PRZED TOBĄ',
+  'Still to come: {items}': 'Jeszcze do zdobycia: {items}',
   'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.':
     'Twój Plecak jest pusty. Przedmioty pojawiają się ze złapań, naprawionych Bugów, wyklutych jajek, zadań, prezentów i tajemniczych prezentów.',
   'Click an item to see what it does and use it.': 'Kliknij przedmiot, by zobaczyć, co robi, i go użyć.',
@@ -1199,8 +1202,8 @@ export const PL_TABS = {
     'następna, {layer}, po jeszcze {n} znaleziskach',
   'the deepest':
     'najgłębsza',
-  'Evolution stones and Rare Candy turn up more often here, ornaments less often.':
-    'Tu częściej trafiają się kamienie ewolucyjne i Rare Candy, a rzadziej ozdoby.',
+  'Stones and Rare Candy turn up more often here, ornaments less often.':
+    'Tu częściej trafiają się kamienie i Rare Candy, a rzadziej ozdoby.',
   'A little of everything turns up here.':
     'Tu trafia się wszystkiego po trochu.',
   'Fossils and Old Amber turn up twice as often here.':
@@ -1219,8 +1222,8 @@ export const PL_TABS = {
     'Gatunki typu ziemnego albo kamiennego, których jeszcze brakuje w rejestrze: {n}.',
   'One more Ground or Rock kind still to find for the register.':
     'Brakuje jeszcze jednego gatunku typu ziemnego albo kamiennego w rejestrze.',
-  'evolution stones':
-    'kamienie ewolucyjne',
+  'stones':
+    'kamienie',
   'fossils':
     'skamieniałości',
   'ornaments':

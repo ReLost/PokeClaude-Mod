@@ -8,7 +8,7 @@ import { BIOMES, biomeOfKind, earnedTerrain, FRESH_BIOMES, keptKinds, kindsOf, s
 import { placeBiomes, readRanchProgress, registerRanch } from './play/ranch.js'
 import { ranchNow, spotFor, standable } from './ranch.js'
 import { FIRST_SEED, freshPlaced, grewOnRanch, roomToGrow, stepsRoom, layoutOf, terrainOvals, zoneAt, zoneOf } from './ranchlayout.js'
-import { decorOf } from './ranchmeadow.js'
+import { decorOf, groundFrame } from './ranchmeadow.js'
 import { changeSize, setSizesMode, setTerrain, terrainGrew } from './play/ranch.js'
 import { pressButton } from './play/buttons.js'
 import { flushToasts } from './play/toasts.js'
@@ -377,8 +377,8 @@ test('the biomes waiting for a place take their turns as they were earned, and E
   const element = (type: string) => (props: Record<string, unknown>) => ({ type, props })
   const drawing = { state: { get: async () => null }, store: { get: async () => null, set: async () => {} }, ui: { resolve: () => ({ Box: element('Box'), Client: element('Client'), Svg: element('Svg'), Text: element('Text') }) } }
   const words = JSON.stringify(await hook(drawing, { requestId: 'ranch', surface: 'desktop', props: { bodyColumns: 40, scroll: { offset: 0, bodyRows: 30 } } }))
-  expect(words).toContain('"🏙️ City","bold":true},{"text":"🔒 Comes at Ranch Lv. 5"')
-  expect(words).toContain('"🌊 Beach","bold":true},{"text":"🔒 Comes at Ranch Lv. 7"')
+  expect(words).toContain('"🏙️ City","bold":true,"color":"' + groundFrame('city') + '"},{"text":"🔒 Comes at Ranch Lv. 5"')
+  expect(words).toContain('"🌊 Beach","bold":true,"color":"' + groundFrame('beach') + '"},{"text":"🔒 Comes at Ranch Lv. 7"')
   // Lv. 5 places the city, as said
   S.ranchPoints = pointsFor(5)
   await placeBiomes($)

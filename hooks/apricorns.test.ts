@@ -4,12 +4,13 @@ import { mount, startedWith } from '../tests/desktop.ts'
 import { apricornDay, apricornsOf, ballsMade, forgedBall, heldApricorns, kurtBallFor, nextColor, orchardDay, suitedColor, TREE_WATER, treeAt, treeStage } from './apricorns.js'
 import { KURT_DAYS, studyDay } from './celebi.js'
 import { dayKey } from './dates.js'
+import { dayNumber } from './mystery.js'
 import { gardenRoom } from './garden-art.js'
 import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
 import { ballNamed } from './keyitems.js'
 import { xpAt } from './levels.js'
-import { STUDY_LINES } from './play/apricorns.js'
+import { SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 
@@ -314,12 +315,94 @@ test("while Kurt studies the GS Ball his workshop shows it on the anvil and tell
   expect(JSON.stringify(await bag.drawn())).not.toContain('#eef0f6')
 })
 
+// Once Team Rocket is beaten at the Slowpoke Well, a day the Slowpoke visits Kurt's door and one it
+// stays away
+const slowpokeBack = { beats: { slowpoke: { step: 3, won: NOON - 2 * DAY } } }
+const [visitDay, awayDay] = dayNumber(NOON) % 2 === 0 ? [NOON, NOON + DAY] : [NOON + DAY, NOON]
+
+test("every other day once Team Rocket is beaten at the Slowpoke Well a Slowpoke dozes in Kurt's door, and he says a line of it", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns, story: slowpokeBack }), {}, { now: visitDay })
+  const said = await run($, 'kurt')
+  expect(SLOWPOKE_LINES.filter((line) => said.includes('💤 ' + line))).toHaveLength(1)
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).toContain('#6aa850')
+})
+
+// The Bag tab, the workshop open, as it is drawn a few seconds past 7 in the evening, night falling,
+// the session started a little before it
+async function drawnPastDusk($: any, on: any) {
+  const before = 30000
+  const dusk = new Date(NOON).setHours(19, 0, 0, 0)
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns }), {}, { now: dusk - before })
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(before + 5500)
+  return JSON.stringify(await bag.drawn())
+}
+
+test("the hour's redraw draws Kurt's workshop at the time it is: night's planks as night falls", { timeoutMs: 60000 }, async ($, on) => {
+  expect(await drawnPastDusk($, on)).toContain('#8a7050')
+})
+
+test("on the days between its visits Kurt says nothing of the Slowpoke", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  const { clock } = await startedWith($, on, atAzalea({ apricorns, story: slowpokeBack }), {}, { now: awayDay })
+  const said = await run($, 'kurt')
+  expect(said).toContain('🔨')
+  expect(said).not.toContain('💤')
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  const drawn = JSON.stringify(await bag.drawn())
+  expect(drawn).toContain('#a04a34')
+  expect(drawn).not.toContain('#6aa850')
+})
+
+test("Kurt says nothing of a Slowpoke while Team Rocket is still at the well", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: { Red: 1 }, picked: { 'Azalea Town': today } }
+  await startedWith($, on, atAzalea({ apricorns, story: { beats: { slowpoke: { step: 1 } } } }), {}, { now: visitDay })
+  const said = await run($, 'kurt')
+  expect(said).toContain('🔨')
+  expect(said).not.toContain('💤')
+})
+
 test("the days of Kurt's study of the GS Ball: none before he takes it or once he gave it back, the first on a clock behind his call, and a day past the study's end once done", () => {
   const celebi = { kurtAt: NOON, ballAt: null }
   expect(studyDay({ kurtAt: null, ballAt: null }, NOON)).toBe(null)
   expect([-DAY, -1, 0, DAY - 1, DAY, 2 * DAY, 3 * DAY, 9 * DAY].map((after) => studyDay(celebi, NOON + after))).toEqual([1, 1, 1, 1, 2, 3, 4, 4])
   expect(studyDay({ ...celebi, ballAt: NOON + DAY }, NOON + 2 * DAY)).toBe(null)
   expect(STUDY_LINES.length).toBe(KURT_DAYS + 1)
+})
+
+test("with debug on, /pokemon kurt preview shows Kurt's workshop in the Bag before his box is yours, the Slowpoke as asked, its color picks saved nowhere, off ending it", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bag: { Potion: 1 } }, {}, { now: NOON })
+  expect(await run($, 'kurt preview slowpoke')).toContain('Kurt makes his balls in Azalea Town')
+  saved.debug = true
+  const said = await run($, 'kurt preview slowpoke')
+  expect(said).toContain('🔨 Kurt is making a Level Ball')
+  expect(said).toContain('💤 ' + SLOWPOKE_LINES[0])
+  expect(said).toContain("nothing of Kurt's saved")
+  const bag = await mount($, 'bag', 'Bag')
+  await clock.advance(100)
+  const drawn = JSON.stringify(await bag.drawn())
+  expect(drawn).toContain("KURT'S WORKSHOP")
+  expect(drawn).toContain('#6aa850')
+  await bag.press({ key: 'bag-kurt-blue', in: 'bag-kurt' })
+  await clock.advance(100)
+  // Off ends it once debug is off too, as another session may turn it off, and a pick in the
+  // preview left then ends it, saving nothing
+  saved.debug = false
+  await bag.press({ key: 'bag-kurt-red', in: 'bag-kurt' })
+  await clock.advance(100)
+  expect(saved.apricorns).toBeUndefined()
+  expect(await run($, 'kurt preview off')).toContain('over')
+  expect(saved.apricorns).toBeUndefined()
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).not.toContain("KURT'S WORKSHOP")
 })
 
 test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000 }, async ($, on) => {

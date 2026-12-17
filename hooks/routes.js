@@ -12,6 +12,7 @@ import { departed, johtoWaits } from './johto.js'
 import { JOHTO_ROADS, JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 import { hasKey } from './keyitems.js'
+import { STONES } from './items.js'
 import { t } from './i18n.js'
 import { dayKey } from './dates.js'
 import { JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY } from './storekeys.js'
@@ -275,12 +276,16 @@ export function keyOpening(place, dex) {
 export const isGhostHere = (key) => Boolean(visitNow()?.ghosts) && !hasScope() && wildOf(visitNow()).includes(key)
 
 // An item Pickup finds at today's place, one find in PLACE_FIND_SHARE, or one in
-// ITEMFINDER_SHARE with the Itemfinder, or null
+// ITEMFINDER_SHARE with the Itemfinder, or null; an evolution stone, rare from 1.4.5, kept only one
+// time in STONE_KEPT, the find otherwise none of the place's
 const PLACE_FIND_SHARE = 1 / 3
 const ITEMFINDER_SHARE = 1 / 2
+const STONE_KEPT = 6
 export function placeFind(random, itemfinder = false) {
   const finds = placeNow()?.finds
-  return finds && random() < (itemfinder ? ITEMFINDER_SHARE : PLACE_FIND_SHARE) ? finds[Math.floor(random() * finds.length)] : null
+  if (!finds || random() >= (itemfinder ? ITEMFINDER_SHARE : PLACE_FIND_SHARE)) return null
+  const find = finds[Math.floor(random() * finds.length)]
+  return STONES.includes(find) && random() >= 1 / STONE_KEPT ? null : find
 }
 
 // The places a mon is found at, in either region: those it comes in the wild at, and its

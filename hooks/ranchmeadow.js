@@ -15,7 +15,7 @@ import { RANCH_LEVEL_MOST, ranchLevel, ranchPerks } from './ranchlevel.js'
 import { GYMS } from './gyms.js'
 import { terrainNow } from './terrain.js'
 import { grownOvals, heightOf, homeOf, layoutOf, ovalBox, PATH_AT, pathAt, seeded, SPILL, startOvals, terrainOvals, widthOf, zoneIn, zonePixels } from './ranchlayout.js'
-import { stampsSvg } from './svg.js'
+import { hexOf, stampsSvg } from './svg.js'
 import { CART_RISE_MOST, CART_ROOM } from './icecart.js'
 
 // How far apart the beds in front of the barn are, along each of their two rows
@@ -650,6 +650,14 @@ const GROUND = {
   light: { f: 0xa4c8a6, m: 0xbcdcb4, p: 0xaccaea, r: 0xccc8c4, n: 0xeef2f6, v: 0x8e7e76, c: 0xd6ccbc, b: 0xe8dcb0 },
 }
 const GROUND_INK = { forest: 'f', meadow: 'm', pond: 'p', rocks: 'r', snow: 'n', volcano: 'v', city: 'c', beach: 'b' }
+// Each biome's frame and name in the Extras, from 1.4.5: its ground's hue, bright enough to stand
+// out against the pane, darker on the light theme
+const GROUND_FRAME = {
+  dark: { forest: 0x5cbf60, rocks: 0xa8a8b8, pond: 0x4aa0f0, snow: 0xb0e0ff, volcano: 0xf06030, beach: 0xf0c858, city: 0xd0b088 },
+  light: { forest: 0x2e8a3a, rocks: 0x6a6a7a, pond: 0x2a78c8, snow: 0x4a8ac0, volcano: 0xc8401a, beach: 0xb08818, city: 0x8a6a40 },
+}
+// A biome's frame color as "#rrggbb"
+export const groundFrame = (area) => hexOf(GROUND_FRAME[theme()][area])
 export const hashOf = (x, y) => {
   const h = Math.imul(Math.imul(x, 374761393) + Math.imul(y, 668265263), 1274126177)
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296

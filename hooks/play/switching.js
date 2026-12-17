@@ -19,7 +19,7 @@ import { endTrainerBattle } from './gyms.js'
 import { refusesBall, walksOut } from './buddying.js'
 import { fetchWithin, keepable, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
-import { freshen, saveMon, saveRecords } from './saving.js'
+import { freshen, saveMon, saveRecords, withBallKept } from './saving.js'
 import { t } from '../i18n.js'
 import { DEX_KEY, VARIANT_KEY } from '../storekeys.js'
 
@@ -66,7 +66,11 @@ export async function switchTo($, asked, { save = true } = {}) {
     park(left)
     unpark(asked)
   }
-  if (asked !== left || guest) await saveRecords($, [...new Set([left, asked])].filter((name) => S.stats[name]))
+  // On show it has joined the party, so the ball it was caught in is kept for good, from 1.4.5
+  const kept = withBallKept(S.stats[asked])
+  const ballKept = kept !== S.stats[asked]
+  S.stats[asked] = kept
+  if (asked !== left || guest || ballKept) await saveRecords($, [...new Set([left, asked])].filter((name) => S.stats[name]))
   S.mon = asked
   S.evolveDue = dueEvolution()
   panesChanged()

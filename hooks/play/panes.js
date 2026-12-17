@@ -527,7 +527,11 @@ export async function refreshTabs($) {
   // Kurt's work as another session changed it, for the Bag's workshop and the next throw
   if (bagChanged) S.apricorns = heldApricorns(values[keys.indexOf(APRICORNS_KEY)])
   bagSeen = bag
-  const hour = hourOf(await $.clock.now())
+  const now = await $.clock.now()
+  const hour = hourOf(now)
+  // A new hour, a new day's at midnight, draws every tab at the time it is, not the beat's seconds
+  // behind it: Kurt's door, the night's glow, a study's day
+  if (hour !== hourSeen) S.nowMs = Math.max(S.nowMs, now)
   if (shared !== sharedSeen || hour !== hourSeen) panesChanged()
   else if (changed.length > 0 || bagChanged) tabsChanged(changed)
   hourSeen = hour

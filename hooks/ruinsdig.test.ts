@@ -50,16 +50,21 @@ function tabsDrawn(on) {
   return drawn
 }
 
-test('a find is mostly a stone or Rare Candy, now and then a fossil or an ornament, rarely Old Amber or a letter stone', () => {
+test('a find is mostly Rare Candy, an Everstone, or a Revive, now and then a fossil or an ornament, rarely an evolution stone, Old Amber, or a letter stone', () => {
   const every = { ornaments: true, letters: true }
   const at = (roll: number, open = every) => pickFind(() => roll, open)
   expect(at(0)).toMatchObject({ item: 'Fire Stone' })
-  expect(at(0.5)).toMatchObject({ item: 'Sun Stone' })
-  expect(at(0.6)).toMatchObject({ item: 'Rare Candy' })
-  expect(at(0.72)).toMatchObject({ item: 'Helix Fossil' })
-  expect(at(0.85)).toMatchObject({ ornament: true })
-  expect(at(0.96)).toMatchObject({ item: 'Old Amber' })
-  expect(at(0.99)).toMatchObject({ letter: true })
+  expect(at(0.06)).toMatchObject({ item: 'Sun Stone' })
+  expect(at(0.1)).toMatchObject({ item: 'Rare Candy' })
+  expect(at(0.27)).toMatchObject({ item: 'Helix Fossil' })
+  expect(at(0.45)).toMatchObject({ ornament: true })
+  expect(at(0.54)).toMatchObject({ item: 'Old Amber' })
+  expect(at(0.565)).toMatchObject({ letter: true })
+  expect(at(0.7)).toMatchObject({ item: 'Everstone' })
+  expect(at(0.9)).toMatchObject({ item: 'Revive' })
+  // An evolution stone some one find in sixteen
+  const stones = Array.from({ length: 1000 }, (_, i) => at(i / 1000)).filter((find) => find.item?.endsWith(' Stone')).length
+  expect(stones).toBeLessThan(70)
   // Every ornament had and no letter left to call, neither comes
   const finds = Array.from({ length: 100 }, (_, i) => at(i / 100, { ornaments: false, letters: false }))
   expect(finds.some((find) => find.ornament || find.letter)).toBe(false)
@@ -305,8 +310,8 @@ test("the diggers' register unfolds under the dig, each kind with its rank, what
   expect(text).toContain('Geodude · Archaeologist 😴')
   expect(text).toContain('Graveler · Novice ⛏️')
   // The one digging framed, so its gifts show at a glance
-  expect(nodesOf(open).filter((n) => n.type === 'Box' && propsOf(n).borderColor === 'suggestion').map((n) => textOf(n))).toEqual(['Graveler · Novice ⛏️\n   ⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 evolution stones'])
-  expect(text).toContain('⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 evolution stones')
+  expect(nodesOf(open).filter((n) => n.type === 'Box' && propsOf(n).borderColor === 'suggestion').map((n) => textOf(n))).toEqual(['Graveler · Novice ⛏️\n   ⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 stones'])
+  expect(text).toContain('⛏️ ▰▰▰▱▱  💪 ▰▰▰▰▱  😴 ▰▰▱▱▱  🎯 stones')
   expect(text).toContain('❔ 32 more Ground or Rock kinds still to find for the register.')
   expect(await run($, 'dig list')).toContain('Geodude · Archaeologist 😴')
 })

@@ -175,14 +175,14 @@ function sparkPixels(ball, t, cx, cy) {
 
 // The popping ball itself: the lid lifting off, then a flash where the ball was.
 // A ball folded into the +n label only flashes.
-function lidStamp(age, x, top, folded) {
+function lidStamp(age, x, top, { folded, light }) {
   if (age < OPEN_TICKS) {
     if (folded) return null
     const open = OPEN[age < OPEN_TICKS - 1 ? 0 : 1]
-    return stamp(x - 1, top + BALL_SIZE - open.length, open, LIGHT_COLORS)
+    return stamp(x - 1, top + BALL_SIZE - open.length, open, light)
   }
   const flash = FLASH[age - OPEN_TICKS]
-  return flash ? stamp(x - 1, top - 1, flash, LIGHT_COLORS) : null
+  return flash ? stamp(x - 1, top - 1, flash, light) : null
 }
 
 // The small +n in the sixth slot, standing on the ground like a ball
@@ -195,8 +195,9 @@ function labelStamp(n, ground, color) {
 // What to draw this tick, the first stamp on top: popping lids and flashes, falling
 // balls, resting balls, sparks, then the +n label. Balls past the fifth that have
 // landed fold into the label, so a new one falls into the sixth slot and joins it.
-// still lists the balls a party mon is out of, and open the ones lifting their lid for it.
-export function partyStamps(party, tick, { columns, ground, label = LABEL_COLOR, still = new Set(), open = new Set() }) {
+// still lists the balls a party mon is out of, and open the ones lifting their lid for it; shellOf
+// gives a ball's top and its mark, { R, h }, as its mon's ball has them, or null for a Poké Ball's.
+export function partyStamps(party, tick, { columns, ground, label = LABEL_COLOR, still = new Set(), open = new Set(), shellOf = () => null }) {
   const landed = (ball) => hasLanded(ball, tick, ground)
   const crowd = party.slice(PARTY_SIZE - 1)
   const settled = crowd.filter(landed)
@@ -211,11 +212,14 @@ export function partyStamps(party, tick, { columns, ground, label = LABEL_COLOR,
     const x = ballX(ball, i, tick)
     if (x >= columns) return
     const hidden = folded && settled.includes(ball)
+    const shell = shellOf(ball.id)
+    const colors = shell ? { ...BALL_COLORS, ...shell } : BALL_COLORS
+    const light = shell ? { ...LIGHT_COLORS, ...shell } : LIGHT_COLORS
     if (ball.popStart !== null) {
       const age = tick - ball.popStart
       if (age >= POP_TICKS) return
       const top = topAt(ball.popStart - ball.born, ground)
-      const lid = lidStamp(age, x, top, hidden)
+      const lid = lidStamp(age, x, top, { folded: hidden, light })
       if (lid) lids.push(lid)
       if (age >= OPEN_TICKS) sparks.push(...sparkPixels(ball, age - OPEN_TICKS, x + 2, top + 2))
       return
@@ -224,11 +228,11 @@ export function partyStamps(party, tick, { columns, ground, label = LABEL_COLOR,
     const age = tick - ball.born
     const top = topAt(age, ground)
     if (landed(ball) && open.has(ball.id)) {
-      resting.push(stamp(x - 1, top + BALL_SIZE - OPEN[1].length, OPEN[1], LIGHT_COLORS))
+      resting.push(stamp(x - 1, top + BALL_SIZE - OPEN[1].length, OPEN[1], light))
       return
     }
     const tilt = still.has(ball.id) ? 0 : tiltAt(ball, age, ground)
-    const s = stamp(x - 1, top, LEANS[tilt + 1], BALL_COLORS)
+    const s = stamp(x - 1, top, LEANS[tilt + 1], colors)
     if (landed(ball)) resting.push(s)
     else falling.push(s)
   })

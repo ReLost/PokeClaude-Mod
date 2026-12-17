@@ -326,6 +326,16 @@ const reddened = (c) => (((c >> 16) * 0.3 + 0xff * 0.7) << 16) | (((c >> 8) & 25
 const BALL_HALF = Math.floor(BALL[0].length / 2)
 const ARC_PIXELS = 8
 
+// A party ball in the colors of the ball its mon was caught in, from 1.4.5, a Poké Ball's for a
+// mon with no ball told or a ball no mon is set to come out of yet
+function partyShell(id) {
+  const mon = S.crew.find((m) => m.id === id)?.mon
+  const ball = mon ? S.stats[mon]?.ball : null
+  if (!ball) return null
+  const { top: R, mark: h } = ballNamed(ball)
+  return { R, h }
+}
+
 // The ball's stamps this tick of a throw: flying in an arc from
 // the home mon's head to the foe, opening on it, dropping to the ground with a bounce,
 // rocking a shake at a time, then still with sparkles or bursting open in a flash.
@@ -1231,7 +1241,7 @@ export function frameNow(full = false) {
   ]
   const still = new Set(S.crew.filter((m) => m.outAt !== null).map((m) => m.id))
   const open = new Set(S.crew.filter((m) => ballOpen(m, S.tick)).map((m) => m.id))
-  const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
+  const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open, shellOf: partyShell })
   // The rain and a rainbow fall in front of today's place
   // None falling through a bubble
   const rain = !S.weatherOn ? [] : [...dryUnder(rainStamps(S.columns, rows * 2, S.tick, S.nowMs), [...bubble, ...mateBubbles, ...(visitor?.heart ?? [])]), ...rainbowStamps(S.columns, rows * 2), ...heatStamps(S.columns, rows * 2, S.tick)]

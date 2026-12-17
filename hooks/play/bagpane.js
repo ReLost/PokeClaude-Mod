@@ -17,7 +17,8 @@ import { dexGrid } from '../pokedex.js'
 import { knowsMove, nameOf, ownsKind } from '../records.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
-import { pictureGrid, sectionBreak } from './panes.js'
+import { openTabFold } from './folds.js'
+import { pictureGrid } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
 import { errandLine, errandsToTell, isClaim, isPicking } from '../errands.js'
@@ -34,6 +35,9 @@ import { APRICORN_ITEMS, KURT_BALL_NAMES, WORKSHOP_FOLD, workshopShown } from '.
 
 // A key item's picture in the Bag
 const KEY_PX = 48
+// The Bag's folds of the key items earned and of what's still ahead, in tabsFolded
+const EARNED_FOLD = 'bag-earned'
+const AHEAD_FOLD = 'bag-ahead'
 // The screen pixels to an item picture's pixel in the grid, so each keeps its size beside the
 // others, as in the games
 const ITEM_PX = 2
@@ -80,12 +84,14 @@ function itemCard(elements, item, count) {
 // A kind as a key for its filter and its grid, like "keyitems"
 const kindKey = (name) => name.toLowerCase().replace(/[^a-z]/g, '')
 
+// Whether an errand has something waiting for you to take or call back
+const errandWaits = (key) => isPicking(key, S.errands[key]) && isHidden(key)
 // An errand's line, and for a person sent off today with something waiting for you, the button
 // that brings it here: their Take, or calling them back under the scene for a pick or a trade
 function errandRow(elements, key) {
   const { Box, Text } = elements
   const line = Text({ children: [errandLine(key)] })
-  if (!isPicking(key, S.errands[key]) || !isHidden(key)) return line
+  if (!errandWaits(key)) return line
   const button = isClaim(key) ? { ...takeButton(key), frame: FRAME_GREY } : { key: 'errand-back-' + key, label: t('↩ Call them back'), frame: FRAME_GREY }
   return Box({ flexDirection: 'column', children: [line, buttonsClient(elements, 'bag-errand-' + key, [button])] })
 }
@@ -106,24 +112,32 @@ export function bagScreen(elements, e, saved) {
       children: [Svg({ source: itemSvg(name), alt: itemName(name), width: KEY_PX, height: KEY_PX }), Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ bold: true, children: [label] }), Text({ dimColor: true, children: [does] })] })],
     })
   // Kurt's workshop, once his box is yours
-  const kurt = workshopShown() ? [kurtSection(elements, e.props.bodyColumns)] : []
+  const kurt = workshopShown() || S.kurtPreview ? [kurtSection(elements, e.props.bodyColumns)] : []
   const coming = keyItemsComing()
+  // Two sections, each in a frame of its own, open till its title is pressed folds it for every
+  // session: the key items earned, then what's still ahead
+  const earned = openTabFold(elements, { name: EARNED_FOLD, title: t('🗝 EARNED AS YOU GO'), framed: true }, [
+    ...[{ name: rodNow().name, label: '🎣 ' + itemName(rodNow().name), does: rodWords() }, ...keyItemsHeld()].map(keyRow),
+  ])
+  // An errand with something waiting stands under the title folded or not, as a button to press
+  const errands = S.cozy ? [] : errandsToTell(S.errands)
+  const waiting = errands.filter(errandWaits).map((key) => errandRow(elements, key))
+  const ahead = [
+    ...(coming.length > 0 ? [Text({ dimColor: true, children: [t('Still to come: {items}', { items: coming.join(' · ') })] })] : []),
+    // The Eggs waiting in line, each starting as the one carried hatches
+    ...(S.eggsWaiting > 0 ? [Text({ children: ['🥚 ' + waitingWords(S.eggsWaiting)] })] : []),
+    // The errands running, how far along each is
+    ...errands.filter((key) => !errandWaits(key)).map((key) => errandRow(elements, key)),
+    // And the ones still to meet, where and when
+    ...errandsAhead(bag).map((line) => Text({ dimColor: true, children: [line] })),
+    // Your rival's and Team Rocket's next stops, and what Team Rocket stole
+    ...storyAhead().map((line) => Text({ dimColor: true, children: [line] })),
+    ...lootLines().map((line) => Text({ children: [line] })),
+  ]
   const rod = Box({
     flexDirection: 'column',
-    children: [
-      sectionBreak(elements, t('🗝 EARNED AS YOU GO'), e.props.bodyColumns),
-      ...[{ name: rodNow().name, label: '🎣 ' + itemName(rodNow().name), does: rodWords() }, ...keyItemsHeld()].map(keyRow),
-      ...(coming.length > 0 ? [Text({ dimColor: true, children: [t('Still to come: {items}', { items: coming.join(' · ') })] })] : []),
-      // The Eggs waiting in line, each starting as the one carried hatches
-      ...(S.eggsWaiting > 0 ? [Text({ children: ['🥚 ' + waitingWords(S.eggsWaiting)] })] : []),
-      // The errands running, how far along each is
-      ...(S.cozy ? [] : errandsToTell(S.errands).map((key) => errandRow(elements, key))),
-      // And the ones still to meet, where and when
-      ...errandsAhead(bag).map((line) => Text({ dimColor: true, children: [line] })),
-      // Your rival's and Team Rocket's next stops, and what Team Rocket stole
-      ...storyAhead().map((line) => Text({ dimColor: true, children: [line] })),
-      ...lootLines().map((line) => Text({ children: [line] })),
-    ],
+    gap: 1,
+    children: [earned, ...(ahead.length + waiting.length > 0 ? [openTabFold(elements, { name: AHEAD_FOLD, title: t('🧭 STILL AHEAD'), always: waiting, framed: true }, ahead)] : [])],
   })
   if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.')] }), ...kurt, rod] })
   const kinds = ITEM_KINDS.map((kind) => ({ ...kind, items: kind.items.filter((item) => bag[item]) })).filter((kind) => kind.items.length > 0)

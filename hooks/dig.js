@@ -35,6 +35,7 @@ const STONE_COLORS = {
   'Water Stone': [0x4890e0, 0xa0d8f8],
   'Fire Stone': [0xe86030, 0xf8c040],
   'Leaf Stone': [0x58b048, 0x98e070],
+  'Sun Stone': [0xf08030, 0xf8d848],
 }
 const POTION_COLORS = { Potion: 0x9050c0, 'Super Potion': 0xe8a030 }
 

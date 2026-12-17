@@ -20,7 +20,8 @@ test('a stone or trade evolution into a kind your box holds already is turned do
   const gengar = { xp: xpAt(60), caught: true, friendship: 200 }
   const { saved } = await showing($, on, 'haunter', 45, { stats: { gengar }, bag: { 'Link Cable': 1 } })
   expect(await run($, 'evolve')).toBe("Haunter can't evolve into Gengar: you have one already, and your box holds one of each kind. Trade or release yours first.")
-  expect(saved.stats.gengar).toEqual(gengar)
+  // In the party as it picks itself, its ball kept as a session starts
+  expect(saved.stats.gengar).toEqual({ ...gengar, ball: 'Poké Ball', ballKept: true })
   expect(saved.bag['Link Cable']).toBe(1)
   expect(await run($, 'stats')).toContain('Can become Gengar by trade (you have one already)')
 })
@@ -30,6 +31,6 @@ test('a level evolution into a kind your box holds already never starts', { time
   const { saved, clock } = await showing($, on, 'dratini', 40, { stats: { dragonair } })
   await clock.advance(20000)
   expect(saved.mon).toBe('dratini')
-  expect(saved.stats.dragonair).toEqual(dragonair)
+  expect(saved.stats.dragonair).toEqual({ ...dragonair, ball: 'Poké Ball', ballKept: true })
   expect(saved.stats.dratini).toBeDefined()
 })

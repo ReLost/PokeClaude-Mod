@@ -16,7 +16,9 @@
 // frame, a color, stands in a round frame of it. One with a short label shows that instead
 // while the region is too narrow for every full label on one line. One with group is a few
 // entries kept on one line together, as a name and its choices, the row wrapping only between
-// groups.
+// groups. With props.cards each group stands in a round frame instead, its first entry over the
+// rest, every frame as wide as the widest, so they line up in even columns as the row wraps, in
+// the color a group's frame gives, grey without. A text entry may come in a color of its own.
 
 // The cells a label takes, roughly: an emoji two, a variation selector none, the rest one
 const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '\uFE0F' ? 0 : ch.codePointAt(0) >= 0x1f000 ? 2 : 1), 0)
@@ -24,6 +26,8 @@ const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '\uFE0F' ? 0 :
 // native button's, and the column between two
 const FRAMED_CELLS = 4
 const BUTTON_CELLS = 2
+// A card's frame and its padding, as cells, about what it holds
+const CARD_CELLS = 4
 // A label's leading emoji and the words after it, as a framed button with emojiOut has it stand
 // before its frame: the desktop may draw an emoji a little wider than the cells it is counted
 // as, which pushes the frame's right side out of sight, as on the Trainer Card's 🎨 button
@@ -52,7 +56,7 @@ export default function Buttons(props, surface) {
     // whole row shrinks to it and wraps inside itself
     if (group) return Box({ flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'center', columnGap: 1, rowGap: 0, children: group.map(draw) })
     if (text !== undefined) {
-      const words = Text({ bold, dimColor: look.dimColor, children: [text] })
+      const words = Text({ bold, dimColor: look.dimColor, ...(look.color ? { color: look.color } : {}), children: [text] })
       return width ? Box({ width, children: [words] }) : words
     }
     const label = short && !roomy ? short : full
@@ -70,6 +74,12 @@ export default function Buttons(props, surface) {
     if (tipBefore) return Box({ flexDirection: 'row', columnGap: 1, children: [...shown, button] })
     if (!tipBelow) return button
     return Box({ flexDirection: 'column', alignItems: 'center', width: tipColumn(tip, label), children: [button, ...shown] })
+  }
+  if (props.cards) {
+    const inside = Math.max(...props.buttons.map(({ group }) => Math.max(rowCells(group.slice(0, 1)), rowCells(group.slice(1)))))
+    const card = ({ group: [name, ...rest], frame = 'inactive' }) =>
+      Box({ borderStyle: 'round', borderColor: frame, paddingX: 1, width: surface.columns ? Math.min(inside + CARD_CELLS, surface.columns) : inside + CARD_CELLS, flexDirection: 'column', children: [draw(name), Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: rest.map(draw) })] })
+    return Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 1, rowGap: 0, children: props.buttons.map(card) })
   }
   const buttons = props.buttons.map(draw)
   if (props.column) return Box({ flexDirection: 'column', children: buttons })

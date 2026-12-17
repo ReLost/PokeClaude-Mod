@@ -45,7 +45,7 @@ import { loadCustom } from './fetching.js'
 import { savedEgg, savedWaiting } from './hatching.js'
 import { birthdayOf, loadPartyPicks, settingsFrom, settingsMark } from './loading.js'
 import { applyMode, modeBusy, readPlaySettings } from './modes.js'
-import { applyDex, claimedAsRead, claimOnce, fileLostHere, freshen, lostFresh, pollStats, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { applyDex, claimedAsRead, claimOnce, fileLostHere, freshen, keepBalls, lostFresh, pollStats, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
@@ -76,7 +76,7 @@ import { syncOptionsSeen } from './newoptions.js'
 import { faintedWords } from './health.js'
 import { dayKey } from '../dates.js'
 import { RANCH_PANE_ID } from './paneids.js'
-import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIME_OFF_CLAIM_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
+import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_FOLDED_KEY, TABS_OPEN_KEY, TIME_OFF_CLAIM_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -127,6 +127,9 @@ export async function joinCrewFor($, id, type) {
   const assigned = assignedTo(type)
   const mons = assigned && canWork(assigned) ? [assigned, ...partyMons()] : partyMons()
   S.crew = joinCrew(S.crew, id, mons, (name) => crewVariant(name, dex))
+  // The mon out for it is of the party, its ball kept for good
+  const out = S.crew.find((m) => m.id === id)?.mon
+  if (out) await keepBalls($, [out])
 }
 
 // Show the mon this one evolved into in another session, once nothing here is mid-move
@@ -341,7 +344,8 @@ async function syncFolds($) {
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
   const cardChanged = await readOpen($, CARD_OPEN_KEY)
-  if ((await readOpen($, TABS_OPEN_KEY)) || cardChanged) panesChanged()
+  const foldedChanged = await readOpen($, TABS_FOLDED_KEY)
+  if ((await readOpen($, TABS_OPEN_KEY)) || cardChanged || foldedChanged) panesChanged()
   S.bikeOn = (await $.store.get(BICYCLE_KEY)) !== false
 }
 

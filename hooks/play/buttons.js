@@ -118,7 +118,7 @@ import { isGardenPress, pressGardenTab } from './gardenpane.js'
 import { REGISTER_SORTS } from './jobs.js'
 import { DICTIONARY_FOLD, lastNotebookPage, NOTEBOOK_NEWER, NOTEBOOK_OLDER } from './ruinsnotes.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
-import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
+import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
 // words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
@@ -614,6 +614,11 @@ export async function pressButton($, key) {
   if (key === 'ranch-look-stand') return toggleRanchStand()
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
+  // A section open till folded, folded or opened again for every session
+  if (key.startsWith('tab-shut-')) {
+    await toggleOpen($, TABS_FOLDED_KEY, key.slice('tab-shut-'.length))
+    return panesChanged()
+  }
   if (key.startsWith('tab-fold-')) {
     const name = key.slice('tab-fold-'.length)
     await toggleOpen($, TABS_OPEN_KEY, name)

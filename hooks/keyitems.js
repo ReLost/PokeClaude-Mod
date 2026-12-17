@@ -44,7 +44,7 @@ export const ballsUsedOf = (saved) => (saved === 'used' ? 1 : Number.isInteger(s
 export const KEY_ITEMS = {
   surf: { name: 'HM Surf', earned: () => badges() >= 5, when: 'with the fifth badge', does: 'At places with water, more of their own mons, and now and then a Lapras' },
   flash: { name: 'HM Flash', earned: () => S.caughtCount >= 10 || S.flashGift || gateRushed('erika'), when: () => (S.caughtCount < 10 && (S.flashGift || gateRushed('erika')) ? 'from Professor Oak' : 'at 10 species caught'), does: "Lights Rock Tunnel on the way to Erika's gym, and at caves brings more of their own mons" },
-  itemfinder: { name: 'Itemfinder', earned: () => S.caughtCount >= 30, when: 'at 30 species caught', does: "Pickup finds something every 30 turns, not 50, and a place's own item one time in two" },
+  itemfinder: { name: 'Itemfinder', earned: () => S.caughtCount >= 30, when: 'at 30 species caught', does: "Pickup finds something every 30 turns, not 50, and a place's own item one time in two, though evolution stones stay rare" },
   repel: { name: 'Super Repel', earned: () => S.caughtCount >= 50, when: 'at 50 species caught', does: 'A wild mon of a species you have is passed over one time in two, so new ones come more' },
   safari: { name: 'Safari Pass', earned: () => badges() >= 5, when: 'with the fifth badge', does: "The Safari Zone's rarest mons come on its days" },
   // Professor Oak tells it on its own as it comes, with how to put it away

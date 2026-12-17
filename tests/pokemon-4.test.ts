@@ -396,7 +396,7 @@ test('a worn out foe is caught, joins the box parked at the level it was met at,
   expect(status.text).not.toContain('wild')
 })
 
-test('catching a species already in the box leaves its record as it was', async ($, on) => {
+test('catching a species already in the box leaves its record as it was, but for the ball it was caught in', async ($, on) => {
   const pidgey = { xp: 20 ** 3, nickname: 'Pidge', parked: true, food: { value: 40, at: 0 } }
   const saved: Record<string, any> = { stats: { pidgey: structuredClone(pidgey) } }
   const { clock, toasts } = await inBattle($, on, saved)
@@ -404,7 +404,8 @@ test('catching a species already in the box leaves its record as it was', async 
   await $.command.run({ command: 'pokemon', args: 'catch' })
   await clock.advance(6000)
   expect(toasts).toContain('Gotcha! Pidgey was caught! Pidgey is already in your box, so it\'s marked in your Pokédex.')
-  expect(saved.stats.pidgey).toEqual(pidgey)
+  // In the party, as one picking itself has it, the ball it was caught in is kept for good
+  expect(saved.stats.pidgey).toEqual({ ...pidgey, ball: 'Poké Ball', ballKept: true })
   expect(saved.dex.pidgey.caught).toEqual(expect.any(Number))
 })
 
@@ -723,7 +724,7 @@ test('a mon left fainted for a day of open time runs away, and the band shows th
   expect(toasts).toContain('Spoon ran away! It may turn up in the wild. Pikachu takes its place.')
   expect(saved.mon).toBe('pikachu')
   expect(saved.stats.abra).toEqual({
-    xp: 35 ** 3, nickname: 'Spoon', food: expect.any(Object), happiness: expect.any(Object), friendship: 0, ranAway: { at: expect.any(Number), variant: 'default' }, parked: true,
+    xp: 35 ** 3, nickname: 'Spoon', food: expect.any(Object), happiness: expect.any(Object), ball: 'Poké Ball', ballKept: true, friendship: 0, ranAway: { at: expect.any(Number), variant: 'default' }, parked: true,
   })
   expect(await run($, 'abra')).toBe('Spoon ran away. It may turn up in the wild.')
   expect(await run($, 'box')).toBe('2 mons in your box:\nSpoon (Abra), Lv. 35 (ran away)\nPikachu, Lv. 10 ●●●●○ ♥♥♥♥♡ (active)')

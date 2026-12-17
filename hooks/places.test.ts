@@ -15,6 +15,8 @@ import { cardHtml } from './card.js'
 import { ballNamed, ballNow, hasKey, hasMasterBall, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { thrownWild } from './wild.js'
 import { tripIndex, visitNow, wildPool } from './routes.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
+import { STONES } from './items.js'
 import { metLevel, WILD, wildWith } from './dex.js'
 import { moodStamps } from './scenery.js'
 import { S } from './state.js'
@@ -52,14 +54,35 @@ test('a legendary mon comes at its place until caught, one in 8 before the first
   expect(storyOf('zapdos', { place: '⚡ Power Plant', cwd: '/work/mod' })).toBe('Came at ⚡ Power Plant, in mod')
 })
 
-test("Pickup finds a place's item one time in three", () => {
+test("Pickup finds a place's item one time in three, an evolution stone kept one time in six of those", () => {
   at('Mt. Moon')
-  expect(placeFind(rolls(0.3, 0))).toBe('Moon Stone')
+  expect(placeFind(rolls(0.3, 0, 0.1))).toBe('Moon Stone')
+  expect(placeFind(rolls(0.3, 0, 0.2))).toBeNull()
   expect(placeFind(() => 0.4)).toBeNull()
   at('Celadon City')
-  expect(placeFind(rolls(0, 0.99))).toBe('Sun Stone')
+  expect(placeFind(rolls(0, 0.99, 0))).toBe('Sun Stone')
+  at('Cinnabar Mansion')
+  expect(placeFind(rolls(0, 0.99))).toBe('Up-Grade')
   at('Route 1')
   expect(placeFind(() => 0)).toBeNull()
+})
+
+test('six places of Johto each keep an evolution stone of their own for Pickup, every stone one of them', () => {
+  const stones = JOHTO_ROUTES.filter((place) => place.finds).map((place) => [place.name, place.finds])
+  expect(stones).toEqual([['Ilex Forest', ['Leaf Stone']], ['National Park', ['Sun Stone']], ['Burned Tower', ['Fire Stone']], ['Olivine City', ['Thunder Stone']], ['Whirl Islands', ['Water Stone']], ['Mt. Mortar', ['Moon Stone']]])
+  expect(stones.map(([, [stone]]) => stone).sort()).toEqual([...STONES].sort())
+  const was = S.regionMove
+  try {
+    S.cozy = false
+    S.nowMs = NOON
+    S.regionMove = { name: 'johto', from: 'kanto', day: '2026-11-01' }
+    S.placeTried = JOHTO_ROUTES.findIndex((place) => place.name === 'Mt. Mortar')
+    expect(placeFind(rolls(0.3, 0, 0.1))).toBe('Moon Stone')
+    expect(placeFind(rolls(0.3, 0, 0.2))).toBeNull()
+  } finally {
+    S.regionMove = was
+    S.placeTried = null
+  }
 })
 
 test('the Pokédex tells the places a mon is found at, but not in Cozy mode', () => {

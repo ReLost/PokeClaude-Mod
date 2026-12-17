@@ -22,6 +22,7 @@ import { caughtKindsOf, keptKinds } from '../terrain.js'
 import { terrainGrew } from './ranch.js'
 import { panelsOpened } from './unown.js'
 import { DEX_KEY, EVOLVED_KEY, MON_KEY, RELEASED_KEY, RESTORED_AT_KEY, STATS_KEY } from '../storekeys.js'
+import { BALLS } from '../keyitems.js'
 
 // A kind met for the first time keeps where you were; one the save already knows is left as
 // it is, rather than given today's place for a meeting of long ago
@@ -243,6 +244,17 @@ export function saveRecords($, names) {
   })
   recordWrites = done.catch(() => null)
   return done
+}
+
+// A mon joined to the party, from 1.4.5: the ball it was caught in last kept for good, one from
+// before mons kept theirs the Poké Ball it's told in, as a later catch of its kind no longer
+// changes it (play/battling.js renewBall); a guest's record, or a lost or runaway mon's, as it is
+export const withBallKept = (record) => (record.ballKept || record.guest || record.dead || record.ranAway ? record : { ...record, ball: record.ball ?? BALLS[0].name, ballKept: true })
+// Those joined to the party, their balls kept, saved together
+export async function keepBalls($, names) {
+  const kept = names.filter((name) => S.stats[name] && withBallKept(S.stats[name]) !== S.stats[name])
+  for (const name of kept) S.stats[name] = withBallKept(S.stats[name])
+  if (kept.length > 0) await saveRecords($, kept)
 }
 
 // A guest's record, made where its kind had none, never goes over a box mon's that another

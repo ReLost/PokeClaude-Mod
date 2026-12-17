@@ -30,7 +30,8 @@ import { SPECIAL_HOW } from '../events.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { questEvent } from './quests.js'
-import { countUp, freshen, markDex, saveRecords } from './saving.js'
+import { countUp, freshen, markDex, saveRecords, withBallKept } from './saving.js'
+import { inParty } from '../team.js'
 import { metPick, metRunaway, visitOf } from './spawning.js'
 import { errandEvent } from './errands.js'
 import { forgetBonds } from './buddyvisits.js'
@@ -219,7 +220,10 @@ export async function keepCaught($, caught) {
   }
   if (isDead(species)) await giveUpRecord($, species)
   if (caught.key === 'porygon') oakExplains($, PORYGON_LORE).catch((err) => logOnce($, err))
-  if (S.stats[species]) return 'known'
+  if (S.stats[species]) {
+    await renewBall($, species, caught.ball)
+    return 'known'
+  }
   // One met above its first level keeps the level it joined at, so Trainer XP counts only the
   // levels it grows with you
   const level = caught.level ?? startLevel(species)
@@ -230,6 +234,20 @@ export async function keepCaught($, caught) {
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)
   return 'joined'
+}
+
+// A kind caught again, from 1.4.5: the ball it was caught in last kept with it, till it joins the
+// party; one in the party now, or on show, keeps the one it has for good, one from before mons kept
+// theirs the Poké Ball it's told in. The record as it becomes, or itself unchanged
+export function renewedBall(record, ball, joined) {
+  if (!ball || record.ballKept || (!joined && record.ball === ball)) return record
+  return joined ? withBallKept(record) : { ...record, ball }
+}
+async function renewBall($, name, ball) {
+  const record = renewedBall(S.stats[name], ball, name === S.mon || inParty(name))
+  if (record === S.stats[name]) return
+  S.stats[name] = record
+  await saveRecords($, [name])
 }
 
 // A record given up for a fresh one, the items it held back in the Bag

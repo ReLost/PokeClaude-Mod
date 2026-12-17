@@ -36,7 +36,8 @@ import { readAlph } from './alph.js'
 import { loadRematches, loadTower } from './challenges.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
-import { applyDex, markMissedEvolutions, saveStats } from './saving.js'
+import { partyList } from '../team.js'
+import { applyDex, keepBalls, markMissedEvolutions, saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, showForMode } from './switching.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden, readTruck } from './errands.js'
@@ -71,7 +72,7 @@ import { savedIncubator } from './labwork.js'
 import { gardenOn, readGardenWork } from './gardenwork.js'
 import { incubatorHelpersOn, readIncubatorWork } from './incubatorwork.js'
 import { seedOf } from '../ranchlayout.js'
-import { AGENT_TYPES_KEY, APRICORNS_KEY, ASK_BIRTHDAY_KEY, AUTO_EVOLVE_KEY, AUTO_GARDEN_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, BUDDY_BONDS_KEY, BUGS_KEY, CAPSULE_TOPICS_KEY, CARD_OPEN_KEY, COZY_AUTOS_KEY, DEBUG_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, EMOJI_KEY, ERRANDS_KEY, EVENTS_KEY, FLASH_GIFT_KEY, FOCUS_KEY, GATE_WAIT_KEY, GUIDED_KEY, IMAGES_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEGEND_REST_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MON_KEY, MON_SIZE_KEY, MOTION_KEY, NEWS_BEFORE_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PANE_BUTTONS_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESEARCH_KEY, RESTED_KEY, RESTORED_AT_KEY, SETTINGS_FOLDED_KEY, SIZE_KEY, SOOTHE_KEY, SPECIMEN_ASK_KEY, SPECIMEN_KEY, STATS_KEY, STONE_BUTTON_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY, TUTORIAL_KEY, UPDATE_NOTES_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
+import { AGENT_TYPES_KEY, APRICORNS_KEY, ASK_BIRTHDAY_KEY, AUTO_EVOLVE_KEY, AUTO_GARDEN_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, BUDDY_BONDS_KEY, BUGS_KEY, CAPSULE_TOPICS_KEY, CARD_OPEN_KEY, COZY_AUTOS_KEY, DEBUG_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, EMOJI_KEY, ERRANDS_KEY, EVENTS_KEY, FLASH_GIFT_KEY, FOCUS_KEY, GATE_WAIT_KEY, GUIDED_KEY, IMAGES_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEGEND_REST_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MON_KEY, MON_SIZE_KEY, MOTION_KEY, NEWS_BEFORE_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PANE_BUTTONS_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESEARCH_KEY, RESTED_KEY, RESTORED_AT_KEY, SETTINGS_FOLDED_KEY, SIZE_KEY, SOOTHE_KEY, SPECIMEN_ASK_KEY, SPECIMEN_KEY, STATS_KEY, STONE_BUTTON_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_FOLDED_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY, TUTORIAL_KEY, UPDATE_NOTES_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get(PARTY_PICKS_KEY)
@@ -240,6 +241,7 @@ export async function loadSave($) {
   S.mapLegendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) === true
   await readOpen($, CARD_OPEN_KEY)
   await readOpen($, TABS_OPEN_KEY)
+  await readOpen($, TABS_FOLDED_KEY)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get(SETTINGS_FOLDED_KEY)
   // A new player's Settings, a save with no mon yet, start with every section folded away, kept so
@@ -339,4 +341,7 @@ export async function settleShown($) {
   if (isGone(S.mon)) await leaveBand($).catch((err) => logOnce($, err))
   // An evolution due when the save was last left, its level's or a trade's, comes due again
   else S.evolveDue = dueEvolution()
+  // The mon on show and the party have joined it, from 1.4.5, so their balls are kept for good,
+  // those in it from before the update too
+  await keepBalls($, [S.mon, ...partyList()]).catch((err) => logOnce($, err))
 }

@@ -13,7 +13,7 @@ import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constant
 import { petLineFor, sleepPetLine } from '../petlines.js'
 import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, nextOutOf, ranchCandidates, ranchLight, FRIEND_TICKS, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, stepRanch } from '../ranch.js'
 import { terrainOvals, FIRST_SEED, freshPlaced, grewOnRanch, roomToGrow, stepsRoom, zoneOf, seedOf } from '../ranchlayout.js'
-import { idOf, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, groundWaiting, ranchBackSvg } from '../ranchmeadow.js'
+import { idOf, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, groundFrame, groundWaiting, ranchBackSvg } from '../ranchmeadow.js'
 import { GYMS } from '../gyms.js'
 import { JOHTO_GYMS } from '../gyms-johto.js'
 import { departed } from '../johto.js'
@@ -65,8 +65,8 @@ const HEART_TICKS = 40
 // A minute, in milliseconds and in ticks, as the ranch's time is counted in its points
 const MINUTE_MS = 60 * 1000
 const MINUTE_TICKS = MINUTE_MS / TICK_MS
-// The odds a find, once the ranch's level brings them, is an evolution stone
-const STONE_ODDS = 1 / 4
+// The odds a find, once the ranch's level brings them, is an evolution stone, rare from 1.4.5
+const STONE_ODDS = 1 / 24
 // A tab not drawn for a second, as one out of sight isn't, asked to draw again once a second
 const UNSEEN_TICKS = 20
 // How often ⓘ's words in the meadow's place are asked to draw again
@@ -413,27 +413,28 @@ const EXTRA_LABELS = {
   statues: '🗿 Hall of Fame statues',
 }
 // The Extras over the meadow, which stays as it was, so what a choice changes shows on it at
-// once: each thing earned, the statues, and each biome, its name and its radio buttons kept
-// together, side by side in rows that wrap between them, so they take few rows
+// once: each thing earned, the statues, and each biome in an even frame, its name over its radio
+// buttons, the frames side by side in rows that wrap
 function extrasBar(elements) {
   const { Box, Text } = elements
   // The chosen one's press does nothing, as Settings' does, so nothing is written for it
   const named = (label, choices, chosen) => ({ group: [{ text: label, bold: true }, ...radioButtons(choices, chosen).map((b) => (b.key === chosen ? { ...b, key: RANCH_NOW + chosen } : b))] })
   const sides = (prefix, list) => list.map((side) => ({ key: prefix + side, label: t(TERRAIN_SIDES[side]) }))
   const things = earnedExtras().filter((extra) => extra !== 'statues')
-  const thingsRow = things.length > 0
-    ? buttonsClient(elements, 'ranch-things', things.map((extra) => named(t(EXTRA_LABELS[extra]), sides('ranch-show:' + extra + ' ', ['on', 'off']), 'ranch-show:' + extra + ' ' + (S.ranchHidden.includes(extra) ? 'off' : 'on'))))
-    : Text({ dimColor: true, children: [t("Nothing earned for the meadow yet: the Ranch's levels bring things for it.")] })
-  // The statues the Hall of Fame's winners, its whole team, or none; the whole team asked for and
-  // none kept yet, said, the winners standing till one is
+  const thingCards = things.map((extra) => named(t(EXTRA_LABELS[extra]), sides('ranch-show:' + extra + ' ', ['on', 'off']), 'ranch-show:' + extra + ' ' + (S.ranchHidden.includes(extra) ? 'off' : 'on')))
+  // The statues the Hall of Fame's winners, its whole team, or none, in a frame beside the things';
+  // the whole team asked for and none kept yet, said, the winners standing till one is
   const statueSide = S.ranchHidden.includes('statues') ? 'off' : S.ranchStatueTeam ? 'team' : 'winners'
-  const statues = earnedExtras().includes('statues')
-    ? [buttonsClient(elements, 'ranch-show-statues', [named(t(EXTRA_LABELS.statues), sides('ranch-show:statues ', ['winners', 'team', 'off']), 'ranch-show:statues ' + statueSide)]),
-       ...(statueSide === 'team' && !fameParty() ? [Text({ dimColor: true, children: [t('The whole team stands from your next Hall of Fame on; till then, the mons that won its battles.')] })] : [])]
-    : []
+  const statuesEarned = earnedExtras().includes('statues')
+  const statueCards = statuesEarned ? [named(t(EXTRA_LABELS.statues), sides('ranch-show:statues ', ['winners', 'team', 'off']), 'ranch-show:statues ' + statueSide)] : []
+  const decor = [
+    ...(things.length === 0 ? [Text({ dimColor: true, children: [t("Nothing earned for the meadow yet: the Ranch's levels bring things for it.")] })] : []),
+    ...(thingCards.length + statueCards.length > 0 ? [buttonsClient(elements, 'ranch-things', [...thingCards, ...statueCards], 'cards')] : []),
+    ...(statuesEarned && statueSide === 'team' && !fameParty() ? [Text({ dimColor: true, children: [t('The whole team stands from your next Hall of Fame on; till then, the mons that won its battles.')] })] : []),
+  ]
   // The biomes' sizes by the Pokédex, or set by hand from the steps they've grown, Cozy mode's by
   // the Pokédex alone; each biome's name and its choices, or when it comes, or that this ranch has
-  // no room for it
+  // no room for it, each framed and named in the color of its ground on the meadow
   const byHand = handPoints() !== null
   const sizes = S.cozy
     ? []
@@ -441,10 +442,13 @@ function extrasBar(elements) {
         named(t('Biome sizes'), [{ key: 'ranch-sizes:auto', label: t('By the Pokédex') }, { key: 'ranch-sizes:manual', label: t('By hand') }], 'ranch-sizes:' + (byHand ? 'manual' : 'auto')),
         ...(byHand ? [{ text: t('Points to share: {n} of {pool}', { n: pointsFree(), pool: sizePool(S.caughtKinds) }), dimColor: true }] : []),
       ])]
-  const biomes = biomesToSet().map(({ key, sides: open, at }) =>
-    open.length > 0
+  const biomes = biomesToSet().map(({ key, sides: open, at }) => {
+    const { group: [name, ...rest] } = open.length > 0
       ? byHand ? handGroup(key, named, sides) : named(t(BIOME_LABELS[key]), sides('ranch-terrain:' + key + ' ', open), 'ranch-terrain:' + key + ' ' + terrainSide(key))
-      : { group: [{ text: t(BIOME_LABELS[key]), bold: true }, { text: at ? t('🔒 Comes at Ranch Lv. {level}', { level: at }) : t('No room for it on this Ranch'), dimColor: true }] })
+      : { group: [{ text: t(BIOME_LABELS[key]), bold: true }, { text: at ? t('🔒 Comes at Ranch Lv. {level}', { level: at }) : t('No room for it on this Ranch'), dimColor: true }] }
+    const frame = groundFrame(key)
+    return { group: [{ ...name, color: frame }, ...rest], frame }
+  })
   // Two sections, each under its title and its words: the things earned and the statues, then the
   // biomes, a row between; each folded by its title, as the Pokédex's types are, for every session
   const section = (which, title, words, rows) => {
@@ -456,8 +460,8 @@ function extrasBar(elements) {
     flexDirection: 'column',
     gap: 1,
     children: [
-      section('decor', t('🌷 Decorations'), t("What the Ranch earned shows by itself: turn each on or off here, the meadow below as it changes."), [thingsRow, ...statues]),
-      section('biomes', t('🗺️ Biomes'), t("New biomes get a place at the Ranch's Lv. 3, 5, 7, and 9, off at first; they grow with your Pokédex, or by hand."), [...sizes, ...(biomes.length > 0 ? [buttonsClient(elements, 'ranch-terrain', biomes)] : [])]),
+      section('decor', t('🌷 Decorations'), t("What the Ranch earned shows by itself: turn each on or off here, the meadow below as it changes."), decor),
+      section('biomes', t('🗺️ Biomes'), t("New biomes get a place at the Ranch's Lv. 3, 5, 7, and 9, off at first; they grow with your Pokédex, or by hand."), [...sizes, ...(biomes.length > 0 ? [buttonsClient(elements, 'ranch-terrain', biomes, 'cards')] : [])]),
     ],
   })
 }
@@ -1307,7 +1311,7 @@ async function friendlier($, names, amount) {
 }
 
 // An item in the grass a berry was eaten in, as many a day at most as the ranch's level allows,
-// counted under ranchFinds, an evolution stone now and then once the level brings them. Answers
+// counted under ranchFinds, rarely an evolution stone once the level brings them. Answers
 // whether one was found.
 export async function findInGrass($, name) {
   if (S.cozy) return false

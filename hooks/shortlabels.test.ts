@@ -35,6 +35,26 @@ test('a group keeps its entries on one line together, the row wrapping between g
   expect(labels(Buttons({ buttons: [group, group] }, surfaceOf(30)))).toEqual(['"label":"●"', '"label":"○"', '"label":"●"', '"label":"○"'])
 })
 
+test('as cards each group stands in a round frame, its name over its choices, every frame as wide as the widest', () => {
+  const snow = { group: [{ text: '❄️ Snow', bold: true }, { text: '🔒 Comes at Ranch Lv. 9', dimColor: true }] }
+  const lake = { group: [{ text: '💧 Lake', bold: true }, { key: 'start', label: '○ Start size' }, { key: 'grown', label: '● Grown size' }] }
+  const row: any = Buttons({ buttons: [snow, lake], cards: true }, surfaceOf(80))
+  expect(row.flexWrap).toBe('wrap')
+  const [first, second] = row.children
+  expect(first).toMatchObject({ type: 'Box', borderStyle: 'round', flexDirection: 'column' })
+  expect(first.width).toBe(second.width)
+  // The widest is the lake's choices, two native buttons and the column between them, the frame's
+  // cells about it
+  expect(first.width).toBe(12 + 2 + 1 + 12 + 2 + 4)
+  expect(second.children[0].children).toEqual(['💧 Lake'])
+  expect(second.children[1].children.map((button) => button.label)).toEqual(['○ Start size', '● Grown size'])
+  // A group's frame in its color, grey without; narrower than the card, the pane's width caps it
+  expect(first.borderColor).toBe('inactive')
+  const framed: any = Buttons({ buttons: [{ group: [{ ...lake.group[0], color: '#5cbf60' }, ...lake.group.slice(1)], frame: '#5cbf60' }], cards: true }, surfaceOf(20))
+  expect(framed.children[0]).toMatchObject({ borderColor: '#5cbf60', width: 20 })
+  expect(framed.children[0].children[0]).toMatchObject({ color: '#5cbf60', bold: true })
+})
+
 test('the Party rows name their moves, buddy, and agent buttons, with an icon alone for a narrow row', async ($, on) => {
   const FULL = { value: 100, at: 0 }
   const stats = { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true }, dratini: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } }

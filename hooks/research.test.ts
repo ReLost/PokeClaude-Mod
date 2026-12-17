@@ -433,6 +433,7 @@ test('a kind with every tier reached is told with a gold star', async () => {
   data.set('research', { caterpie: { n: all, days: DAYS } })
   await settleResearch($)
   expect(perfectKeys(data.get('research'))).toEqual([])
+  const candy = bagOf(data.get('bag'))['Rare Candy'] ?? 0
   // Its fifth friend on the Ranch
   data.set('ranchPals', { 'caterpie+pidgey': 20, 'caterpie+rattata': 20, 'caterpie+spearow': 20, 'caterpie+ekans': 20, 'caterpie+oddish': 20 })
   await settleResearch($)
@@ -441,7 +442,9 @@ test('a kind with every tier reached is told with a gold star', async () => {
   flushToasts($)
   expect(perfectKeys(data.get('research'))).toEqual(['caterpie'])
   expect(toasts.filter((text) => !text.startsWith('You found'))).toEqual(['⭐ Every research task of Caterpie done! Its shinies come four times as often.'])
-  expect(Object.keys(bagOf(data.get('bag'))).filter((item) => STONES.includes(item)).length).toBe(1)
+  // A Rare Candy for it, no evolution stone from 1.4.5
+  expect(bagOf(data.get('bag'))['Rare Candy']).toBe(candy + 1)
+  expect(Object.keys(bagOf(data.get('bag'))).filter((item) => STONES.includes(item))).toEqual([])
   expect(data.get('research').caterpie.n.told).toBe(2)
   // More after, nothing told again
   const told = toasts.length
@@ -812,7 +815,7 @@ test("a task's count stops at its last tier, so a night owl's ways change the sa
   expect(withDue({ machop: entryOf({ n: { spar: 10 } }) }, [{ key: 'machop', event: 'train' }]).machop.n.train).toBe(1)
 })
 
-test('a gold star once reached stays, whatever tasks the weather brings back after, its stone given once', async () => {
+test('a gold star once reached stays, whatever tasks the weather brings back after, its Rare Candy given once', async () => {
   fresh({ weatherOn: false })
   const { $, data, toasts } = store({ dex: { caterpie: { seen: 1, caught: 1, catches: 10 } } })
   const all = { seen: 1, caught: 10, night: 1, places: 3, pet: 30, berry: 15, level: 50, evolve: 1, days: 30, ranch: 15, win: 15, move: 15, oak: 10, type: 4, told: 1 }
@@ -821,6 +824,7 @@ test('a gold star once reached stays, whatever tasks the weather brings back aft
   await settleResearch($)
   await settled()
   expect(data.get('research').caterpie.n.perfect).toBe(1)
+  const candy = bagOf(data.get('bag'))['Rare Candy']
   // The weather back on brings the rain's task back: still gold, and a catch in the rain after
   // brings nothing again
   fresh()
@@ -831,7 +835,7 @@ test('a gold star once reached stays, whatever tasks the weather brings back aft
   await settled()
   flushToasts($)
   expect(toasts.filter((text) => text.startsWith('⭐'))).toEqual(['⭐ Every research task of Caterpie done! Its shinies come four times as often.'])
-  expect(Object.keys(bagOf(data.get('bag'))).filter((item) => STONES.includes(item)).length).toBe(1)
+  expect(bagOf(data.get('bag'))['Rare Candy']).toBe(candy)
 })
 
 test('the research counts quietly before Trainer Lv. 4 and in Cozy mode, telling and showing nothing; what it reached meanwhile is told as it shows', async () => {

@@ -44,16 +44,19 @@ export const FRAME_ROWS = 2
 // blink, and a click whose press and release span a redraw would be lost. A Client's
 // region is kept across redraws and drawn again only when its props change.
 // Laid out 'spread', the buttons take even columns across the whole row, as under a picture
-// grid; 'end', the lines a long row wraps into keep to the right
+// grid; 'cards', each group in a round frame as wide as the widest, so they line up in even
+// columns; 'end', the lines a long row wraps into keep to the right
 // With hoverKey its pointer coming and going is posted to the pane, which shows the tip itself
 export function buttonsClient(elements, key, buttons, layout = null, hoverKey = null) {
   // An entry with text and no key is words, not a button, as buttons-client.js draws it
   if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.flatMap((b) => b.group ?? [b]).map((b) => b.text ?? b.label).join('   ')] })
   const room = layout === 'spread'
     ? { width: '100%', props: { buttons, spread: true } }
-    : layout === 'column'
-      ? { props: { buttons, column: true } }
-      : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}), ...(hoverKey ? { hoverKey } : {}) } }
+    : layout === 'cards'
+      ? { props: { buttons, cards: true } }
+      : layout === 'column'
+        ? { props: { buttons, column: true } }
+        : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}), ...(hoverKey ? { hoverKey } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: './buttons-client.js' })
 }
 

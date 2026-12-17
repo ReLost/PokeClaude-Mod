@@ -14,20 +14,22 @@ import { t, itemName } from '../i18n.js'
 import { withItem } from '../items.js'
 import { touredJohto } from '../johto.js'
 import { ballNow } from '../keyitems.js'
+import { dayNumber } from '../mystery.js'
 import { WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
 import { nameOf } from '../records.js'
 import { variantOf } from '../ranch.js'
 import { journeyRegion, placeAfter, placesToday, realPlaceIndex, regionOfPlace, regionPlaces, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
+import { isWon } from '../story.js'
 import { skyOf } from '../weather.js'
-import { APRICORNS_CLAIM_KEY, APRICORNS_KEY } from '../storekeys.js'
+import { APRICORNS_CLAIM_KEY, APRICORNS_KEY, DEBUG_KEY, TABS_OPEN_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
 import { forgeSection } from './forgework.js'
 import { bedMore, gardenOn, workedThrough } from './gardenwork.js'
 import { note } from './journaling.js'
-import { tabFold } from './folds.js'
-import { roomColumns } from './panes.js'
+import { tabFold, unfold } from './folds.js'
+import { openBagPane, panesChanged, roomColumns } from './panes.js'
 import { changeApart } from './saving.js'
 import { smallToast } from './toasts.js'
 
@@ -152,6 +154,17 @@ export async function kurtForged($, { name, spared, first }) {
 // The color Kurt's next ball is picked from by hand, or null to have him make one of the color you
 // hold most
 export async function pickKurtColor($, color) {
+  // A preview's pick changes the preview alone; a preview left once another session turned debug off
+  // ends, the press saving nothing
+  if (S.kurtPreview && (await $.store.get(DEBUG_KEY)) !== true) {
+    S.kurtPreview = null
+    return panesChanged()
+  }
+  if (S.kurtPreview) {
+    const { apricorns } = S.kurtPreview
+    S.kurtPreview = { ...S.kurtPreview, apricorns: { ...apricorns, kurt: { ...apricorns.kurt, next: color } } }
+    return panesChanged()
+  }
   await changeApricorns($, (saved) => (saved.kurt.next === color ? null : { ...saved, kurt: { ...saved.kurt, next: color } }))
 }
 
@@ -162,21 +175,40 @@ export const STUDY_LINES = [
   'Kurt reads an old scroll about the shrine in Ilex Forest, the GS Ball on the anvil before him.',
   'Kurt is done with the GS Ball and means to call you about it.',
 ]
-// Kurt's work in words: his study of the GS Ball while it is his, the ball he is making, ready at
-// your next turn once its day is over, and the next one's color, the one picked by hand said to
-// wait while none of it is held
+// Kurt's words on the Slowpoke dozing in his doorway, one a visit in turn
+export const SLOWPOKE_LINES = [
+  'A Slowpoke from the well dozes in the doorway; Kurt steps over it with care.',
+  'The Slowpoke in the doorway yawns, and Kurt yawns with it.',
+  'Kurt says Azalea Town is lively again now the Slowpoke are back, thanks to you.',
+  "The Slowpoke in the doorway hasn't moved all day. Kurt lets it be.",
+  "Kurt says a Slowpoke's yawn brings rain to Azalea Town, so the town is glad of it.",
+]
+// The Slowpoke's visit, every other day once Team Rocket is beaten at the Slowpoke Well: its number,
+// the calendar day halved, so each visit's line is the next, or null on a day it stays away; in a
+// preview, its first visit as asked
+function slowpokeVisit() {
+  if (S.kurtPreview) return S.kurtPreview.slowpoke ? 0 : null
+  const day = dayNumber(S.nowMs)
+  return isWon(S.story, 'slowpoke') && day % 2 === 0 ? day / 2 : null
+}
+// Kurt's work in words: his study of the GS Ball while it is his, the Slowpoke in his doorway on its
+// days, the ball he is making, ready at your next turn once its day is over, and the next one's
+// color, the one picked by hand said to wait while none of it is held
 function kurtLines() {
-  const { kurt, box } = S.apricorns
+  const apricorns = shownApricorns()
+  const { kurt, box } = apricorns
   const ahead = kurtAhead()
-  const next = nextColor(S.apricorns, ahead)
-  const suited = ahead && next !== kurt.next ? suitedColor(S.apricorns, ahead) : null
+  const next = nextColor(apricorns, ahead)
+  const suited = ahead && next !== kurt.next ? suitedColor(apricorns, ahead) : null
   const why = suited ? t(suited.n === 1 ? 'for one more kind ahead not yet yours' : 'for {n} more kinds ahead not yet yours', { n: suited.n }) : t('the color you hold most')
   const making = kurt.making
     ? '🔨 ' + t(kurt.making.day === dayKey(S.nowMs) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
     : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
-  const study = studyDay(S.celebi, S.nowMs)
+  const study = studyShown()
+  const visit = slowpokeVisit()
   return [
     study === null ? '' : '🔍 ' + t(STUDY_LINES[study - 1]),
+    visit === null ? '' : '💤 ' + t(SLOWPOKE_LINES[visit % SLOWPOKE_LINES.length]),
     making,
     next ? '🍑 ' + t('Next: a {ball}, from a {item}', { ball: itemName(ballOfApricorn(next).name), item: itemName(apricornItem(next)) }) + (next === kurt.next ? '' : ' · ' + why) : '',
     kurt.next && next !== kurt.next ? t('You have no {item} yet: Kurt picks the color himself till you do.', { item: itemName(apricornItem(kurt.next)) }) : '',
@@ -184,10 +216,46 @@ function kurtLines() {
   ].filter(Boolean)
 }
 
+// /pokemon kurt preview [slowpoke] [study] [night] or off, while debug is on: Kurt's workshop in the
+// Bag, unfolded, as though his box were yours, a few Apricorns held, a Level Ball on the anvil, four
+// balls on the shelf and a Steel helper at the fire, the forge's own while one works, the Slowpoke,
+// the GS Ball or the night as asked, for this session alone; its color picks change it alone, and
+// nothing of Kurt's is saved, the workshop's fold opened alone
+const PREVIEW_WORDS = ['slowpoke', 'study', 'night']
+const PREVIEW_HELPER = 'magnemite'
+// The GS Ball's study day a preview shows, in the middle of it
+const PREVIEW_STUDY_DAY = 2
+const shownApricorns = () => S.kurtPreview?.apricorns ?? S.apricorns
+// The day of Kurt's study of the GS Ball, or null, a preview's as asked
+const studyShown = () => (S.kurtPreview ? (S.kurtPreview.study ? PREVIEW_STUDY_DAY : null) : studyDay(S.celebi, S.nowMs))
+async function previewCommand($, rest) {
+  // Off ends it with debug off too, as another session may have turned it off
+  if (rest !== 'off' && (await $.store.get(DEBUG_KEY)) !== true) return null
+  if (rest === 'off') {
+    S.kurtPreview = null
+    panesChanged()
+    return { text: "Kurt's workshop preview is over." }
+  }
+  const words = rest.split(/\s+/).filter(Boolean)
+  if (words.some((word) => !PREVIEW_WORDS.includes(word))) return { text: 'Preview: /pokemon kurt preview [' + PREVIEW_WORDS.join('] [') + '], or off.' }
+  const today = dayKey(S.nowMs)
+  const box = { Red: 3, Blue: 2, Yellow: 1, Pink: 2, Black: 1 }
+  const made = { 'Level Ball': 2, 'Lure Ball': 1, 'Moon Ball': 1, 'Heavy Ball': 1 }
+  const apricorns = apricornsOf({ met: today, box, made, kurt: { next: null, making: { ball: 'Level Ball', day: today } } })
+  S.kurtPreview = { apricorns, ...Object.fromEntries(PREVIEW_WORDS.map((word) => [word, words.includes(word)])) }
+  await unfold($, TABS_OPEN_KEY, WORKSHOP_FOLD)
+  panesChanged()
+  if (S.bandSurface === 'desktop') await openBagPane($, true)
+  return { text: kurtLines().join('\n') + "\nA preview, nothing of Kurt's saved: the Bag shows his workshop. /pokemon kurt preview off ends it." }
+}
+
 // /pokemon kurt tells Kurt's work, and /pokemon kurt <color> or auto picks his next ball's color;
-// Cozy mode and a Bag still shut answered before, as pokemon.js answers every command of theirs
+// Cozy mode and a Bag still shut answered before, as pokemon.js answers every command of theirs;
+// with debug on, /pokemon kurt preview first
 const typedColor = (asked) => APRICORN_COLORS.find((color) => [color, color + ' apricorn', ballOfApricorn(color).name, ballOfApricorn(color).name.replace(' Ball', '')].some((name) => name.toLowerCase() === asked))
 export async function kurtCommand($, typed) {
+  const preview = /^preview\b/i.test(typed) ? await previewCommand($, typed.slice('preview'.length).trim().toLowerCase()) : null
+  if (preview) return preview
   if (!touredJohto('Azalea Town')) return { text: '🔒 ' + t('Kurt makes his balls in Azalea Town, in Johto: once you have been there, your mon picks Apricorns for him.') }
   await readApricorns($)
   const asked = typed.toLowerCase()
@@ -202,29 +270,33 @@ export async function kurtCommand($, typed) {
 
 // The workshop's picture as it stands: the forge's helper at the fire, the night's glow, Kurt
 // hammering the ball he is making today, one made a day before waiting to be given, or dozing with
-// no Apricorn to make one of, the GS Ball on the anvil in place of either while he studies it, and
-// each ball he ever made on the shelf
+// no Apricorn to make one of, the GS Ball on the anvil in place of either while he studies it, each
+// ball he ever made on the shelf, and the Slowpoke in the open doorway on its days
 function workshopScene() {
-  const { kurt, made } = S.apricorns
+  const apricorns = shownApricorns()
+  const { kurt, made } = apricorns
+  const helper = S.forgeWorking ?? (S.kurtPreview ? PREVIEW_HELPER : null)
   return {
-    helper: S.forgeWorking ? { name: S.forgeWorking, variant: variantOf(S.forgeWorking) } : null,
-    night: skyOf(S.nowMs) === 'night',
+    helper: helper ? { name: helper, variant: variantOf(helper) } : null,
+    night: Boolean(S.kurtPreview?.night) || skyOf(S.nowMs) === 'night',
     making: kurt.making?.day === dayKey(S.nowMs) ? kurt.making.ball : null,
-    dozing: !kurt.making && nextColor(S.apricorns) === null,
+    dozing: !kurt.making && nextColor(apricorns) === null,
     shelf: KURT_BALL_NAMES.filter((name) => made[name] > 0),
-    studying: studyDay(S.celebi, S.nowMs) !== null,
+    studying: studyShown() !== null,
+    slowpoke: slowpokeVisit() !== null,
   }
 }
 
 // The workshop in the Bag tab, once Kurt gave you his box, folded till opened: Kurt at his bench and
-// his forge's helper at the fire, his study of the GS Ball while it is his, what he is making and next, the next ball's color picked as a radio
-// button, auto first, among the colors held, and the forge's helpers
+// his forge's helper at the fire, his study of the GS Ball while it is his, the Slowpoke in his
+// doorway on its days, what he is making and next, the next ball's color picked as a radio button,
+// auto first, among the colors held, and the forge's helpers
 const AUTO_KEY = 'bag-kurt-auto'
 const kurtKey = (color) => (color ? 'bag-kurt-' + color.toLowerCase() : AUTO_KEY)
 export const colorOfKurtKey = (key) => APRICORN_COLORS.find((color) => kurtKey(color) === key) ?? null
 export function kurtSection(elements, columns) {
   const { Box, Svg, Text } = elements
-  const { box, kurt } = S.apricorns
+  const { box, kurt } = shownApricorns()
   const held = APRICORN_COLORS.filter((color) => box[color] > 0 || kurt.next === color)
   const choices = [{ key: AUTO_KEY, label: t('Auto: what suits the mons ahead') }, ...held.map((color) => ({ key: kurtKey(color), label: itemName(ballOfApricorn(color).name) }))]
   // Inside the fold's frame, two columns each side narrower

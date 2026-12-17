@@ -14,7 +14,7 @@ import { removeBuddies } from './buddying.js'
 import { loadPartyPicks } from './loading.js'
 import { CENTER_BOARD, centerOn, centerRoles } from './centerwork.js'
 import { roleWords } from './jobroles.js'
-import { freshen } from './saving.js'
+import { freshen, keepBalls } from './saving.js'
 import { t } from '../i18n.js'
 import { AGENT_TYPES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, STATS_KEY } from '../storekeys.js'
 
@@ -83,6 +83,7 @@ export async function partyCommand($, verb, wanted) {
   // Picks no longer in the box, run away, lost, or released, go as one comes
   S.partyPicks = [...picks.filter((pick) => inBox(pick) && !isDead(pick)), wanted]
   await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
+  await keepBalls($, [wanted])
   const resting = isFainted(wanted) ? ' ' + t("It rests until it's revived.") : ''
   return { text: t('{name} joins your party.', { name }) + resting }
 }
@@ -134,6 +135,7 @@ export async function partyModeCommand($, mode) {
   if (S.partyPicks === null) {
     S.partyPicks = partyList()
     await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
+    await keepBalls($, S.partyPicks)
   }
   return { text: t(bySurface('Your party is yours to pick: ➕ and ➖ on a mon in the Box, ▲ and ▼ here.', 'Your party is yours to pick: /pokemon party add, remove, up, or down.')) }
 }

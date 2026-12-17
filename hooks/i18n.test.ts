@@ -11,7 +11,7 @@ import { LOOK_PARTS } from './trainer-art.js'
 import { TRAINER_LEVELS } from './trainerlevel.js'
 import { ALL_TYPES } from './types.js'
 import { MON_PET_LINES, PET_LINES, PET_SLEEP_LINES, TYPE_PET_LINES } from './petlines.js'
-import { STUDY_LINES } from './play/apricorns.js'
+import { SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
 import { ACHIEVEMENTS, MEDAL_TIERS, RIBBONS, unlockName } from './card.js'
 import { S } from './state.js'
 
@@ -136,10 +136,10 @@ test('every petting line, awake and asleep, says itself in Polish too', () => {
   }
 })
 
-test("Kurt's every line on his study of the GS Ball says itself in Polish too", () => {
+test("Kurt's every line on his study of the GS Ball and on the Slowpoke by his door says itself in Polish too", () => {
   S.language = 'pl'
   try {
-    for (const line of STUDY_LINES) expect(t(line)).not.toBe(line)
+    for (const line of [...STUDY_LINES, ...SLOWPOKE_LINES]) expect(t(line)).not.toBe(line)
   } finally {
     S.language = 'en'
   }

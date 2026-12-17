@@ -30,6 +30,8 @@ export const fromAnotherTrainer = (trainerId) => (name) => {
 // The ribbons a mon earns for the hours of work you spend together
 export const TOGETHER_RIBBONS = [{ name: 'Work', hours: 10 }, { name: 'Partner', hours: 50 }, { name: 'Best Friends', hours: 100 }]
 export const ribbonsAt = (ms) => TOGETHER_RIBBONS.filter((ribbon) => ms >= ribbon.hours * 3600000)
+// A ribbon of the hours together in words, each a whole name of its own, so Polish can bend it
+export const ribbonTitle = (ribbon) => ({ Work: t('Work Ribbon'), Partner: t('Partner Ribbon'), 'Best Friends': t('Best Friends Ribbon') })[ribbon.name]
 
 // A nickname lives in the mon's record too, so it follows the mon through evolution
 export const nameOf = (name) => S.stats[name]?.nickname ?? displayName(name)

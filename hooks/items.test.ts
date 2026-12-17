@@ -89,10 +89,23 @@ test('the bag keeps counts of the items it knows, and names are matched loosely'
 
 test('a catch gives an item a fifth of the time, and a rarer source a better one', () => {
   expect(dropFor('catch', 'common', () => 0.5)).toBe(null)
-  expect(STONES).toContain(dropFor('catch', 'common', () => 0.1))
+  expect(dropFor('catch', 'common', () => 0.1)).toBe('Potion')
   expect(['Rare Candy', 'Lucky Egg', 'Link Cable', 'Everstone']).toContain(dropFor('catch', 'rare', () => 0.1))
   expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(dropFor('hatch', 'rare', () => 0.99))
   for (let k = 0; k < 200; k++) expect(ITEMS).toContain(dropFor('unlock', 'common', Math.random))
+})
+
+test('no catch, Bug, Egg but an uncommon one, unlock, quest, or gym gives an evolution stone, rare finds of their places alone', () => {
+  const sources = { catch: ['common', 'uncommon', 'rare', 'legendary'], bug: ['common'], hatch: ['common', 'rare'], unlock: ['common'], quest: ['common'], gym: ['common'] }
+  for (const [source, tiers] of Object.entries(sources)) {
+    for (const tier of tiers) for (let i = 0; i < 20; i++) expect(STONES).not.toContain(dropFor(source, tier, ((n) => () => n)((i + 0.5) / 20 / 5)) ?? '')
+  }
+  // An uncommon Egg one time in ten, any of the six
+  const rolls = (...values: number[]) => () => (values.length > 1 ? values.shift() : values[0])
+  expect(dropFor('hatch', 'uncommon', rolls(0.05, 0.99))).toBe('Sun Stone')
+  expect(dropFor('hatch', 'uncommon', rolls(0.1, 0))).toBe('Rare Candy')
+  const shells = Array.from({ length: 1000 }, (_, i) => dropFor('hatch', 'uncommon', rolls(i / 1000, 0.5)))
+  expect(shells.filter((item) => STONES.includes(item)).length).toBe(100)
 })
 
 test('/pokemon bag lists each item, its count, and what it evolves or does', () => {
@@ -109,7 +122,7 @@ test('/pokemon bag lists each item, its count, and what it evolves or does', () 
 test('a stone evolution needs the stone from the bag, and spends it', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = { mon: 'pikachu', stats: { pikachu: { xp: xpAt(20), caught: true, ...full() } } }
   const { clock } = await startedWith($, on, saved)
-  expect(await run($, 'evolve')).toBe('Pikachu needs a Thunder Stone to evolve into Raichu. Items turn up from catches, fixed Bugs, Eggs, and unlocks.')
+  expect(await run($, 'evolve')).toBe('Pikachu needs a Thunder Stone to evolve into Raichu. Evolution stones are rare: your mon finds one now and then at a place that has it.')
   expect(await run($, 'use thunder stone')).toBe('You have no Thunder Stone. /pokemon bag lists your items.')
   saved.bag = { 'Thunder Stone': 1, 'Fire Stone': 1 }
   expect(await run($, 'use fire stone')).toBe('A Fire Stone does nothing for Pikachu.')
