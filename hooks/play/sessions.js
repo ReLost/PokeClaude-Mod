@@ -643,12 +643,13 @@ export async function markId($) {
 
 // A beat after a gap past SESSION_GONE_MS, as the computer waking leaves, counts the marks open as
 // they were at the beat before, so the sessions waking with this one, their marks as old as the
-// sleep, aren't taken for gone till they've had a beat of their own to mark themselves again
+// sleep, aren't taken for gone till they've had a beat of their own to mark themselves again. A
+// mark ahead of the clock, as a clock set wrong once leaves of a session gone since, is no session.
 async function markSession($, now, lastBeat = null) {
   const saved = await $.store.get(SESSIONS_KEY)
   const marks = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
   const from = lastBeat !== null && lastBeat < now && now - lastBeat > SESSION_GONE_MS ? lastBeat : now
-  const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && from - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
+  const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && from - m.at < SESSION_GONE_MS && m.at - now < SESSION_GONE_MS && typeof m.place === 'string'))
   const id = await markId($)
   const mine = open[id]
   // Each with its mon on show, written again as it changes, so the dojo here trains none of theirs

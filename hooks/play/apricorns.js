@@ -26,6 +26,7 @@ import { shownBall } from '../texts.js'
 import { MON_TYPES } from '../types.js'
 import { isWon } from '../story.js'
 import { seasonOf, skyOf } from '../weather.js'
+import { dayStill } from '../workdays.js'
 import { APRICORNS_CLAIM_KEY, APRICORNS_KEY, DEBUG_KEY, TABS_OPEN_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
 import { forgeSection } from './forgework.js'
@@ -257,7 +258,7 @@ function kurtLines(ahead = kurtAhead()) {
   const suited = ahead && next !== kurt.next ? suitedColor(apricorns, ahead) : null
   const why = suited ? t(suited.n === 1 ? 'for one more kind ahead not yet yours' : 'for {n} more kinds ahead not yet yours', { n: suited.n }) : t('the color you hold most')
   const making = kurt.making
-    ? '🔨 ' + t(kurt.making.day === dayKey(S.nowMs) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
+    ? '🔨 ' + t(dayStill(kurt.making.day, dayKey(S.nowMs)) ? 'Kurt is making a {ball}; it is yours tomorrow.' : 'Kurt has made a {ball}; it is yours at your next turn.', { ball: itemName(kurt.making.ball) })
     : '🔨 ' + t('Kurt waits for an Apricorn to make his next ball of.')
   const study = studyShown()
   const visit = slowpokeVisit()

@@ -1622,6 +1622,21 @@ test("one fold of the Pokédex open at a time: its legends opened shut its types
   expect(sets).toEqual([['dexTypesOpen', false]])
 })
 
+test("with the map in a tab of its own, its marks are none of the Pokédex's folds: its legends opened leave them open", async () => {
+  Object.assign(S, { mapOn: false, dexTypesOpen: true, mapLegendOpen: true, dexLegendsOpen: true })
+  const store: Record<string, unknown> = { dexTypesOpen: true, mapLegendOpen: true, dexLegendsOpen: true }
+  const sets: [string, unknown][] = []
+  const $ = { store: { get: async (key: string) => store[key], set: async (key: string, value: unknown) => { sets.push([key, value]) } } }
+  await openOnly($, dexFolds(), 'legends')
+  expect([S.dexTypesOpen, S.mapLegendOpen]).toEqual([false, true])
+  expect(sets).toEqual([['dexTypesOpen', false]])
+  // Drawn under the map in the Pokédex, they are one of its folds
+  Object.assign(S, { mapOn: true, dexTypesOpen: false })
+  await openOnly($, dexFolds(), 'legends')
+  expect(S.mapLegendOpen).toBe(false)
+  Object.assign(S, { mapOn: false, mapLegendOpen: false, dexLegendsOpen: false })
+})
+
 test('a click on a mon pets it and leaves it asleep, while any other press wakes a dozing mon', () => {
   retryClients()
   const pet = touchSpots({ Client: (p) => p })('pikachu', 0, 1).props.spots[0].press

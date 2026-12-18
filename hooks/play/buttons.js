@@ -1115,8 +1115,9 @@ async function pressPages($, key) {
   } else if (key === 'dex-legend-fold') {
     S.mapLegendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) !== true
     await $.store.set(MAP_LEGEND_OPEN_KEY, S.mapLegendOpen)
-    // Drawn in the Pokédex only with the map there, else in a Map tab of its own, whose fold shuts none of the Pokédex's
-    if (S.mapLegendOpen && S.mapOn) await openOnly($, dexFolds(), 'marks')
+    // Among the Pokédex's folds only with the map there, else in a Map tab of its own, whose fold
+    // shuts none of the Pokédex's
+    if (S.mapLegendOpen) await openOnly($, dexFolds(), 'marks')
     panesChanged()
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)

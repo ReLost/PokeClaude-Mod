@@ -189,6 +189,8 @@ test("the garden's Apricorn trees: one planted of a color held five times, growi
   expect(orchardDay(picked.record, { day: dayKey(NOON + DAY), water: 0 })!.told).toEqual([{ fruit: ['Blue'] }])
   // Nor again with the clock set back a day
   expect(orchardDay(picked.record, { day: dayKey(NOON - DAY), water: 0 })).toBe(null)
+  // While a day far ahead, as a clock set wrong once leaves, is passed, the tree bearing again
+  expect(orchardDay(picked.record, { day: dayKey(NOON - 300 * DAY), water: 0 })!.told).toEqual([{ fruit: ['Blue'] }])
   // Its stages as a plot's: a sapling under three tenths of its water, young under seven, then in flower
   expect([0, 0.29, 0.3, 0.69, 0.7, 1].map((share) => treeStage({ water: share * TREE_WATER }))).toEqual([1, 1, 2, 2, 3, 4])
   // Three at most
@@ -321,6 +323,17 @@ test("the Bag tab shows Kurt's workshop once he gave the box, folded till opened
   await clock.advance(100)
   expect(saved.apricorns.kurt.next).toBe('Red')
   expect(JSON.stringify(await bag.drawn())).toContain('"key":"bag-kurt-red","label":"● Level Ball"')
+})
+
+test("a ball Kurt started on a day the clock, set back since, has as tomorrow is still being made, as the Bag tab's workshop says", { timeoutMs: 60000 }, async ($, on) => {
+  const making = { met: yesterday, box: {}, picked: { 'Azalea Town': today }, kurt: { making: { ball: 'Lure Ball', day: dayKey(NOON + DAY) } } }
+  const { saved, clock } = await startedWith($, on, atAzalea({ apricorns: making }), {}, { now: NOON })
+  await $.turn.complete(ANSWERED)
+  expect(saved.apricorns.kurt.making).toEqual({ ball: 'Lure Ball', day: dayKey(NOON + DAY) })
+  const bag = await mount($, 'bag', 'Bag')
+  await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await bag.drawn())).toContain('Kurt is making a Lure Ball; it is yours tomorrow.')
 })
 
 test("the Bag tab's workshop shows Kurt hammering the ball he makes today and the balls he made on the shelf", { timeoutMs: 60000 }, async ($, on) => {
@@ -520,4 +533,18 @@ test("the Bag tab has no workshop before Kurt gives the box", { timeoutMs: 60000
   await startedWith($, on, atAzalea({ bag: { Potion: 1 } }), {}, { now: NOON })
   const bag = await mount($, 'bag', 'Bag')
   expect(JSON.stringify(await bag.drawn())).not.toContain("KURT'S WORKSHOP")
+})
+
+test("a day saved far ahead, as a clock set wrong once leaves, is passed: the tree picked, Kurt's ball yours", () => {
+  const ahead = dayKey(NOON + 365 * DAY)
+  const saved = apricornsOf({ met: yesterday, box: { White: 2 }, picked: { 'Azalea Town': ahead }, kurt: { making: { ball: 'Fast Ball', day: ahead } } })
+  const { record, told } = apricornDay(saved, { trees: ['Azalea Town'], day: today, random: () => 1 })!
+  expect(told.map((one) => Object.keys(one)[0])).toEqual(['place', 'ball'])
+  expect(record.picked).toEqual({ 'Azalea Town': today })
+  expect(record.balls).toEqual({ 'Fast Ball': 1 })
+  expect(record.kurt.making?.day).toBe(today)
+  // Tomorrow's, as a clock set back a day leaves, is today still
+  const tomorrow = dayKey(NOON + DAY)
+  const back = apricornsOf({ met: yesterday, box: {}, picked: { 'Azalea Town': tomorrow }, kurt: { making: { ball: 'Fast Ball', day: tomorrow } } })
+  expect(apricornDay(back, { trees: ['Azalea Town'], day: today, random: () => 1 })).toBe(null)
 })

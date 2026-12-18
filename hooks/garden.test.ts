@@ -749,6 +749,17 @@ test('a Shuckle in the box makes Berry Juice from an Oran Berry once a day, kept
   expect(toasts.filter((t) => t.startsWith('🧃'))).toHaveLength(1)
 })
 
+test('the clock set back in an open session keeps no juice waiting: a look it has ahead is looked again', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...withMons('shuckle'), bag: {} }, SUMMER)
+  await clock.advance(5000)
+  expect(saved.berryJuice).toBeUndefined()
+  // The last look an hour ahead, as the clock set back an hour leaves it
+  S.juiceTriedAt = S.nowMs + 60 * MINUTE
+  saved.bag = { 'Oran Berry': 1 }
+  await clock.advance(2 * MINUTE)
+  expect(saved.berryJuice).toMatchObject({ count: 1 })
+})
+
 const NO_JUICE: [string, Record<string, unknown>][] = [
   ['without a Shuckle', withMons('squirtle')],
   ['with no Oran Berry', { ...withMons('shuckle'), bag: {} }],

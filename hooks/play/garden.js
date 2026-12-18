@@ -337,14 +337,14 @@ function changeJuice($, change) {
 }
 
 // Shuckle with you, not run away, makes Berry Juice from an Oran Berry in the bag once a day while
-// the garden is open: the day claimed first, so the sessions that lose it never touch the bag,
-// then the berry taken, the day given back if none was left. Tried again a minute after a claim
-// lost or a restore landing. The first juice is told with a toast and Professor Oak's word, each
-// in the Journal.
+// the garden is open: the day claimed first, so the sessions that lose it never touch the bag, then
+// the berry taken, the day given back if none was left. Tried again a minute after a claim lost or
+// a restore landing, or before a look the clock, set back since, has ahead. The first juice is told
+// with a toast and Professor Oak's word, each in the Journal.
 const JUICE_RETRY_MS = 60 * 1000
 export async function stepShuckleJuice($) {
   const day = dayKey(S.nowMs)
-  if (!gardenOn() || S.juiceDay === day || S.nowMs - S.juiceTriedAt < JUICE_RETRY_MS) return
+  if (!gardenOn() || S.juiceDay === day || Math.abs(S.nowMs - S.juiceTriedAt) < JUICE_RETRY_MS) return
   // Looked at once a minute, an Oran Berry in the bag or not
   S.juiceTriedAt = S.nowMs
   if (!ownsKind('shuckle') || isGone('shuckle') || !((await bagNow($))['Oran Berry'] > 0)) return

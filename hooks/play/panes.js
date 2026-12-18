@@ -391,9 +391,10 @@ const TAB_KEYS = {
   [BOX_PANE_ID]: [STATS_KEY, DEX_KEY, RELEASED_KEY, TRADES_OUT_KEY, BUDDIES_KEY, PARTY_PICKS_KEY, FAVORITE_KEY, BAG_KEY],
   [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY],
   [BAG_PANE_ID]: [BAG_KEY, BERRY_JUICE_KEY, ICE_CREAM_KEY, APRICORNS_KEY, STATS_KEY, QUESTS_KEY],
-  // The garden is written as each call waters it, too often to draw the tabs again for: a plot
-  // that looks different draws every tab, the room's bush too
-  [GARDEN_PANE_ID]: [BAG_KEY],
+  // The garden is written as each call waters it, too often to draw the tabs again for: a plot that
+  // looks different draws every tab, the room's bush too. Its Apricorn trees are written a turn's
+  // end at most.
+  [GARDEN_PANE_ID]: [BAG_KEY, APRICORNS_KEY],
   [GYMS_PANE_ID]: [GYMS_KEY, LEAGUE_KEY, STATS_KEY, BAG_KEY, DEX_KEY, PARTY_PICKS_KEY, JOHTO_KEY, REGION_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, RED_KEY, JOHTO_ROUTE_KEY, TRIP_KEY],
   [JOURNAL_PANE_ID]: [JOURNAL_KEY, OAK_NOTES_KEY, RUMOURS_KEY],
   [RUMOURS_PANE_ID]: [RUMOURS_KEY],

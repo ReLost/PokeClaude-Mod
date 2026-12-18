@@ -104,6 +104,12 @@ test("a session gone quiet past its mark's time counts for none, the helpers' wo
   expect(saved.centerWorkClaim).toBeUndefined()
   expect(Object.keys(saved.sessions)).not.toContain('other')
 })
+test('a mark ahead of the clock, as a clock set wrong once leaves of a session gone since, counts for none', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...BASE, ...withMons('chansey'), sessions: { other: { at: NOON + 24 * 60 * 60000, place: 'other', mon: 'rattata' } } }, {}, { now: NOON })
+  await turn($, clock)
+  expect(saved.centerWorkClaim).toBeUndefined()
+  expect(Object.keys(saved.sessions)).not.toContain('other')
+})
 
 test('a helper evolving helps on as what it became', { timeoutMs: 60000 }, async ($, on) => {
   const stats = { ...STATS, chansey: { xp: 1000, caught: true, ...FED, evolveOwed: 'blissey' } }

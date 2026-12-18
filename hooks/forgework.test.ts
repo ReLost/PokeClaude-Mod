@@ -49,6 +49,8 @@ test('a second ball for each six hours of work at the pace, a quarter sooner whe
   expect(forgeWorked({ ...ball, progress: BALL_MS - 1, work: 3, name: 'magneton', random: () => 0 }).spared).toBe(false)
   // Today's made, or no Apricorn held: the work waits a moment short of the next
   expect(forgeWorked({ ...ball, progress: BALL_MS - 1, work: HOUR, name: 'onix', madeDay: today })).toEqual({ progress: BALL_MS - 1, ball: false, spared: false })
+  // A day far ahead, as a clock set wrong once leaves, is passed
+  expect(forgeWorked({ ...ball, progress: BALL_MS - 1, work: 3, name: 'onix', madeDay: '2099-01-01' }).ball).toBe(true)
   expect(forgeWorked({ ...ball, progress: 0, work: 9 * HOUR, name: 'onix', held: false })).toEqual({ progress: BALL_MS - 1, ball: false, spared: false })
   expect(forgeWorked({ ...ball, progress: 0, work: 20 * HOUR, name: 'onix' })).toEqual({ progress: BALL_MS - 1, ball: true, spared: false })
   expect(['magnemite', 'steelix', 'scizor', 'skarmory', 'pineco'].every((name) => FORGE_JOBS.steel.can(name))).toBe(true)
