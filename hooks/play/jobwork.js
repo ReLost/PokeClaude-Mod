@@ -4,7 +4,7 @@
 // in a role, its work as saved, and its tab.
 import { S } from '../state.js'
 import { flipFold } from './folds.js'
-import { JOB_MODES, savedBox, turnsAgain, withMode, withPick } from './jobs.js'
+import { JOB_MODES, readShownLast, savedBox, turnsAgain, withMode, withPick } from './jobs.js'
 import { rolePress } from './jobroles.js'
 import { panesChanged, tabChangedAlone } from './panes.js'
 import { claimedAsRead, restoreSettled } from './saving.js'
@@ -54,8 +54,9 @@ export const withRole = (work, role, state) => (state ? { ...work, roles: { ...w
 // the role's state, the one at it, and how far it went at its pace, and answers { work, ...told }.
 // The one that worked as { name, state, paced, risen, ...told }: its role's state as it stood, the
 // work it did at its pace, and the rank it reached or null; or null with none at it or the work not
-// saved.
+// saved. The mon on show in another session is read first, as no job takes it.
 export async function roleWorked($, job, { role, amount, more = null }) {
+  await readShownLast($)
   const core = job.cores[role]
   // Only mons of your Box as saved, as one evolved in another session meanwhile is no longer
   const inSave = await savedBox($)

@@ -125,15 +125,21 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.4.8
+  'The workshop, true to life': 'Warsztat jak żywy',
+  "🧺 Kurt's workshop shows what you hold: your Apricorns in his basket, his next ball half made in the vice, and the season at his door.": '🧺 Warsztat Kurta pokazuje, co masz: Twoje Apricorny w jego koszyku, następną piłkę, w połowie gotową, w imadle, i porę roku przy drzwiach.',
+  "👧 His granddaughter takes pride in the mons living in his balls, and has a word about them now and then.": '👧 Jego wnuczka jest dumna z monów mieszkających w jego piłkach i od czasu do czasu coś o nich mówi.',
+  "⚪ Auto catch throws Kurt's balls too, and they now go to a kind of your Box still in a plain ball as well.": '⚪ Automatyczne łapanie też rzuca piłki Kurta, a te lecą teraz także w mony z Twojego Boxa, które wciąż siedzą w zwykłej piłce.',
+  "⚪ A mon never in your party keeps the ball it was first caught in, swapped only for one of Kurt's or a Master Ball.": '⚪ Mon, który nigdy nie był w Twojej drużynie, zachowuje piłkę, w którą go pierwszy raz złapano, i zamienia ją tylko na piłkę Kurta albo Master Ball.',
   // 1.4.7
   'Ball registry': 'Rejestr piłek',
-  "⚪ Professor Oak keeps a ball registry in his Lab: how many of your mons rest in each ball, and Kurt's seven balls to gather in your Box, with a little something once all are there. A mon in one of Kurt's balls or a Master Ball now keeps it when its kind is caught again.": '⚪ Profesor Oak prowadzi w Laboratorium rejestr piłek: ile Twoich monów siedzi w każdej piłce i siedem piłek Kurta do zebrania w Boxie, a za komplet mała niespodzianka. Mon w piłce Kurta albo w Master Ballu zachowuje ją teraz, gdy znów złapiesz jego gatunek.',
+  "⚪ Professor Oak keeps a ball registry in his Lab: how many of your mons rest in each ball, and Kurt's seven balls to gather in your Box, with a little something once all are there. A mon in one of Kurt's balls or a Master Ball now keeps it when its kind is caught again.": '⚪ Profesor Oak prowadzi w Laboratorium rejestr piłek: ile Twoich monów siedzi w każdej piłce i siedem piłek Kurta do zebrania w Boxie, a za komplet mała niespodzianka. Mon w piłce Kurta albo w piłce Master Ball zachowuje ją teraz, gdy znów złapiesz jego gatunek.',
   // 1.4.6
   "Kurt's granddaughter": 'Wnuczka Kurta',
   "👧 When Kurt naps or is lost in his studies, his granddaughter looks after the workshop, and has a word for you each day.": '👧 Gdy Kurt drzemie albo pochłaniają go badania, warsztatu dogląda jego wnuczka, a każdego dnia ma dla Ciebie słówko.',
   // 1.4.5
   "A guest at Kurt's": 'Gość u Kurta',
-  "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.": '💎 Kamienie ewolucji są teraz rzadkie: znajdziesz je czasem w miejscach, gdzie leżą, także w sześciu miejscach Johto, i w skorupce niepospolitego jajka, już nie z Bugów, sal, złapań, zadań ani badań.',
+  "💎 Evolution stones are rare now: found now and then at the places that have them, at six Johto places too, and in an uncommon Egg's shell, no longer from Bugs, gyms, catches, quests, or research.": '💎 Kamienie ewolucji są teraz rzadkie: znajdziesz je czasem w miejscach, gdzie leżą, także w sześciu miejscach Johto, i w skorupce niepospolitego jajka, już nie z naprawionych Bugów, sal, złapań, zadań ani badań.',
   "⚪ Till a mon joins your party, its ball is the one its kind was last caught in; then it keeps that one for good, and comes out of a ball in those colors for a subagent.": '⚪ Dopóki mon nie dołączy do Twojej drużyny, jego piłka to ta, w której ostatnio złapano jego gatunek; potem zatrzymuje ją na stałe i wychodzi do subagenta z piłki w tych kolorach.',
   "🎒 The Bag's key items and what's still ahead stand in frames of their own, each folded with a click.": '🎒 Przedmioty kluczowe i to, co jeszcze przed Tobą, stoją w Plecaku we własnych ramkach, każda zwijana kliknięciem.',
   "📦 A mon's card in the Box shows its state and your time together side by side, the ball it was caught in by its name.": '📦 Karta mona w Boxie pokazuje obok siebie jego stan i Wasz wspólny czas, a przy imieniu piłkę, w którą go złapano.',

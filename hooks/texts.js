@@ -25,7 +25,8 @@ import { caughtShiny, hasGlyph, isFull, lettersCaught, panelLetters, panelOpen, 
 import { fullDate, pad2, shortDate } from './dates.js'
 import { ITEMS, itemUse } from './items.js'
 import { errandsAhead, storyAhead } from './ahead.js'
-import { BALLS, isBallName, keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { BALLS, isBallName, keyItemsComing, keyItemsHeld, MASTER_BALL } from './keyitems.js'
+import { FRIEND_BALL_FRIENDSHIP, KURT_BALL_NAMES } from './apricorns.js'
 import { lootLines } from './story.js'
 import { rodText } from './fishing.js'
 
@@ -172,9 +173,22 @@ export function diaryLines(name, dex, { ball = true } = {}) {
 // The ball noted on a mon's record, or null with none, as from before mons kept theirs, or one a
 // broken save holds that is no ball's name
 export const notedBall = (record) => (isBallName(record?.ball) ? record.ball : null)
+// The balls a mon keeps once caught in one, from 1.4.7: Kurt's and the Master Ball, which a later
+// catch of its kind never replaces, party or not
+export const PRIZED_BALLS = [...KURT_BALL_NAMES, MASTER_BALL.name]
+// Whether a mon's ball may still rise to a prized one, from 1.4.8: while it's in a plain ball, or
+// none noted, and never joined the party, its ball kept; never a guest's, nor a lost or runaway mon's
+export const ballMayRise = (record) => Boolean(record) && !record.ballKept && !record.guest && !record.dead && !record.ranAway && !PRIZED_BALLS.includes(record.ball)
+// A record caught again in a ball, or meeting another's record of its kind as it evolves, from
+// 1.4.8: risen to it while it's prized and the record's ball may rise, the Friend Ball's mon a friend
+// at once as on a first catch; else as it is, a plain ball never taking another's place
+export function withBallRisen(record, ball) {
+  if (!PRIZED_BALLS.includes(ball) || !ballMayRise(record)) return record
+  return { ...record, ball, ...(ball === 'Friend Ball' ? { friendship: Math.max(record.friendship ?? 0, FRIEND_BALL_FRIENDSHIP) } : {}) }
+}
 // The ball a mon was caught in, one with none noted a Poké Ball, the one its party ball shows, from
-// 1.4.5; none for a guest
-export const shownBall = (name) => (S.stats[name]?.guest ? null : notedBall(S.stats[name]) ?? BALLS[0].name)
+// 1.4.5; none for a guest, nor for a grave, its record given up with its ball
+export const shownBall = (name) => (S.stats[name]?.guest || S.stats[name]?.dead ? null : notedBall(S.stats[name]) ?? BALLS[0].name)
 // That ball in words
 export function caughtLine(name) {
   const ball = shownBall(name)
@@ -467,7 +481,7 @@ export const HELP = [
     ['bag', 'Your items: stones, Rare Candy, and the rest; on the desktop the Bag tab, where a click on one tells what it does and uses it on a mon'],
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden [role [mon|auto|list]]', "Your berry garden: each tool call that works waters its plots and its Apricorn trees, and ripe berries go to the Bag, the next feed using one. A role named, water, grass, bug, or night, tells its helpers from the Box; auto has them take turns, a mon named picks one by hand, none does without, and list tells its register. On the desktop it also opens the Garden tab"],
-    ['kurt [color|auto]', 'Kurt in Azalea Town makes a ball a day of the Apricorns your mon picks at the Johto places with a tree, once you have been to Azalea Town; it is yours the next day. He uses the color you name, by its color or its ball, while you hold one; else the one whose ball best suits the wild mons not yet in your Box at the next few places, else the one you hold most, auto going back to his own pick. Each ball is thrown by itself at a wild mon it suits, one not in your Box yet: Level, Lure, Moon, Friend, Love, Heavy, and Fast'],
+    ['kurt [color|auto]', 'Kurt in Azalea Town makes a ball a day of the Apricorns your mon picks at the Johto places with a tree, once you have been to Azalea Town; it is yours the next day. He uses the color you name, by its color or its ball, while you hold one; else the one whose ball best suits the wild mons not yet in your Box at the next few places, else the one you hold most, auto going back to his own pick. Each ball is thrown by itself at a wild mon it suits, one new to your Box or, all but the Level Ball, one there still in a plain ball and never in your party: Level, Lure, Moon, Friend, Love, Heavy, and Fast'],
     ['forge [mon|auto|none|list]', "Kurt's forge in Azalea Town, once he has given you his box: auto has your Steel mons from the Box, and those that evolve into one, out of your party, take turns at its fire, a mon named or manual picks one by hand, and none does without; while one works, Kurt makes a second ball after a few hours of your work, one a day at most, of the Apricorn he would make his next of; list shows the register of helpers, with the gifts, knack, and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it"],
     ['icecream [mon|auto|none|list]', "The ice cream stand on the Ranch: auto has your Ice mons from the Box, out of your party, take turns serving, a mon named or manual picks one by hand, and none does without; while one serves, an Ice Cream goes to the Bag every few hours of your work, sooner in summer, later in winter, up to 5, and the next time you pet your mon, it gets one first; list shows the register of servers, with the gifts, knack, and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it"],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
@@ -574,7 +588,7 @@ const DEBUG_HELP = ['Debug', [
   ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['errand try <trade>|try off', "Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is"],
-  ['kurt preview [what]|off', "Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), night, and doze (no Apricorn); off ends it"],
+  ['kurt preview [what]|off', "Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), night, doze (no Apricorn), and a season (spring, summer, autumn, winter); off ends it"],
   ['debug', 'Turn debug off'],
 ]]
 

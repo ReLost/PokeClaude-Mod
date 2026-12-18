@@ -9,7 +9,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { roleFold } from './folds.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleView } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -59,7 +59,6 @@ function changeCenterWork($, change) {
 // and the work saved; a rank it reached told in the Journal
 export async function centerTurn($, workMs) {
   if (!(workMs > 0) || !centerOn() || healers().length === 0 || !(await restoreSettled($))) return
-  await readShownLast($)
   const worked = await roleWorked($, CENTER_JOB, { role: 'normal', amount: workMs })
   if (worked?.risen) note($, 'quest', '🏥 ' + t('{name} rises to {rank} at the Pokémon Center!', { name: nameOf(worked.name), rank: t(worked.risen.name) }))
 }

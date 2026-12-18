@@ -10,7 +10,7 @@ import { displayName, orList } from '../names.js'
 import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, tradeHeld, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFree, isGuest } from '../status.js'
-import { evolutionText } from '../texts.js'
+import { evolutionText, withBallRisen } from '../texts.js'
 import { bagOf, STONES } from '../items.js'
 import { giveItem, takeItems, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
@@ -87,7 +87,10 @@ async function moveRecord($, from, into) {
   // A guest of the kind it becomes, shown in Free or Cozy mode, gives its place, as does the mark
   // of one of that kind lost for good, and a guest evolving never takes a box mon's
   const owned = isGuest(into) || isDead(into) ? null : S.stats[into]
-  if (moving && !(owned && (moving.guest || recordXp(into, owned) >= moving.xp))) S.stats[into] = moving
+  // Of the two records of the kind, the one kept takes the other's prized ball over a plain one of
+  // its own, from 1.4.8, as texts.js withBallRisen has it
+  if (moving && !(owned && (moving.guest || recordXp(into, owned) >= moving.xp))) S.stats[into] = withBallRisen(moving, owned?.ball)
+  else if (moving && owned) S.stats[into] = withBallRisen(owned, moving.ball)
   delete S.stats[from]
   await saveStats($, [from, into])
   await keptMoved($, from, into)

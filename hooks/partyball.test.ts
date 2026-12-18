@@ -31,23 +31,33 @@ test('a subagent with no party mon to come out tells nothing yet', async ($, on)
   expect(saved.loreTold ?? []).not.toContain('party-ball')
 })
 
-// The ball a mon was caught in: renewed by each catch of its kind till it joins the party, then kept
+// The ball a mon was caught in: risen to a prized one caught in till it joins the party, then kept
 
-test("a catch of a kind owned renews its ball till it joins the party, which keeps the one it has for good", async ($, on) => {
+test("a catch of a kind owned raises its plain ball to a prized one till it joins the party, which keeps the one it has for good", async ($, on) => {
   const poke = { xp: 125, caught: true, ball: 'Poké Ball' }
-  expect(renewedBall(poke, 'Great Ball', false)).toEqual({ ...poke, ball: 'Great Ball' })
+  // A plain ball never takes another's place, from 1.4.8; one of Kurt's or a Master Ball does
+  expect(renewedBall(poke, 'Great Ball', false)).toBe(poke)
   expect(renewedBall(poke, 'Poké Ball', false)).toBe(poke)
   expect(renewedBall(poke, undefined, false)).toBe(poke)
+  expect(renewedBall(poke, 'Heavy Ball', false)).toEqual({ ...poke, ball: 'Heavy Ball' })
+  expect(renewedBall(poke, 'Master Ball', false)).toEqual({ ...poke, ball: 'Master Ball' })
+  expect(renewedBall({ xp: 64 }, 'Lure Ball', false)).toEqual({ xp: 64, ball: 'Lure Ball' })
+  // The Friend Ball's mon a friend at once, one friendlier already as it is
+  expect(renewedBall(poke, 'Friend Ball', false)).toEqual({ ...poke, ball: 'Friend Ball', friendship: 200 })
+  expect(renewedBall({ ...poke, friendship: 210 }, 'Friend Ball', false)).toEqual({ ...poke, ball: 'Friend Ball', friendship: 210 })
+  // A prized ball keeps its place against another prized one
   // Of the party now: the one it has kept for good, or, from before mons kept theirs, the Poké Ball
   // it's told in
   expect(renewedBall(poke, 'Great Ball', true)).toEqual({ ...poke, ballKept: true })
   expect(renewedBall({ xp: 64 }, 'Ultra Ball', true)).toEqual({ xp: 64, ball: 'Poké Ball', ballKept: true })
   const kept = { ...poke, ballKept: true }
   expect(renewedBall(kept, 'Ultra Ball', false)).toBe(kept)
+  expect(renewedBall(kept, 'Moon Ball', false)).toBe(kept)
   // One in a ball of Kurt's or a Master Ball keeps it, party or not
   for (const prized of ['Moon Ball', 'Master Ball']) {
     const record = { ...poke, ball: prized }
     expect(renewedBall(record, 'Ultra Ball', false)).toBe(record)
+    expect(renewedBall(record, 'Fast Ball', false)).toBe(record)
     expect(renewedBall(record, 'Ultra Ball', true)).toEqual({ ...record, ballKept: true })
   }
   // Joining the party keeps it, as a party add does, one from before mons kept theirs as a Poké Ball

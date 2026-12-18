@@ -16,7 +16,7 @@ import { isOpen } from '../trainerlevel.js'
 import { skyOf } from '../weather.js'
 import { roleFold } from './folds.js'
 import { trainedXp } from './growth.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding, setWorking } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding, setWorking } from './jobs.js'
 import { isRolePress, roleCommand, roleSection, roleView, roleWords } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -110,7 +110,6 @@ function changeDojoWork($, change) {
 // that sparred, though it tired and rests now, growing by the turn, as far as its cap
 export async function dojoTurn($, workMs) {
   if (!(workMs > 0) || !dojoOn() || partners().length === 0 || !(await restoreSettled($))) return
-  await readShownLast($)
   const worked = await roleWorked($, DOJO_JOB, { role: 'fighting', amount: workMs })
   if (!worked) return
   if (worked.risen) note($, 'quest', '🥊 ' + t('{name} rises to {rank} at the dojo!', { name: nameOf(worked.name), rank: t(worked.risen.name) }))
@@ -207,7 +206,7 @@ function pickedAside(picked) {
 }
 export function traineeLine() {
   if (!S.dojoWorking) return '🥋 ' + t('With no partner sparring, no one trains now.')
-  const trainee = traineeNow()
+  const trainee = S.dojoTrainee
   const picked = pickedTrainee()
   const now = trainee ? t('Training now: {name}, Lv. {level} of {cap}', { name: nameOf(trainee), level: levelOf(trainee), cap: capOf(trainee) }) : t('No mon of your Box can train now.')
   return '🥋 ' + now + (picked && picked !== trainee ? ' · ' + pickedAside(picked) : '')

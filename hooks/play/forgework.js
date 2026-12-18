@@ -11,7 +11,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { APRICORNS_KEY, FORGE_WORK_CLAIM_KEY, FORGE_WORK_KEY } from '../storekeys.js'
 import { roleFold } from './folds.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleSection, roleView } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -54,7 +54,6 @@ const FORGE_WORK = { name: 'forgeWork', key: FORGE_WORK_KEY, claimKey: FORGE_WOR
 // session may have spent the last meanwhile.
 export async function forgeTurn($, workMs) {
   if (!(workMs > 0) || !forgeOn() || smiths().length === 0 || !(await restoreSettled($))) return null
-  await readShownLast($)
   const day = dayKey(S.nowMs)
   const held = nextColor(apricornsOf(await $.store.get(APRICORNS_KEY))) !== null
   const more = (work, name, paced) => {

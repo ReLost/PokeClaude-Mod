@@ -16,7 +16,7 @@ import { resumeBattle } from './play/gyms.js'
 import { S } from './state.js'
 import { markActive } from './status.js'
 import { projectOf } from './stories.js'
-import { endAgent } from './team.js'
+import { endAgent, partyList } from './team.js'
 import { chargedWild, wildTurnsOf } from './wild.js'
 import { clearSky, failedCall, isDownpour, isRaining, isSnowing, testsFailed, testsPassed } from './weather.js'
 import { heatUp, rainBegan } from './play/birds.js'
@@ -48,7 +48,7 @@ import { capsuleTurn } from './play/capsule.js'
 import { seeShownSettings } from './play/settings.js'
 import { leavePane, openPane, openReviewBehind, panesChanged, registerCommand, sayBandWaits, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
 import { drop } from './play/asks.js'
-import { countUp, forgetOldKeys } from './play/saving.js'
+import { countUp, forgetOldKeys, keepBalls } from './play/saving.js'
 import { journalSettled, seedJournal, tally, tallyAll, tallyGathered, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
@@ -57,7 +57,7 @@ import { bugAfter, wildGotAway } from './play/battling.js'
 import { announceUnlocks, countTools, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
-import { loadSave, settleShown, themeInk } from './play/loading.js'
+import { loadPartyPicks, loadSave, settleShown, themeInk } from './play/loading.js'
 import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.js'
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
@@ -314,6 +314,11 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await dojoTurn($, workMs).catch((err) => logOnce($, err))
   await iceCreamApart($).catch((err) => logOnce($, err))
   await iceTurn($, workMs).catch((err) => logOnce($, err))
+  // The balls of the party and the mon on show kept for good, as one may join it as it levels in
+  // auto mode, from 1.4.8: the party read again first, as another session may have picked it
+  await loadPartyPicks($)
+    .then(() => keepBalls($, [S.mon, ...partyList()]))
+    .catch((err) => logOnce($, err))
   // Kurt's forge after the Apricorns of the turn, so its second ball is of those held now
   const forged = await forgeTurn($, workMs).catch((err) => logOnce($, err))
   // A ball that went wrong as it was told counts as made, so one given is never made twice

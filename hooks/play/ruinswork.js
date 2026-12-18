@@ -9,7 +9,7 @@ import { ruinsOpen } from '../ruins.js'
 import { slidesAhead, spelled } from '../alph.js'
 import { LETTER_MS, mayReadMore, placesRead, placesToRead, READER_KNACKS, RUINS_JOBS, RUINS_ROLES, ruinsWorkOf, tilesAhead } from '../ruinswork.js'
 import { S } from '../state.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleView } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -68,7 +68,6 @@ function readOn(saved, riddle, did, may) {
 // read, told in the Journal
 export async function readersTurn($, workMs, riddleNow) {
   if (!(workMs > 0) || !readersOn() || ruinsReaders().length === 0 || !(await restoreSettled($))) return
-  await readShownLast($)
   const riddle = riddleNow()
   const worked = await roleWorked($, READERS_JOB, {
     role: 'psychic',

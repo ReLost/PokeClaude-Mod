@@ -162,7 +162,7 @@ export function orchardDay(saved, { day, water }) {
       if (treeRipe(grown)) told.push({ ripe: tree.color })
       return grown
     }
-    if (tree.picked === day) return tree
+    if (tree.picked >= day) return tree
     box = counted(box, tree.color, 1)
     fruit.push(tree.color)
     return { ...tree, picked: day }

@@ -591,6 +591,16 @@ test("/pokemon restore keeps the forge's balls ever made and the day of its last
   expect(saved.forgeWork.made).toEqual({ progress: 5, total: 9, day: '2026-10-25' })
 })
 
+test("/pokemon restore keeps the days the garden's Apricorn trees were last picked, as the later has them, so none is picked twice a day", async ($, on) => {
+  const garden = [{ color: 'Red', water: 2500, picked: '2026-10-25' }, { color: 'Blue', water: 100, picked: null }]
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, apricorns: { met: '2026-10-20', box: { Red: 1 }, garden } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  saved.apricorns = { met: '2026-10-20', box: { Red: 4 }, garden: [{ color: 'Red', water: 2500, picked: '2026-10-27' }, { color: 'Blue', water: 900, picked: null }] }
+  await run($, 'restore recent-0')
+  expect(saved.apricorns.box).toEqual({ Red: 1 })
+  expect(saved.apricorns.garden).toEqual([{ color: 'Red', water: 2500, picked: '2026-10-27' }, garden[1]])
+})
+
 test("/pokemon restore keeps Mom's scarecrow and the juice Shuckle made, the juice held going back with the backup", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30 }, berryJuice: { count: 2, day: '2026-11-01', made: 2 } }
   const sent = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, gardenWork: { picked: 30, scarecrow: 'sent' } }

@@ -411,6 +411,8 @@ export function pressIncubatorTab($, key) {
   return pressHelpers($, INCUBATOR_JOB, key, { folds: labFolds(), sortKey: 'incubatorRegisterSort' })
 }
 
+// A fold's rows, built only while it's open, as the Lab draws often
+const whenOpen = (name, rows) => (S.tabsOpen.includes(name) ? rows() : [])
 // The tab on the desktop, columns wide, the room a whole number of CSS pixels a pixel, and what a
 // visitor says under it
 export function labScreen(elements, data, columns) {
@@ -429,7 +431,7 @@ export function labScreen(elements, data, columns) {
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
-      ...(data.registry.counts.length === 0 ? [] : [tabFold(elements, { name: 'lab-balls', title: '⚪ ' + t('BALL REGISTRY'), framed: true, frame: data.registry.rack ? FRAME_GOLD : undefined }, registryRows(elements, data.registry))]),
+      ...(data.registry.counts.length === 0 ? [] : [tabFold(elements, { name: 'lab-balls', title: '⚪ ' + t('BALL REGISTRY'), framed: true, frame: data.registry.rack ? FRAME_GOLD : undefined }, whenOpen('lab-balls', () => registryRows(elements, data.registry)))]),
       ...deskRows(elements, data, columns),
       ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary', frame: FRAME_GOLD }])] : [] }) : []),
       ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns, after: helperRows(elements, data) }) : []),
@@ -439,14 +441,14 @@ export function labScreen(elements, data, columns) {
         gap: 1,
         children: [
           sectionBreak(elements, '🎓 ' + t('QUIZZES'), columns),
-          tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?"), framed: true }, shelfRows(elements, data, columns - 4)),
-          tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ'), framed: true }, data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]),
-          tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ'), framed: true }, data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]),
+          tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?"), framed: true }, whenOpen('lab-shelf', () => shelfRows(elements, data, columns - 4))),
+          tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ'), framed: true }, whenOpen('lab-quiz', () => (data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]))),
+          tabFold(elements, { name: 'lab-lorequiz', title: '📚 ' + t('LORE QUIZ'), framed: true }, whenOpen('lab-lorequiz', () => (data.loreShelf.length > 0 ? loreShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Friday.')] })]))),
         ],
       }),
       // What he kept from before, folded under its title in a frame of its own
       sectionBreak(elements, '🗄 ' + t('ARCHIVE'), columns),
-      tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES'), framed: true }, noteRows(elements, data)),
+      tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES'), framed: true }, whenOpen('lab-notes', () => noteRows(elements, data))),
     ],
   })
 }

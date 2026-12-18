@@ -6,7 +6,7 @@
 // /pokemon kurt.
 import { APRICORN_COLORS, apricornDay, apricornItem, apricornsOf, ballOfApricorn, forgedBall, heldApricorns, KURT_BALL_NAMES, KURT_BALLS, kurtOpen, nextColor, orchardDay, suitedColor, treeAt, WORKSHOP_FOLD } from '../apricorns.js'
 import { DESKTOP_CELL_PX } from '../constants.js'
-import { studyDay } from '../celebi.js'
+import { KURT_DAYS, studyDay } from '../celebi.js'
 import { metLevel } from '../dex.js'
 import { caughtAnew, kurtWild } from '../encounter.js'
 import { dayKey } from '../dates.js'
@@ -14,15 +14,18 @@ import { t, itemName } from '../i18n.js'
 import { withItem } from '../items.js'
 import { touredJohto } from '../johto.js'
 import { ballNow } from '../keyitems.js'
+import { ballRegistry } from '../labwork.js'
 import { dayNumber } from '../mystery.js'
-import { WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
+import { basketOf, WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
 import { nameOf } from '../records.js'
 import { variantOf } from '../ranch.js'
 import { journeyRegion, placeAfter, placesToday, realPlaceIndex, regionOfPlace, regionPlaces, wildOf } from '../routes.js'
 import { S } from '../state.js'
+import { boxNames } from '../status.js'
+import { shownBall } from '../texts.js'
 import { MON_TYPES } from '../types.js'
 import { isWon } from '../story.js'
-import { skyOf } from '../weather.js'
+import { seasonOf, skyOf } from '../weather.js'
 import { APRICORNS_CLAIM_KEY, APRICORNS_KEY, DEBUG_KEY, TABS_OPEN_KEY } from '../storekeys.js'
 import { buttonsClient, radioButtons } from '../clients.js'
 import { forgeSection } from './forgework.js'
@@ -198,14 +201,42 @@ export const GRANDDAUGHTER_LINES = {
   ],
   studied: ["Grandpa's done with that golden ball! He wants to phone you."],
 }
+// Her words of pride, from 1.4.8, among the dozing ones once a mon of your Box rests in one of his
+// balls: of a mon of them, picked by the day, of how many once more than one, and once all seven of
+// his balls hold one, of the rack Professor Oak hung for them
+export const PROUD_LINES = {
+  mon: ['Grandpa keeps asking how your {mon} likes its {ball}.', 'I polished a {ball} just like the one your {mon} lives in!'],
+  many: "{n} of your mons live in Grandpa's balls now. He's so proud!",
+  rack: "Grandpa heard Professor Oak hung a rack for all seven of his balls. He hasn't stopped smiling!",
+}
+// The mons of your Box resting in a ball of Kurt's, by name
+const kurtBallMons = () => boxNames().filter((name) => KURT_BALL_NAMES.includes(shownBall(name))).sort()
+// Her words of pride today, in words, after the given count of her other lines, none while no mon
+// rests in one of his balls; its mon picked by the day over the whole count, so each of them comes
+// with each line in turn
+function proudLines(day, others) {
+  const mons = kurtBallMons()
+  if (mons.length === 0) return []
+  const { rack } = ballRegistry(mons.map(shownBall))
+  const count = others + PROUD_LINES.mon.length + (mons.length > 1 ? 1 : 0) + (rack ? 1 : 0)
+  const mon = mons[Math.floor(day / count) % mons.length]
+  return [
+    ...PROUD_LINES.mon.map((line) => t(line, { mon: nameOf(mon), ball: itemName(shownBall(mon)) })),
+    ...(mons.length > 1 ? [t(PROUD_LINES.many, { n: mons.length })] : []),
+    ...(rack ? [t(PROUD_LINES.rack)] : []),
+  ]
+}
 // Kurt dozing: no ball made today or waiting, and no Apricorn held to make the next of
 const kurtDozes = (apricorns) => !apricorns.kurt.making && nextColor(apricorns) === null
-// His granddaughter's line today, by his study's day or the Apricorns shown: while he studies the GS
-// Ball, or is done with it, or dozes, as the workshop draws her then, or null while he works and she's
-// away
+// His granddaughter's line today in words, by his study's day or the Apricorns shown: while he studies
+// the GS Ball, or is done with it, or dozes, her pride among the dozing ones, as the workshop draws
+// her then, or null while he works and she's away
 function granddaughterLine(apricorns, study) {
-  const lines = study === STUDY_LINES.length ? GRANDDAUGHTER_LINES.studied : study !== null ? GRANDDAUGHTER_LINES.studying : kurtDozes(apricorns) ? GRANDDAUGHTER_LINES.dozing : null
-  return lines ? lines[dayNumber(S.nowMs) % lines.length] : null
+  const day = dayNumber(S.nowMs)
+  const keys = study > KURT_DAYS ? GRANDDAUGHTER_LINES.studied : study !== null ? GRANDDAUGHTER_LINES.studying : kurtDozes(apricorns) ? GRANDDAUGHTER_LINES.dozing : null
+  if (!keys) return null
+  const lines = [...keys.map((key) => t(key)), ...(keys === GRANDDAUGHTER_LINES.dozing ? proudLines(day, keys.length) : [])]
+  return lines[day % lines.length]
 }
 // The Slowpoke's visit, every other day once Team Rocket is beaten at the Slowpoke Well: its number,
 // the calendar day halved, so each visit's line is the next, or null on a day it stays away; in a
@@ -218,11 +249,10 @@ function slowpokeVisit() {
 // Kurt's work in words: his granddaughter's line while she's by, his study of the GS Ball while it is
 // his, the Slowpoke in his doorway on its days, the ball he is making, ready at your next turn once
 // its day is over, and the next one's color, the one picked by hand said to wait while none of it is
-// held
-function kurtLines() {
+// held; the mons ahead as kurtAhead gives them, worked out here unless given
+function kurtLines(ahead = kurtAhead()) {
   const apricorns = shownApricorns()
   const { kurt, box } = apricorns
-  const ahead = kurtAhead()
   const next = nextColor(apricorns, ahead)
   const suited = ahead && next !== kurt.next ? suitedColor(apricorns, ahead) : null
   const why = suited ? t(suited.n === 1 ? 'for one more kind ahead not yet yours' : 'for {n} more kinds ahead not yet yours', { n: suited.n }) : t('the color you hold most')
@@ -233,7 +263,7 @@ function kurtLines() {
   const visit = slowpokeVisit()
   const granddaughter = granddaughterLine(apricorns, study)
   return [
-    granddaughter === null ? '' : '👧 ' + t(granddaughter),
+    granddaughter === null ? '' : '👧 ' + granddaughter,
     study === null ? '' : '🔍 ' + t(STUDY_LINES[study - 1]),
     visit === null ? '' : '💤 ' + t(SLOWPOKE_LINES[visit % SLOWPOKE_LINES.length]),
     making,
@@ -243,13 +273,15 @@ function kurtLines() {
   ].filter(Boolean)
 }
 
-// /pokemon kurt preview [slowpoke] [study] [night] [doze] or off, while debug is on: Kurt's workshop
-// in the Bag, unfolded, as though his box were yours, a few Apricorns held, a Level Ball on the
-// anvil, four balls on the shelf and a Steel helper at the fire, the forge's own while one works, the
-// Slowpoke, the GS Ball, the night, or Kurt dozing with no Apricorn held and nothing on the anvil, as
-// asked, for this session alone; its color picks change it alone, and nothing of Kurt's is saved, the
-// workshop's fold opened alone
-const PREVIEW_WORDS = ['slowpoke', 'study', 'night', 'doze']
+// /pokemon kurt preview [slowpoke] [study] [night] [doze] [a season] or off, while debug is on:
+// Kurt's workshop in the Bag, unfolded, as though his box were yours, a few Apricorns held, a Level
+// Ball on the anvil, four balls on the shelf and a Steel helper at the fire, the forge's own while one
+// works, the Slowpoke, the GS Ball, the night, Kurt dozing with no Apricorn held and nothing on the
+// anvil, or the season outside, as asked, for this session alone; its color picks change it alone,
+// and nothing of Kurt's is saved, the workshop's fold opened alone
+const PREVIEW_FLAGS = ['slowpoke', 'study', 'night', 'doze']
+const PREVIEW_SEASONS = ['spring', 'summer', 'autumn', 'winter']
+const PREVIEW_WORDS = [...PREVIEW_FLAGS, ...PREVIEW_SEASONS]
 const PREVIEW_HELPER = 'magnemite'
 // The GS Ball's study day a preview shows, in the middle of it
 const PREVIEW_STUDY_DAY = 2
@@ -271,7 +303,7 @@ async function previewCommand($, rest) {
   const made = { 'Level Ball': 2, 'Lure Ball': 1, 'Moon Ball': 1, 'Heavy Ball': 1 }
   const dozing = words.includes('doze')
   const apricorns = apricornsOf({ met: today, box: dozing ? {} : box, made, kurt: { next: null, making: dozing ? null : { ball: 'Level Ball', day: today } } })
-  S.kurtPreview = { apricorns, ...Object.fromEntries(PREVIEW_WORDS.map((word) => [word, words.includes(word)])) }
+  S.kurtPreview = { apricorns, ...Object.fromEntries(PREVIEW_FLAGS.map((word) => [word, words.includes(word)])), season: words.findLast((word) => PREVIEW_SEASONS.includes(word)) ?? null }
   await unfold($, TABS_OPEN_KEY, WORKSHOP_FOLD)
   panesChanged()
   if (S.bandSurface === 'desktop') await openBagPane($, true)
@@ -300,11 +332,14 @@ export async function kurtCommand($, typed) {
 // The workshop's picture as it stands: the forge's helper at the fire, the night's glow, Kurt
 // hammering the ball he is making today, one made a day before waiting to be given, or dozing with
 // no Apricorn to make one of, the GS Ball on the anvil in place of either while he studies it, each
-// ball he ever made on the shelf, and the Slowpoke in the open doorway on its days
-function workshopScene() {
+// ball he ever made on the shelf, the Slowpoke in the open doorway on its days, and from 1.4.8 the
+// Apricorns held in his basket, his next ball half made in the vice, and the season outside, a
+// preview's as asked; by the mons ahead as kurtAhead gives them
+function workshopScene(ahead) {
   const apricorns = shownApricorns()
   const { kurt, made } = apricorns
   const helper = S.forgeWorking ?? (S.kurtPreview ? PREVIEW_HELPER : null)
+  const next = nextColor(apricorns, ahead)
   return {
     helper: helper ? { name: helper, variant: variantOf(helper) } : null,
     night: Boolean(S.kurtPreview?.night) || skyOf(S.nowMs) === 'night',
@@ -313,6 +348,9 @@ function workshopScene() {
     shelf: KURT_BALL_NAMES.filter((name) => made[name] > 0),
     studying: studyShown() !== null,
     slowpoke: slowpokeVisit() !== null,
+    basket: basketOf(apricorns.box),
+    vice: next ? ballOfApricorn(next).name : null,
+    season: S.kurtPreview?.season ?? seasonOf(S.nowMs),
   }
 }
 
@@ -333,9 +371,10 @@ export function kurtSection(elements, columns) {
   const width = roomColumns(columns - 4, WORKSHOP_SIZE) * DESKTOP_CELL_PX
   // Its parts made only while it's open, as the Bag draws often
   const open = S.tabsOpen.includes(WORKSHOP_FOLD)
+  const ahead = open ? kurtAhead() : null
   return tabFold(elements, { name: WORKSHOP_FOLD, title: t("🔨 KURT'S WORKSHOP"), framed: true }, open ? [
-    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(workshopScene()), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
-    ...kurtLines().map((line) => Text({ children: [line] })),
+    Box({ alignSelf: 'center', children: [Svg({ source: workshopSvg(workshopScene(ahead)), alt: t("Kurt's workshop in Azalea Town"), width, height: (width * WORKSHOP_SIZE[1]) / WORKSHOP_SIZE[0] })] }),
+    ...kurtLines(ahead).map((line) => Text({ children: [line] })),
     ...(held.length > 0 ? [buttonsClient(elements, 'bag-kurt', radioButtons(choices, kurtKey(kurt.next)))] : []),
     ...forgeSection(elements),
   ] : [])

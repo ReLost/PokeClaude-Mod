@@ -18,7 +18,7 @@ import { weightedPick } from '../weighted.js'
 import { giveOrOwe } from './bag.js'
 import { parcelFlown, phoneOpen } from './calling.js'
 import { errandEvent } from './errands.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleView } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -96,7 +96,6 @@ function flownOn(work, { name, flown, dex, today: now }) {
 // postcard, and the day's scouting, each told in the Journal, and a rank it reached
 export async function couriersTurn($, workMs) {
   if (!(workMs > 0) || !couriersOn() || couriers().length === 0 || !(await restoreSettled($))) return
-  await readShownLast($)
   const today = dayKey(S.nowMs)
   // The Pokédex for the day's first turn's scouting alone
   const dex = S.courierWork?.day?.key === today ? {} : ((await $.store.get(DEX_KEY)) ?? {})

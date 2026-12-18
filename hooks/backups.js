@@ -482,6 +482,14 @@ const laterGuest = (backup, saved) => {
 }
 const dayOf = (one) => (isRecord(one) && typeof one.key === 'string' ? one.key : '')
 const laterDay = (backup, saved) => (dayOf(saved) && dayOf(saved) >= dayOf(backup) ? saved : backup)
+// The backup's garden trees, each picked on the later day of the two for its color, as is with no
+// later one in the save
+function laterTreePicks(backup, saved) {
+  if (!Array.isArray(backup) || !Array.isArray(saved)) return backup
+  const pickedOf = new Map(saved.filter((tree) => isRecord(tree) && typeof tree.picked === 'string').map((tree) => [tree.color, tree.picked]))
+  const trees = backup.map((tree) => (isRecord(tree) && pickedOf.get(tree.color) > (tree.picked ?? '') ? { ...tree, picked: pickedOf.get(tree.color) } : tree))
+  return trees.some((tree, i) => tree !== backup[i]) ? trees : backup
+}
 const CARRIED_ON_RESTORE = {
   [COURIER_WORK_KEY]: (backup, saved) => {
     const day = laterDay(backup?.day, saved?.day)
@@ -501,14 +509,15 @@ const CARRIED_ON_RESTORE = {
     const picked = Number.isFinite(kept.picked) ? 0 : pickedFor(bedsSaved(data[GARDEN_PLOTS_KEY] ?? data[GARDEN_KEY]))
     return { ...kept, ...(picked > 0 ? { picked } : {}), ...carried }
   },
-  // Kurt's box and the trees picked today kept as the later of the two has them, so his gift isn't
-  // told again, nor a tree picked twice a day
+  // Kurt's box, the trees picked today and the garden's trees' last picked days kept as the later of
+  // the two has them, so his gift isn't told again, nor a tree picked twice a day
   [APRICORNS_KEY]: (backup, saved) => {
     const met = typeof backup?.met === 'string' ? backup.met : typeof saved?.met === 'string' ? saved.met : null
     const before = isRecord(backup?.picked) ? backup.picked : {}
     const after = isRecord(saved?.picked) ? saved.picked : {}
     const picked = Object.fromEntries([...new Set([...Object.keys(before), ...Object.keys(after)])].map((place) => [place, typeof after[place] === 'string' && !(before[place] >= after[place]) ? after[place] : before[place]]))
-    const carried = { ...(met !== (backup?.met ?? null) ? { met } : {}), ...(JSON.stringify(picked) !== JSON.stringify(before) ? { picked } : {}) }
+    const garden = laterTreePicks(backup?.garden, saved?.garden)
+    const carried = { ...(met !== (backup?.met ?? null) ? { met } : {}), ...(JSON.stringify(picked) !== JSON.stringify(before) ? { picked } : {}), ...(garden !== backup?.garden ? { garden } : {}) }
     return Object.keys(carried).length > 0 ? { ...(isRecord(backup) ? backup : {}), ...carried } : backup
   },
   // The higher of the two counts of the forge's balls ever made, and the later day of its last, so its

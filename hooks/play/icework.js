@@ -14,7 +14,7 @@ import { seasonOf } from '../weather.js'
 import { BAG_KEY, ICE_CREAM_CLAIM_KEY, ICE_CREAM_KEY, ICE_WORK_CLAIM_KEY, ICE_WORK_KEY } from '../storekeys.js'
 import { bagNow, changeBag, shownBag, takeItem } from './bag.js'
 import { roleFold } from './folds.js'
-import { helpersOf, movedOn, readShownLast, registerJob, rolesStanding } from './jobs.js'
+import { helpersOf, movedOn, registerJob, rolesStanding } from './jobs.js'
 import { isRolePress, roleCommand, roleSection, roleView, roleWords } from './jobroles.js'
 import { changeWork, pickHelper, pressHelpers, readWork, roleWorked, setHelperMode, withRole } from './jobwork.js'
 import { note } from './journaling.js'
@@ -89,7 +89,6 @@ export async function iceCreamApart($) {
 // and a rank it reached
 export async function iceTurn($, workMs) {
   if (!(workMs > 0) || !iceOn() || servers().length === 0 || !(await restoreSettled($))) return
-  await readShownLast($)
   const room = roomIn(await shownBag($))
   const season = seasonOf(S.nowMs)
   const more = (work, name, served) => {

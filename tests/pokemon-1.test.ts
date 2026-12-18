@@ -238,7 +238,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     "  guide [level]|off               Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away",
     '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp, giftBulbasaur, giftCharmander, giftSquirtle, bill, secretKey, psychic, tradeMime, tradeJynx, tradeFarfetchd, tradeNidorina, tradeLickitung, tradeElectrode, tradeSeel, tradeTangela',
     "  errand try <trade>|try off      Show a Trader in this session as if you could trade with them, to see their trade; its buttons trade nothing, and the save stays as it is",
-    "  kurt preview [what]|off         Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), night, and doze (no Apricorn); off ends it",
+    "  kurt preview [what]|off         Show Kurt's workshop in the Bag as though his box were yours, for this session alone, nothing of Kurt's saved; what is any of slowpoke, study (the GS Ball), night, doze (no Apricorn), and a season (spring, summer, autumn, winter); off ends it",
     '  debug                           Turn debug off',
     '',
   ])

@@ -35,6 +35,13 @@ export async function toggleOpen($, key, name) {
   await $.store.set(key, S[key])
 }
 
+// A section folded up, as read again first, so a press shuts one another session shut already
+// rather than opening it
+export async function foldUp($, key, name) {
+  await readOpen($, key)
+  if (S[key].includes(name)) await toggleOpen($, key, name)
+}
+
 // A section unfolded for a button that leads to it, as 📜 Notes does the Lab's notes
 export async function unfold($, key, name) {
   await readOpen($, key)

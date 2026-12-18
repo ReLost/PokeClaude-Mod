@@ -59,7 +59,7 @@ import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
 import { cardSectionFolds, cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, seeCardUnlocks } from './cardpane.js'
-import { flipFold, openOnly, toggleOpen, unfold } from './folds.js'
+import { flipFold, foldUp, openOnly, toggleOpen, unfold } from './folds.js'
 import { dexFolds, gymsFolds } from './tabfolds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
@@ -1219,7 +1219,7 @@ async function pressBag($, key) {
   else if (key.startsWith('bag-filter-')) S.bagFilter = key.slice('bag-filter-'.length)
   else if (key.includes('-pick-')) {
     S.bagPicked = itemNamed(key.slice(key.indexOf('-pick-') + '-pick-'.length)) ?? S.bagPicked
-    if (S.tabsOpen.includes(WORKSHOP_FOLD)) await toggleOpen($, TABS_OPEN_KEY, WORKSHOP_FOLD)
+    if (S.tabsOpen.includes(WORKSHOP_FOLD)) await foldUp($, TABS_OPEN_KEY, WORKSHOP_FOLD)
   } else if (key.startsWith('bag-use-')) {
     const [slug, ...mon] = key.slice('bag-use-'.length).split('-')
     const item = itemNamed(slug)

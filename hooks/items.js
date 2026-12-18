@@ -78,7 +78,7 @@ export const itemUse = (item) =>
     [JUICE_ITEM]: t('Shuckle makes it from an Oran Berry once a day. The next feed reaches for it first: it fills three times as much as a berry tossed from nowhere and gives back {hp} HP', { hp: JUICE_HEAL }),
     [ICE_CREAM_ITEM]: t('Made at the ice cream stand on the Ranch, up to {most} in the Bag. The next time you pet your mon, it gets it first: it fills twice as much happiness as a pet alone and grows a little friendship', { most: ICE_CREAM_MOST }),
     ...Object.fromEntries(APRICORN_COLORS.map((color) => [apricornItem(color), t('Picked from a tree in Johto. Kurt in Azalea Town makes a {ball} of it', { ball: ballOfApricorn(color).name })])),
-    ...Object.fromEntries(KURT_BALLS.map((ball) => [ball.name, t('Made by Kurt. {does}. Thrown by itself at a wild mon it suits, one not in your Box yet', { does: t(ball.does) })])),
+    ...Object.fromEntries(KURT_BALLS.map((ball) => [ball.name, t(ball.general ? 'Made by Kurt. {does}. Thrown by itself at a wild mon it suits, new to your Box' : 'Made by Kurt. {does}. Thrown by itself at a wild mon it suits, new to your Box or one there still in a plain ball and never in your party', { does: t(ball.does) })])),
     ...Object.fromEntries([...GYMS, ...JOHTO_GYMS].map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
     ...Object.fromEntries(otherTmItems().map(({ item, from }) => [item, t("{from}'s TM. Teaches {move} to a mon that doesn't know it yet", { from, move: tmTeaches(item) })])),
   })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })

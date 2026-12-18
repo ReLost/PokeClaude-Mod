@@ -6,10 +6,11 @@ import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand,
 import { SHELL_TOOLS, TICK_MS } from '../constants.js'
 import { ALL_LEGENDARY, isCaught, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
-import { FRIEND_BALL_FRIENDSHIP, KURT_BALL_NAMES } from '../apricorns.js'
+import { FRIEND_BALL_FRIENDSHIP } from '../apricorns.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
-import { ballsUsedOf, MASTER_BALL } from '../keyitems.js'
+import { BALLS, ballsUsedOf } from '../keyitems.js'
+import { withBallRisen } from '../texts.js'
 import { homeX, isHome, wildAt } from '../layout.js'
 import { xpAt } from '../levels.js'
 import { startAttack } from '../motion.js'
@@ -227,8 +228,10 @@ export async function keepCaught($, caught) {
   // One met above its first level keeps the level it joined at, so Trainer XP counts only the
   // levels it grows with you
   const level = caught.level ?? startLevel(species)
-  // The ball it was caught in kept with it, the Friend Ball's mon a friend at once
-  const ball = caught.ball ? { ball: caught.ball, ...(caught.ball === 'Friend Ball' ? { friendship: FRIEND_BALL_FRIENDSHIP } : {}) } : {}
+  // The ball it was caught in kept with it, the Friend Ball's mon a friend at once; one hatched or
+  // given in a Poké Ball, so only a mon from before balls were noted has none
+  const caughtIn = caught.ball ?? BALLS[0].name
+  const ball = { ball: caughtIn, ...(caughtIn === 'Friend Ball' ? { friendship: FRIEND_BALL_FRIENDSHIP } : {}) }
   S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }), ...ball }
   await saveRecords($, [species])
   // A new one of the kind starts its bonds over, whatever one released before had
@@ -236,16 +239,13 @@ export async function keepCaught($, caught) {
   return 'joined'
 }
 
-// The balls a kind keeps once caught in one, from 1.4.7: Kurt's and the Master Ball, which a later
-// catch of the kind never replaces, party or not
-const PRIZED_BALLS = [...KURT_BALL_NAMES, MASTER_BALL.name]
-// A kind caught again, from 1.4.5: the ball it was caught in last kept with it, till it joins the
-// party, one of the prized balls kept always; one in the party now, or on show, keeps the one it
-// has for good, one from before mons kept theirs the Poké Ball it's told in. The record as it
-// becomes, or itself unchanged
+// A kind caught again, from 1.4.5: one in the party now, or on show, keeps the one it has for good,
+// one from before mons kept theirs the Poké Ball it's told in; one never joined to the party rises
+// to a prized ball caught in, from 1.4.8, its plain one kept against another plain one, as
+// withBallRisen has it. The record as it becomes, or itself unchanged
 export function renewedBall(record, ball, joined) {
-  if (!ball || record.ballKept || (!joined && (record.ball === ball || PRIZED_BALLS.includes(record.ball)))) return record
-  return joined ? withBallKept(record) : { ...record, ball }
+  if (!ball || record.ballKept) return record
+  return joined ? withBallKept(record) : withBallRisen(record, ball)
 }
 async function renewBall($, name, ball) {
   const record = renewedBall(S.stats[name], ball, name === S.mon || inParty(name))

@@ -4,7 +4,7 @@ import { mount, startedWith } from '../tests/desktop.ts'
 import { apricornsOf, forgedBall } from './apricorns.js'
 import { dayKey } from './dates.js'
 import { BALL_MS, FORGE_JOBS, forgeWorked, forgeWorkOf } from './forgework.js'
-import { workshopSvg } from './kurt-art.js'
+import { basketOf, workshopSvg } from './kurt-art.js'
 import { xpAt } from './levels.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 
@@ -78,6 +78,22 @@ test('the workshop draws its helper before the forge', () => {
   expect(helped).toContain('animateTransform')
   expect(workshopSvg({ helper: { name: 'steelix', variant: 'default' } })).not.toBe(helped)
   expect(workshopSvg()).toBe(alone)
+})
+
+test("the workshop as held, from 1.4.8: the basket's fruit each color once before any twice, most first, the vice's ball in its colors, and the season by the door", () => {
+  expect(basketOf({})).toEqual([])
+  expect(basketOf({ Red: 3, Blue: 1 })).toEqual(['Red', 'Blue', 'Red', 'Red'])
+  expect(basketOf({ Pink: 1, Red: 1, White: 5, Black: 2, Green: 4 })).toEqual(['White', 'Green', 'Black', 'Red'])
+  // A Pink Apricorn's shade in the basket, none without it
+  expect(workshopSvg({ basket: ['Pink'] })).toContain('#c85a8a')
+  expect(workshopSvg()).not.toContain('#c85a8a')
+  // The Lure Ball's blue in the vice, no ball there with none to make
+  expect(workshopSvg({ vice: 'Lure Ball' })).toContain('#2e8ad0')
+  expect(workshopSvg({ vice: null })).not.toContain('#2e8ad0')
+  // Autumn's leaves before the door, winter's snow, none in summer
+  expect(workshopSvg({ season: 'autumn' })).toContain('#d0782a')
+  expect(workshopSvg({ season: 'winter' })).toContain('#c8d4e4')
+  expect(workshopSvg({ season: 'summer' })).not.toContain('#d0782a')
 })
 
 test('Kurt hammers the ball he is making, dozes with nothing to make, and shelves each ball he ever made', () => {

@@ -3,7 +3,7 @@
 // make one of, or studying the GS Ball set on it, a shelf of each ball he ever made, the helper
 // working the fire, every other day, once Team Rocket is gone from the Slowpoke Well, a Slowpoke
 // dozing in the open doorway, and while Kurt dozes or studies, his granddaughter by the bench.
-import { APRICORN_INKS, KURT_BALLS } from './apricorns.js'
+import { APRICORN_COLORS, APRICORN_INKS, KURT_BALLS } from './apricorns.js'
 import { BIG_Z, SMALL_Z, stamp } from './art.js'
 import { leaderStamp } from './gym-art.js'
 import { kept, monRows, Z_INKS } from './rooms.js'
@@ -11,15 +11,32 @@ import { stampsPaths, stampsSvg } from './svg.js'
 
 // A fruit in the basket, 4 by 4: h its light, f its color, F its shade
 const FRUIT = ['.hf.', 'hffF', 'ffFF', '.FF.']
+// The basket's fruit, from 1.4.8, as held: up to four of the Apricorns in the box, each color once
+// before any twice, the most held first, a tie in the colors' order; none with none held
+export const BASKET_MOST = 4
+export function basketOf(box) {
+  const colors = APRICORN_COLORS.filter((color) => box[color] > 0).sort((a, b) => box[b] - box[a])
+  const fruit = []
+  for (let round = 0; fruit.length < BASKET_MOST && colors.some((color) => box[color] > round); round++) {
+    for (const color of colors) if (box[color] > round && fruit.length < BASKET_MOST) fruit.push(color)
+  }
+  return fruit
+}
+// Where each fruit lies in the basket, the front one first, as the first stamp is drawn on top
+const FRUIT_AT = [[43, 19], [37, 17], [41, 16], [45, 17]]
+// The basket's fruit as stamps, each of its color
+const fruitStamps = (basket) => basket.map((color, i) => stamp(...FRUIT_AT[i], FRUIT, { h: APRICORN_INKS[color][2], f: APRICORN_INKS[color][0], F: APRICORN_INKS[color][1] }))
 
 // Kurt's workshop, 120 by 48: the planked wall and floor, the door at its left, shut or open on the
-// town, a shelf for his balls, a workbench with a basket of Apricorns, a half-made ball in its vice
-// and, while Kurt isn't using it, his hammer, an anvil before Kurt, and the forge: a stone hood up
-// the wall, a brick hearth with an arched mouth, embers and tongues of flame, sparks, its glow on the
-// floor, wider at night, the bellows beside it and tongs hung by it; Kurt at the bench
+// town, its grass dotted by the season, and outside summer the season's petals, leaves, or snow on
+// the shut door's window and on the floor before the door, a shelf for his balls, a workbench with a
+// basket for Apricorns and a vice for his next ball, and, while Kurt isn't using it, his hammer, an
+// anvil before Kurt, and the forge: a stone hood up the wall, a brick hearth with an arched mouth,
+// embers and tongues of flame, sparks, its glow on the floor, wider at night, the bellows beside it
+// and tongs hung by it; Kurt at the bench
 export const WORKSHOP_SIZE = [120, 48]
 const KURT_AT = [14, 24]
-function workshopRows({ night, working, doorOpen }) {
+function workshopRows({ night, working, doorOpen, season }) {
   const [W, H] = WORKSHOP_SIZE
   const cells = Array.from({ length: H }, () => Array(W).fill('.'))
   const put = (x, y, p) => {
@@ -39,14 +56,18 @@ function workshopRows({ night, working, doorOpen }) {
   if (doorOpen) {
     rect(2, 8, 10, 14, 'i')
     rect(2, 22, 10, 8, 'p')
+    for (const [x, y] of DOOR_DOTS) put(x, y, 'P')
     rect(2, 8, 2, 22, 'L')
   } else {
     rect(2, 8, 10, 22, 'l')
     for (let x = 4; x < 12; x += 3) rect(x, 8, 1, 22, 'L')
     rect(4, 10, 6, 4, 'B')
     rect(5, 11, 4, 2, 'i')
+    if (season !== 'summer') put(6, 11, season === 'winter' ? 'n' : 'P')
     put(10, 20, 'Q')
   }
+  // Outside summer, the season blown in on the doorstep: petals, leaves, or snow
+  if (season !== 'summer') for (const [x, y] of DOORSTEP_DOTS) put(x, y, 'P')
   // The shelf, its finished balls
   rect(24, 10, 46, 2, 'b')
   rect(24, 12, 46, 1, 'B')
@@ -110,10 +131,7 @@ function workshopRows({ night, working, doorOpen }) {
   rect(69, 30, 3, 12, 'B')
   rect(36, 20, 14, 6, 'k')
   rect(37, 21, 12, 4, 'K')
-  for (const [x, y, p] of [[37, 17, 'a'], [41, 16, 'c'], [45, 17, 'e'], [43, 19, 'd']]) FRUIT.forEach((row, j) => [...row].forEach((f, i) => f !== '.' && put(x + i, y + j, f === 'F' ? p.toUpperCase() : p)))
   rect(56, 19, 8, 7, 'v')
-  rect(57, 17, 6, 4, 'n')
-  rect(57, 17, 6, 2, 'a')
   // The anvil on the floor before Kurt
   rect(27, 37, 8, 1, 'Q')
   rect(28, 38, 6, 1, 'q')
@@ -131,8 +149,25 @@ const WORKSHOP_INKS = {
   q: 0x8a8a90, Q: 0x5a5a62, r: 0xa04a34, s: 0xb85a40, m: 0x5a3026, R: 0x4a2018, x: 0x2a1410,
   j: 0x5a1a10, o: 0xe86a20, O: 0xc83a18, y: 0xf8b030, Y: 0xfff4c0,
   b: 0xb08048, B: 0x6a4a2a, k: 0x8a6a3a, K: 0xc8a060, l: 0x8a5a30, L: 0x6a4224, v: 0x6a6a74, V: 0x8a8a94, n: 0xf4f4f8, z: 0x313131,
-  a: APRICORN_INKS.Red[0], A: APRICORN_INKS.Red[1], c: APRICORN_INKS.Blue[0], C: APRICORN_INKS.Blue[1], d: APRICORN_INKS.Green[0], D: APRICORN_INKS.Green[1],
-  e: APRICORN_INKS.Yellow[0], E: APRICORN_INKS.Yellow[1], h: 0xfff0e0, i: 0x9cc8e8, p: 0x6aa850,
+  i: 0x9cc8e8,
+}
+// The grass outside the open door, dotted: a few flowers or leaves, or drifts of snow; and what the
+// season blows in on the floor before it, and onto the shut door's window
+const DOOR_DOTS = [[5, 29], [8, 29], [11, 23], [11, 25]]
+const DOORSTEP_DOTS = [[2, 31], [4, 30], [5, 32], [7, 30], [9, 31], [11, 30], [12, 32], [14, 31]]
+// The grass and its dots by the season, by day and by night: spring's blossom, summer's flowers,
+// autumn's leaves, and winter's snow, the sky outside paler in winter
+const SEASON_INKS = {
+  spring: { p: 0x7ab858, P: 0xf0a0c0 },
+  summer: { p: 0x6aa850, P: 0xf0d040 },
+  autumn: { p: 0x9a8a40, P: 0xd0782a },
+  winter: { p: 0xeef2f8, P: 0xc8d4e4, i: 0xc8d8e8 },
+}
+const SEASON_NIGHT_INKS = {
+  spring: { p: 0x2a4a30, P: 0x8a5a70 },
+  summer: { p: 0x2a4a30, P: 0x8a7a30 },
+  autumn: { p: 0x4a4228, P: 0x7a4a28 },
+  winter: { p: 0x8a94a8, P: 0x6a7488 },
 }
 // The helper at the forge, as { name, variant }, standing before the hearth facing its fire, its
 // frame as large as it is drawn, as Steelix's fits the workshop's height, bobbing as it works
@@ -144,11 +179,15 @@ function helperPaths({ name, variant }) {
   const { rows, colors } = monRows(name, variant, { flip: true, most: HELPER_MOST })
   return `<g>${BOB}${stampsPaths([stamp(HELPER_AT - Math.floor(rows[0].length / 2), HELPER_FEET - rows.length, rows, colors)], ...WORKSHOP_SIZE)}</g>`
 }
-// The night's darker planks, sky and grass, and brighter glow
-const NIGHT_INKS = { w: 0x8a7050, W: 0x6a5438, f: 0x6a5438, F: 0x50402a, g: 0xe8a050, G: 0xb87838, i: 0x283858, p: 0x2a4a30 }
+// The night's darker planks and sky, and brighter glow
+const NIGHT_INKS = { w: 0x8a7050, W: 0x6a5438, f: 0x6a5438, F: 0x50402a, g: 0xe8a050, G: 0xb87838, i: 0x283858 }
+// The workshop's inks by the night and the season
+const shopInks = (night, season) => ({ ...WORKSHOP_INKS, ...SEASON_INKS[season], ...(night ? { ...NIGHT_INKS, ...SEASON_NIGHT_INKS[season] } : {}) })
 // A ball of Kurt's on the shelf, 5 by 5: t its top, m its mark, z its band, n its bottom
 const SHELF_BALL = ['.tmt.', 'ttttt', 'zzzzz', 'nnnnn', '.nnn.']
 const shelfInks = (ball) => ({ t: ball.top, m: ball.mark, z: 0x313131, n: 0xf4f4f8 })
+// Kurt's next ball half made in the vice, its top half as on the anvil, none with none to make
+const viceStamps = (vice) => KURT_BALLS.filter((ball) => ball.name === vice).map((ball) => stamp(58, 17, SHELF_BALL.slice(0, 4), shelfInks(ball)))
 const shelfStamps = (shelf) => KURT_BALLS.flatMap((ball, k) => (shelf.includes(ball.name) ? [stamp(27 + k * 6, 5, SHELF_BALL, shelfInks(ball))] : []))
 // Two looks taking turns, the first shown first and the second hidden till its turn
 const SWING_S = 0.9
@@ -237,18 +276,20 @@ function granddaughterPaths(studying) {
   const [x, y] = GIRL_AT.polishing
   return paths(x, y, GIRL, GIRL_INKS) + paths(x + 3, y + 6, SHELF_BALL, shelfInks(KURT_BALLS[0])) + inTurn(paths(x + 6, y + 4, GLINT, HAMMER_INKS), paths(x + 2, y + 7, GLINT, HAMMER_INKS))
 }
-// The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying, slowpoke }:
-// the helper at the forge as { name, variant } or null, whether it is night, the ball Kurt is making
-// or null, whether he dozes, the names of the balls he ever made, whether he studies the GS Ball, and
-// whether a Slowpoke dozes in the open door; Kurt at his bench in front, the first stamp drawn on top,
-// the Slowpoke behind him, then the GS Ball, his work or his Zs, the Slowpoke's, his granddaughter by
-// the bench while he dozes or studies, and the helper in front of all. Each kept once made.
+// The workshop as SVG for its scene, { helper, night, making, dozing, shelf, studying, slowpoke,
+// basket, vice, season }: the helper at the forge as { name, variant } or null, whether it is night,
+// the ball Kurt is making or null, whether he dozes, the names of the balls he ever made, whether he
+// studies the GS Ball, whether a Slowpoke dozes in the open door, from 1.4.8 the colors of the
+// basket's fruit, the ball in the vice or null, and the season; Kurt at his bench in front, the first
+// stamp drawn on top, the Slowpoke behind him, then the GS Ball, his work or his Zs, the Slowpoke's,
+// his granddaughter by the bench while he dozes or studies, and the helper in front of all. Each kept
+// once made.
 const scenes = new Map()
-export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false, slowpoke = false } = {}) {
-  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying, slowpoke].join('|')
+export function workshopSvg({ helper = null, night = false, making = null, dozing = false, shelf = [], studying = false, slowpoke = false, basket = [], vice = null, season = 'summer' } = {}) {
+  const key = [helper?.name, helper?.variant, night, making, dozing, shelf.join(','), studying, slowpoke, basket.join(','), vice, season].join('|')
   return kept(scenes, key, () => {
-    const rows = workshopRows({ night, working: Boolean(making) && !studying, doorOpen: slowpoke })
-    const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...(slowpoke ? [slowpokeStamp()] : []), ...shelfStamps(shelf), stamp(0, 0, rows, night ? { ...WORKSHOP_INKS, ...NIGHT_INKS } : WORKSHOP_INKS)], ...WORKSHOP_SIZE)
+    const rows = workshopRows({ night, working: Boolean(making) && !studying, doorOpen: slowpoke, season })
+    const shop = stampsSvg([leaderStamp('kurt', false, ...KURT_AT), ...(slowpoke ? [slowpokeStamp()] : []), ...shelfStamps(shelf), ...fruitStamps(basket), ...viceStamps(vice), stamp(0, 0, rows, shopInks(night, season))], ...WORKSHOP_SIZE)
     const more = (studying ? studyPaths() : making ? workingPaths(making) : dozing ? dozingPaths() : '') + (slowpoke ? slowpokeZs() : '') + (dozing || studying ? granddaughterPaths(studying) : '') + (helper ? helperPaths(helper) : '')
     return more ? shop.replace('</svg>', more + '</svg>') : shop
   })

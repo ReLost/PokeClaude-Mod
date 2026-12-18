@@ -1351,7 +1351,7 @@ export const PL_TABS = {
   '🕯️ Wakefulness': '🕯️ Czuwanie',
   '🐦 Scaring': '🐦 Straszenie',
   '🌙 Night mons': '🌙 Nocne mony',
-  'A Spearow scared off by {name} dropped one more!': '{name} płoszy Spearowa, który gubi jeszcze jedną!',
+  'A Spearow scared off by {name} dropped one more!': 'Spearow spłoszony przez {name} gubi jeszcze jedną!',
   "{mon} can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, at no other job, and not down.":
     '{mon} nie może teraz pomóc przy wykopaliskach: może mon typu ziemnego albo kamiennego z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie pracuje gdzie indziej, nie zemdlał i nie jest w Centrum Pokémon.',
   'at the dig site of the Ruins of Alph':

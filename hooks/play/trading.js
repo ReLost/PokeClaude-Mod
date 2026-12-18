@@ -12,6 +12,7 @@ import { DEX, dexKey } from '../dex.js'
 import { evolutionsOf, startLevel } from '../evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
 import { bagOf } from '../items.js'
+import { BALLS } from '../keyitems.js'
 import { putBack, takeItem } from './bag.js'
 import { displayName } from '../names.js'
 import { heldItems, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
@@ -202,6 +203,8 @@ async function importNow($, words) {
     ...(traded.learned.length > 0 ? { learned: traded.learned } : {}),
     traded: { from, at: S.nowMs, trainer: traded.trainer },
     met: S.nowMs,
+    // A trade code carries no ball: it comes in a Poké Ball
+    ball: BALLS[0].name,
     // The evolution the trade brings, owed till it plays, should the mon be busy as it arrives
     ...(owedEvolution(evolves) ? { evolveOwed: owedEvolution(evolves) } : {}),
     ...(held && evolves ? { evolveHeld: held } : {}),

@@ -1,6 +1,7 @@
 // The bag in play: items given, with the toast and the journal's word, items taken, the bag as
 // the panes read it, and a turn of a bonus spent.
 
+import { heldApricorns } from '../apricorns.js'
 import { bagOf, dropFor, shownBagOf, unknownItems, withItem } from '../items.js'
 import { nameOf } from '../records.js'
 import { journeyDay, placeFind, placeNow } from '../routes.js'
@@ -206,9 +207,9 @@ export async function bagNow($) {
   return S.bagRead.bag
 }
 // The bag as last saved, with Shuckle's juice and the stand's Ice Cream, kept apart from it, among
-// its items
+// its items, less Kurt's balls thrown this turn and not yet spent from the save
 export async function shownBag($) {
-  return shownBagOf(await $.store.get(BAG_KEY), await $.store.get(BERRY_JUICE_KEY), await $.store.get(ICE_CREAM_KEY), await $.store.get(APRICORNS_KEY))
+  return shownBagOf(await $.store.get(BAG_KEY), await $.store.get(BERRY_JUICE_KEY), await $.store.get(ICE_CREAM_KEY), heldApricorns(await $.store.get(APRICORNS_KEY)))
 }
 
 // Take one of item from the bag, as last saved by any session; false with none in it

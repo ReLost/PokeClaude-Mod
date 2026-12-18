@@ -10,7 +10,7 @@ import { catchCommand } from './encounter.js'
 import { shownBagOf } from './items.js'
 import { ballNamed } from './keyitems.js'
 import { xpAt } from './levels.js'
-import { GRANDDAUGHTER_LINES, SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
+import { GRANDDAUGHTER_LINES, PROUD_LINES, SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 
@@ -187,6 +187,8 @@ test("the garden's Apricorn trees: one planted of a color held five times, growi
   expect(picked.record.box.Blue).toBe(6)
   expect(orchardDay(picked.record, { day: today, water: 0 })).toBe(null)
   expect(orchardDay(picked.record, { day: dayKey(NOON + DAY), water: 0 })!.told).toEqual([{ fruit: ['Blue'] }])
+  // Nor again with the clock set back a day
+  expect(orchardDay(picked.record, { day: dayKey(NOON - DAY), water: 0 })).toBe(null)
   // Its stages as a plot's: a sapling under three tenths of its water, young under seven, then in flower
   expect([0, 0.29, 0.3, 0.69, 0.7, 1].map((share) => treeStage({ water: share * TREE_WATER }))).toEqual([1, 1, 2, 2, 3, 4])
   // Three at most
@@ -241,7 +243,7 @@ test("the garden trees' waterings short of a batch go in as the session ends", {
 // full moon, and no badges, so the Poké Ball's hold is the one to beat
 const THROW_SCENE = { cozy: false, attack: null, mon: 'pikachu', buddies: [], gyms: {}, nowMs: NOON, kurtThrown: [] }
 const foe = (mon, hp = 5) => ({ mon, variant: 'default', tier: 'common', phase: 'battle', hp, maxHp: 10, throws: 0, seed: 1, level: 20 })
-test("a ball of Kurt's is thrown by itself at a kind a catch makes new, never at one in your Box, at one at full HP, or in Cozy mode, only a Friend Ball at one with no HP left, and goes from those held at once", () => {
+test("a ball of Kurt's is thrown by itself at a kind a catch makes new, never at one in your Box, at one at full HP, or in Cozy mode, the one suiting it best at one with no HP left too, as auto catch throws, and goes from those held at once", () => {
   Object.assign(S, THROW_SCENE, { stats: { pikachu: { xp: xpAt(20) } }, apricorns: apricornsOf({ balls: { 'Heavy Ball': 1, 'Friend Ball': 1 } }) })
   S.wild = foe('onix', 10)
   expect(catchCommand().text).toBe('You threw a Poké Ball!')
@@ -256,14 +258,47 @@ test("a ball of Kurt's is thrown by itself at a kind a catch makes new, never at
   S.wild = foe('golbat')
   expect(catchCommand().text).toBe('You threw a Poké Ball!')
   S.cozy = false
-  // A mon with no HP left is held by any ball: only a Friend Ball goes
+  // A mon with no HP left is held by any ball, and the one suiting it best goes all the same, the
+  // Friend Ball at a kind evolving by friendship, none at a kind none suits
   S.apricorns = apricornsOf({ balls: { 'Heavy Ball': 1, 'Friend Ball': 1 } })
   S.wild = foe('onix', 0)
-  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  expect(catchCommand().text).toBe('You threw a Heavy Ball!')
   S.wild = foe('golbat', 0)
   expect(catchCommand().text).toBe('You threw a Friend Ball!')
-  expect(S.apricorns.balls).toEqual({ 'Heavy Ball': 1 })
-  Object.assign(S, THROW_SCENE, { wild: null, stats: {}, apricorns: apricornsOf(null) })
+  expect(S.apricorns.balls).toEqual({})
+  S.apricorns = apricornsOf({ balls: { 'Heavy Ball': 1 } })
+  S.wild = foe('rattata', 0)
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  // From 1.4.8 at a kind of your Box too while its ball may rise to his: a plain ball, never joined
+  // to the party nor on show; not at one in a prized ball or kept for good, nor at one in the party
+  S.partyPicks = []
+  S.stats.onix = { xp: xpAt(10), caught: true, ball: 'Great Ball' }
+  S.wild = foe('onix', 0)
+  expect(catchCommand().text).toBe('You threw a Heavy Ball!')
+  // Only a ball made for the mon: the general Level Ball kept for kinds new to your Box
+  S.apricorns = apricornsOf({ balls: { 'Level Ball': 1 } })
+  S.stats.rattata = { xp: xpAt(5), caught: true, ball: 'Poké Ball' }
+  S.wild = { ...foe('rattata', 0), level: 5 }
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  delete S.stats.rattata
+  S.wild = { ...foe('rattata', 0), level: 5 }
+  expect(catchCommand().text).toBe('You threw a Level Ball!')
+  for (const record of [{ ball: 'Moon Ball' }, { ball: 'Poké Ball', ballKept: true }]) {
+    S.apricorns = apricornsOf({ balls: { 'Heavy Ball': 1 } })
+    S.stats.onix = { xp: xpAt(10), caught: true, ...record }
+    S.wild = foe('onix', 0)
+    expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  }
+  S.apricorns = apricornsOf({ balls: { 'Heavy Ball': 1 } })
+  S.stats.onix = { xp: xpAt(10), caught: true, ball: 'Poké Ball' }
+  S.partyPicks = ['onix']
+  S.wild = foe('onix', 0)
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  S.partyPicks = []
+  S.mon = 'onix'
+  S.wild = foe('onix', 0)
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  Object.assign(S, THROW_SCENE, { wild: null, stats: {}, apricorns: apricornsOf(null), partyPicks: null })
 })
 
 test('the balls held in this session are those saved less the ones thrown and not yet spent from the save', () => {
@@ -301,6 +336,42 @@ test("the Bag tab's workshop shows Kurt hammering the ball he makes today and th
   // At work he has no granddaughter by
   expect(drawn).not.toContain('#e8783a')
   expect(await run($, 'kurt')).not.toContain('👧')
+})
+
+test("once mons of your Box rest in Kurt's balls, his dozing granddaughter's lines take pride in them, the rack too once all seven hold one", { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: {}, picked: { 'Azalea Town': today } }
+  const kinds = ['clefairy', 'magikarp', 'rattata', 'pidgey', 'spearow', 'zubat', 'geodude']
+  const stats = { ...atAzalea().stats, ...Object.fromEntries(kinds.map((name, i) => [name, { xp: xpAt(10), caught: true, ball: ['Moon Ball', 'Lure Ball', 'Level Ball', 'Friend Ball', 'Love Ball', 'Heavy Ball', 'Fast Ball'][i] }])) }
+  await startedWith($, on, atAzalea({ apricorns, stats }), {}, { now: NOON })
+  const day = dayNumber(NOON)
+  expect(await run($, 'kurt')).toContain('👧 ' + proudPool(stats, kinds, day, true)[day % 7])
+})
+
+// Her dozing lines with her pride in the given mons, their mon picked by the day over the whole count
+function proudPool(stats, kinds, day, rack) {
+  const count = GRANDDAUGHTER_LINES.dozing.length + PROUD_LINES.mon.length + 1 + (rack ? 1 : 0)
+  const sorted = [...kinds].sort()
+  const mon = sorted[Math.floor(day / count) % sorted.length]
+  const name = mon[0].toUpperCase() + mon.slice(1)
+  return [
+    ...GRANDDAUGHTER_LINES.dozing,
+    ...PROUD_LINES.mon.map((line) => line.replace('{mon}', name).replace('{ball}', stats[mon].ball)),
+    PROUD_LINES.many.replace('{n}', String(kinds.length)),
+    ...(rack ? [PROUD_LINES.rack] : []),
+  ]
+}
+
+test('with three mons in his balls, each is named with each of her lines in turn, day after day', { timeoutMs: 60000 }, async ($, on) => {
+  const apricorns = { met: yesterday, box: {}, picked: { 'Azalea Town': today } }
+  const kinds = ['clefairy', 'magikarp', 'rattata']
+  const stats = { ...atAzalea().stats, ...Object.fromEntries(kinds.map((name, i) => [name, { xp: xpAt(10), caught: true, ball: ['Moon Ball', 'Lure Ball', 'Level Ball'][i] }])) }
+  await startedWith($, on, atAzalea({ apricorns, stats }), {}, { now: NOON })
+  const day = dayNumber(NOON)
+  expect(await run($, 'kurt')).toContain('👧 ' + proudPool(stats, kinds, day, false)[day % 6])
+  // Over eighteen days every mon meets every line
+  const seen = new Set()
+  for (let d = 0; d < 18; d++) seen.add(proudPool(stats, kinds, d, false)[d % 6])
+  expect(seen.size).toBe(3 + 2 * 3 + 1)
 })
 
 test("with a ball of a day before waiting to be given and no Apricorn, Kurt neither works nor dozes, his granddaughter away", { timeoutMs: 60000 }, async ($, on) => {
@@ -350,6 +421,8 @@ test("while Kurt studies the GS Ball his workshop shows it on the anvil and tell
   expect(JSON.stringify(await bag.drawn())).not.toContain('#eef0f6')
 })
 
+// The grass outside Kurt's open door in autumn, as NOON is in November
+const AUTUMN_GRASS = '#9a8a40'
 // Once Team Rocket is beaten at the Slowpoke Well, a day the Slowpoke visits Kurt's door and one it
 // stays away
 const slowpokeBack = { beats: { slowpoke: { step: 3, won: NOON - 2 * DAY } } }
@@ -363,7 +436,7 @@ test("every other day once Team Rocket is beaten at the Slowpoke Well a Slowpoke
   const bag = await mount($, 'bag', 'Bag')
   await bag.press({ key: 'tab-fold-bag-workshop', in: 'tab-fold-bag-workshop' })
   await clock.advance(100)
-  expect(JSON.stringify(await bag.drawn())).toContain('#6aa850')
+  expect(JSON.stringify(await bag.drawn())).toContain(AUTUMN_GRASS)
 })
 
 // The Bag tab, the workshop open, as it is drawn a few seconds past 7 in the evening, night falling,
@@ -394,7 +467,7 @@ test("on the days between its visits Kurt says nothing of the Slowpoke", { timeo
   await clock.advance(100)
   const drawn = JSON.stringify(await bag.drawn())
   expect(drawn).toContain('#a04a34')
-  expect(drawn).not.toContain('#6aa850')
+  expect(drawn).not.toContain(AUTUMN_GRASS)
 })
 
 test("Kurt says nothing of a Slowpoke while Team Rocket is still at the well", { timeoutMs: 60000 }, async ($, on) => {
@@ -425,7 +498,7 @@ test("with debug on, /pokemon kurt preview shows Kurt's workshop in the Bag befo
   await clock.advance(100)
   const drawn = JSON.stringify(await bag.drawn())
   expect(drawn).toContain("KURT'S WORKSHOP")
-  expect(drawn).toContain('#6aa850')
+  expect(drawn).toContain(AUTUMN_GRASS)
   await bag.press({ key: 'bag-kurt-blue', in: 'bag-kurt' })
   await clock.advance(100)
   // Off ends it once debug is off too, as another session may turn it off, and a pick in the

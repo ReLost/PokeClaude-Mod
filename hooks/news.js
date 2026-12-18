@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.4.8',
+    icon: '🧺',
+    title: 'The workshop, true to life',
+    rank: 1,
+    items: ["🧺 Kurt's workshop shows what you hold: your Apricorns in his basket, his next ball half made in the vice, and the season at his door.", "👧 His granddaughter takes pride in the mons living in his balls, and has a word about them now and then.", "⚪ Auto catch throws Kurt's balls too, and they now go to a kind of your Box still in a plain ball as well.", "⚪ A mon never in your party keeps the ball it was first caught in, swapped only for one of Kurt's or a Master Ball."],
+  },
+  {
     version: '1.4.7',
     icon: '⚪',
     title: 'Ball registry',

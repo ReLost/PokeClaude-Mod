@@ -132,7 +132,7 @@ test('the last step leaves the Egg ready, and once told it hatches, the mon in i
   await clock.advance(4000)
   expect(toasts).toContain('Congratulations! A Pidgey hatched from the Egg! It joined your box.')
   expect(saved.egg).toBeUndefined()
-  expect(saved.stats.pidgey).toEqual({ xp: 125, caught: true, met: expect.any(Number), parked: true })
+  expect(saved.stats.pidgey).toEqual({ xp: 125, caught: true, met: expect.any(Number), parked: true, ball: 'Poké Ball' })
   expect(isCaught(saved.dex.pidgey)).toBe(true)
   expect(saved.hatched).toBe(1)
 })

@@ -13,11 +13,13 @@ import { S } from './state.js'
 import { storyNow } from './stories.js'
 import { thrownWild } from './wild.js'
 import { ballNow, hasMasterBall, MASTER_FOR } from './keyitems.js'
-import { kurtBallFor } from './apricorns.js'
+import { KURT_BALLS, kurtBallFor } from './apricorns.js'
 import { withItem } from './items.js'
 import { isFullMoon } from './moon.js'
 import { isDead, isGuest } from './status.js'
-import { t } from './i18n.js'
+import { inParty } from './team.js'
+import { ballMayRise } from './texts.js'
+import { itemName, t } from './i18n.js'
 
 // The wild mon on show, kept as data in wild.js, as the home mon faces it: its name, the
 // moves that reach it, the ball thrown at it, and a mon that ran away coming back as one
@@ -65,13 +67,15 @@ export function catchCommand() {
   }
   // The foe's move in flight is let go, so a break free doesn't land it at once
   S.wild = { ...thrownWild(S.wild, S.tick, drop, ball.boost), attack: null, ball: ball.name }
-  return { text: unmasked + t('You threw {a} {ball}!', { a: ball.name === 'Ultra Ball' ? 'an' : 'a', ball: ball.name }) }
+  return { text: unmasked + t('You threw {a} {ball}!', { a: ball.name === 'Ultra Ball' ? 'an' : 'a', ball: itemName(ball.name) }) }
 }
 
 // A ball of Kurt's that suits the foe, thrown in place of the badges' one, out of Cozy mode and
 // only at a kind a catch makes new in your Box, as the mon keeps the ball it was caught in: none
 // at a mon of your own come back, nor at one still at full HP, which no ball holds; at one with no
-// HP left any ball holds it, so only a Friend Ball goes, the others kept for a throw that needs them
+// HP left, which any ball holds, as auto catch throws, from 1.4.8 the one suiting it best all the
+// same, so the mons it catches come to live in Kurt's balls; and from 1.4.8 at a kind of your Box
+// too while its mon's ball may rise to his, never joined to the party nor on show (texts.js)
 export const caughtAnew = (mon) => !S.stats[mon] || isGuest(mon) || isDead(mon)
 // A wild mon as a ball of Kurt's meets it, as apricorns.js's balls take it: your mon fighting it, a
 // buddy visiting or else the one on show, its level and kind, and whether the moon is full
@@ -79,11 +83,19 @@ export function kurtWild(mon, { fished, foeLevel }) {
   const fighter = visitedBuddy()?.name ?? S.mon
   return { mon, fished, level: levelOf(fighter), foeLevel, shown: fighter, fullMoon: isFullMoon(S.nowMs) }
 }
+// Whether a kind of your Box takes a ball of Kurt's, from 1.4.8: its mon's ball may still rise,
+// and it's neither on show here or in another session nor in the party, which keep theirs for good
+const ballRises = (mon) => ballMayRise(S.stats[mon]) && mon !== S.mon && !S.shownElsewhere.includes(mon) && !inParty(mon)
+// Of the balls held, those made for the mon they suit, the general Level Ball left out: at a kind of
+// your Box only one of them goes, the Level Ball kept for kinds new to it
+const GENERAL_BALLS = KURT_BALLS.filter((ball) => ball.general).map((ball) => ball.name)
+const madeForTheMon = (balls) => Object.fromEntries(Object.entries(balls).filter(([name]) => !GENERAL_BALLS.includes(name)))
+// The ball of Kurt's thrown at the foe now, as above, or null for the badges' one
 function kurtBallNow(badgeBoost) {
-  if (S.cozy || S.wild.runaway || !caughtAnew(S.wild.mon) || S.wild.hp >= S.wild.maxHp) return null
+  const anew = caughtAnew(S.wild.mon)
+  if (S.cozy || S.wild.runaway || !(anew || ballRises(S.wild.mon)) || S.wild.hp >= S.wild.maxHp) return null
   const wild = kurtWild(S.wild.mon, { fished: Boolean(S.wild.fished), foeLevel: S.wild.level ?? 1 })
-  const held = S.wild.hp > 0 ? S.apricorns.balls : { 'Friend Ball': S.apricorns.balls['Friend Ball'] ?? 0 }
-  return kurtBallFor(held, wild, badgeBoost)
+  return kurtBallFor(anew ? S.apricorns.balls : madeForTheMon(S.apricorns.balls), wild, S.wild.hp > 0 ? badgeBoost : 1)
 }
 
 // The moves that can reach a foe in front of the mon, or of another mon of yours
