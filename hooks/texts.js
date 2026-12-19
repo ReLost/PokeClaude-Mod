@@ -467,7 +467,7 @@ export const HELP = [
     ['back', 'From a day in the past, go back to today with Celebi once it offers'],
     ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
     ['travel stay <place>', "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there"],
-    ['johto [go|intro|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab"],
+    ['johto [go|intro|<mon>]', "With the S.S. Aqua Ticket, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab"],
     ['party', 'Your party of 5, who come out for subagents: party add, remove, up, or down <mon> changes it, party auto fills it, party picked shows it, and party assign <agent> <mon> or unassign <agent> pairs one with an agent'],
     ['favorite [mon]', 'Pick your Card partner, the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a page, under your name if given; card simple the simple one, card png a picture; card theme red|blue|yellow|gold|default colors its frame'],

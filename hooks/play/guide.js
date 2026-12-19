@@ -30,6 +30,7 @@ import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { LORE_QUIZ, loreQuizNewsOf } from './lorequiz.js'
 import { DAWN_NEWS, dawnNewsOf } from '../dawn.js'
 import { elmNewsOf, johtoWaitsNewsOf } from './departing.js'
+import { ORANGE_HOME_NEWS, ORANGE_NEWS, orangeHomeNewsOf, orangeNewsOf } from './orangenews.js'
 import { ELM_NEWS, JOHTO_WAITS_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
 import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
@@ -144,8 +145,8 @@ function badgeNewsOf(key, count) {
       t(all ? allWords : ' The next gym opens once a mon of yours is strong enough and its way is open.'),
   }
 }
-const FAME = { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
-const JOHTO_FAME = { show: { key: 'open-gyms:gyms-silver', label: '🏟 Open the Gyms' }, says: "You are Johto's Champion! Your team entered its Hall of Fame. Mt. Silver now lies on your route, and someone waits at its top." }
+const FAME = { story: true, show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
+const JOHTO_FAME = { story: true, show: { key: 'open-gyms:gyms-silver', label: '🏟 Open the Gyms' }, says: "You are Johto's Champion! Your team entered its Hall of Fame. Mt. Silver now lies on your route, and someone waits at its top." }
 const milestoneOf = (news) => {
   const [kind, key, count] = news.split(':')
   return news === 'fame' ? resolved(FAME) : news === 'johtofame' ? resolved(JOHTO_FAME) : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
@@ -236,9 +237,9 @@ export const MODE_NEWS = LORE_NEWS + 'mode-'
 // An entry's show and words, either of which may hang on the mode, as they read now, the words
 // in the language picked, a terminal's own where the entry has them
 const resolved = (entry) => {
-  const { cozy, show } = entry
+  const { cozy, show, story } = entry
   const says = termWords(entry)
-  return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) }
+  return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says), story }
 }
 const oakOf = (news) => {
   if (Number.isInteger(news) || ['travel', 'moved', 'challenges', 'lab', 'labWork', 'phone'].includes(news)) return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
@@ -252,6 +253,8 @@ const oakOf = (news) => {
   if (news.startsWith(DAWN_NEWS)) return dawnNewsOf(news)
   if (news === ELM_NEWS) return elmNewsOf(news)
   if (news === JOHTO_WAITS_NEWS) return johtoWaitsNewsOf(news)
+  if (news === ORANGE_NEWS) return orangeNewsOf(news)
+  if (news.startsWith(ORANGE_HOME_NEWS)) return orangeHomeNewsOf(news)
   if (news.startsWith(AWAY_CAUGHT_NEWS)) return awayCaughtNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)

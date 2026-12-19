@@ -20,6 +20,8 @@ const GIVERS = {
   Lance: "od Lance'a",
   'the Kimono Girls': 'od Tancerek w kimonach',
   "the Radio Tower's director": 'od dyrektora Radio Tower',
+  Tracey: 'od Traceya',
+  "Mandarin Island's Pokémon Center": 'z Centrum Pokémon na Mandarin Island North',
 }
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
 // A number of years, as Polish counts them, "rok" for one
@@ -669,6 +671,13 @@ export const PL_OAK = {
   'Someone bumped the {panel} panel in the Ruins of Alph, and now its tiles are all mixed up! Help me set them right? {minutes} minutes at most.': 'Ktoś potrącił panel {panel} w Ruins of Alph i kafelki całkiem się pomieszały! Pomożesz mi je poukładać? Najwyżej {minutes} min.',
   "The {panel} panel in the Ruins of Alph! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?":
     'Panel {panel} w Ruins of Alph! Kafelki są porozrzucane. Daj mi najwyżej {minutes} min, a złożymy go w całość. Dasz radę?',
+  // The Orange Islands: Professor Ivy's call, and the way home with the Winner's Trophy
+  "Champion, Professor Ivy called from her lab on Valencia Island, south of Kanto in the Orange Islands: she has something she wants you to see. The islands' Orange Crew hold four trials and a League of their own. Your journey sails there with the next day of work!":
+    'Profesor Ivy dzwoniła ze swojego laboratorium na Valencia Island, na południe od Kanto, na Orange Islands: chce Ci coś pokazać. Orange Crew z tych wysp prowadzi cztery próby i własną Ligę. Twoja podróż wypływa tam z następnym dniem pracy!',
+  'Orange League Champion! Tracey stays on at my lab as my assistant, sketching every Pokémon you bring. Your journey comes home to Pallet Town with the next day of work, and Johto waits, whenever you are ready: your S.S. Aqua Ticket takes you.':
+    'Tytuł mistrzowski Orange League! Tracey zostaje w moim laboratorium jako mój asystent i szkicuje każdego Pokémona, którego przyniesiesz. Twoja podróż wraca do Pallet Town z następnym dniem pracy, a Johto czeka, kiedy tylko zechcesz: zabierze Cię tam Twój S.S. Aqua Ticket.',
+  'Orange League Champion! Tracey stays on at my lab as my assistant, sketching every Pokémon you bring. Your journey comes home to Pallet Town with the next day of work.':
+    'Tytuł mistrzowski Orange League! Tracey zostaje w moim laboratorium jako mój asystent i szkicuje każdego Pokémona, którego przyniesiesz. Twoja podróż wraca do Pallet Town z następnym dniem pracy.',
   // At dawn, after a night of work
   "Wait... have you been here since yesterday?! Even I got some sleep. A proper meal now, and a nap later!":
     'Chwileczkę… siedzisz tu od wczoraj?! Nawet ja się trochę przespałem. Teraz porządny posiłek, a potem drzemka!',

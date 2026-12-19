@@ -1,5 +1,6 @@
 // The scenery of today's place, at the back of the band behind everything else: tufts of
-// grass, the trees of a forest, a cave's rocks hanging from its roof, or the waves of the sea.
+// grass, the trees of a forest, a cave's rocks hanging from its roof, the waves of the sea, or an
+// island's beach, from 1.5.0: sand with a palm, shells, and a starfish, sloping into the waves.
 // It never moves, so it's made once for a band's size and kept as a single stamp.
 
 import { APRICORN_INKS } from './apricorns.js'
@@ -30,8 +31,46 @@ const KINDS = {
 
 // Muted, so the mons stay what the eye goes to, by the theme
 const COLORS = {
-  dark: { grass: { g: 0x3f7a45 }, forest: { t: 0x2c5a34, b: 0x6a4a30, g: 0x3f7a45 }, cave: { r: 0x5a5a68 }, haunted: { r: 0x6a4a8a }, water: { w: 0x3a6ab0 } },
-  light: { grass: { g: 0x8cc890 }, forest: { t: 0x7ab080, b: 0xa08060, g: 0x8cc890 }, cave: { r: 0xb0b0bc }, haunted: { r: 0xb49ad4 }, water: { w: 0x8ab0e0 } },
+  dark: {
+    grass: { g: 0x3f7a45 },
+    forest: { t: 0x2c5a34, b: 0x6a4a30, g: 0x3f7a45 },
+    cave: { r: 0x5a5a68 },
+    haunted: { r: 0x6a4a8a },
+    water: { w: 0x3a6ab0 },
+    beach: { s: 0x6e6244, d: 0x5a5038, w: 0x3a6ab0, f: 0x6a8ac0, t: 0x6a4a30, p: 0x2c5a34, h: 0xa07a7a, a: 0xa8703a },
+  },
+  light: {
+    grass: { g: 0x8cc890 },
+    forest: { t: 0x7ab080, b: 0xa08060, g: 0x8cc890 },
+    cave: { r: 0xb0b0bc },
+    haunted: { r: 0xb49ad4 },
+    water: { w: 0x8ab0e0 },
+    beach: { s: 0xe8d8a8, d: 0xd0bc88, w: 0x8ab0e0, f: 0xb0c8ea, t: 0xa08060, p: 0x7ab080, h: 0xe0b0b0, a: 0xe0a060 },
+  },
+}
+
+// An island's beach: sand two pixels deep to the shore, SHORE_AT of the way across, sloping a pixel
+// down every SLOPE_EVERY columns into the sea, foam along its edge and waves beyond; a palm, a
+// shell, and a starfish on the sand
+const SHORE_AT = 0.62
+const SLOPE_EVERY = 6
+const PALM = ['pp.p..pp', '.ppppp..', 'pp.pp.pp', 'p..t...p', '...t....', '...t....', '....t...', '....t...', '....t...', '...ttt..']
+const SHELL = ['.h.', 'hhh']
+const STAR = ['.a.', 'aaa', 'a.a']
+const put = (rows, x, y, c) => {
+  if (y >= 0 && y < rows.length && x >= 0 && x < rows[y].length) rows[y][x] = c
+}
+const art = (rows, x0, y0, lines) => lines.forEach((line, dy) => [...line].forEach((c, dx) => c !== '.' && put(rows, x0 + dx, y0 + dy, c)))
+function drawBeach(rows, margin, columns, pixels) {
+  const shore = margin + Math.floor(columns * SHORE_AT)
+  const width = margin + columns
+  const sandTop = (x) => pixels - 2 + Math.max(0, Math.floor((x - shore) / SLOPE_EVERY))
+  for (let x = 0; x < width; x++) for (let y = sandTop(x); y < pixels; y++) put(rows, x, y, (x * 7 + y * 3) % 11 === 0 ? 'd' : 's')
+  for (let x = shore; x < width; x += 5) put(rows, x, sandTop(x) - 1, 'f')
+  for (let n = 0, x = shore + 4; x + 4 < width; n++, x += 9) art(rows, x + (n % 2) * 2, pixels - 4 - (n % 3), WAVE)
+  art(rows, margin + 4, pixels - 2 - PALM.length, PALM)
+  art(rows, Math.max(margin + 12, margin + Math.floor(columns * 0.2)), pixels - 2 - SHELL.length, SHELL)
+  art(rows, margin + Math.floor(columns * 0.45), pixels - 2 - STAR.length, STAR)
 }
 
 // A place's mood in its sky, drawn over its scenery: snow drifting down at Seafoam, embers
@@ -102,6 +141,7 @@ function sceneryOf({ kind, tree: apricorn }, margin, columns, pixels, theme) {
       })
     }
   }
+  if (kind === 'beach') drawBeach(rows, margin, columns, pixels)
   if (apricorn) {
     const x = margin + Math.floor(columns * APRICORN_TREE_AT)
     const top = pixels - APRICORN_TREE.length

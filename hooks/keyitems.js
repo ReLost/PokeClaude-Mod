@@ -12,10 +12,13 @@ import { DEX, JOHTO_LEGENDARY } from './dex.js'
 import { isOpen } from './trainerlevel.js'
 import { isWon } from './story.js'
 import { holdsGsBall } from './celebi.js'
+import { islandsKnown, orangeChampion, sailing, ticketKept } from './orange.js'
 import { itemName, t } from './i18n.js'
 import { KURT_BALLS } from './apricorns.js'
 
 const badges = () => Object.keys(S.gyms).length
+// Ivy's GS Ball in your Bag: given on Valencia Island, and Kurt not met in Azalea Town nor called
+const ivyBallHeld = () => S.orange.ivy !== null && S.celebi.kurtAt === null && S.celebi.metAt === null && !touredJohto('Azalea Town')
 
 // The ball thrown: the Poké Ball, the Great Ball with the second badge, the Ultra Ball with
 // the fifth, each holding a mon that much better. Each has its top's color and a second
@@ -82,7 +85,15 @@ export const KEY_ITEMS = {
   cut: { name: 'HM Cut', earned: () => isWon(S.story, 'rival3'), when: "from the S.S. Anne's captain", does: "Clears the tree before Lt. Surge's gym, and once a day of work, at a place with grass, your mon cuts down a bush and finds an item behind it" },
   secretKey: { name: 'Secret Key', earned: () => isGiven(S.errands?.secretKey), passed: () => Boolean(S.gyms.blaine), when: 'from Cinnabar Mansion', does: "Opens Blaine's gym on Cinnabar Island" },
   // The way to Johto, kept once used, as the journey goes back and forth
-  aqua: { name: 'S.S. Aqua Ticket', earned: () => S.league.fame.length > 0, when: 'with the Hall of Fame', does: 'Takes you to Johto on the S.S. Aqua, from the Gyms tab or /pokemon johto go' },
+  // From 1.5.0 Drake's, once the Orange League is won; a Champion told of Johto before kept theirs
+  // Told of Johto before 1.5.0 as a Champion, the ticket stays, a backup from before the Hall of
+  // Fame restored with that word kept giving none; in Cozy mode, which sets Johto aside, a
+  // Champion's ticket is neither held nor still to come
+  aqua: { name: 'S.S. Aqua Ticket', earned: () => orangeChampion() || (Boolean(S.johtoTold) && S.league.fame.length > 0) || departed(), passed: () => S.cozy && S.league.fame.length > 0, when: () => (islandsKnown() && !ticketKept() ? "with the Orange League's Winner's Trophy" : 'after the Hall of Fame'),
+    get does() {
+      return sailing() ? 'Takes you to Johto on the S.S. Aqua, once your journey is home from the Orange Islands' : 'Takes you to Johto on the S.S. Aqua, from the Gyms tab or /pokemon johto go'
+    },
+  },
   // The way to Johto's gyms, as the games have it: HM Whirlpool from the Kimono Girls for Chuck,
   // the SecretPotion from Cianwood's pharmacy for Jasmine, once Chuck's badge is yours and a day of
   // work was spent in Cianwood City, and HM Strength from Olivine's café for Clair. Each is told of
@@ -96,7 +107,12 @@ export const KEY_ITEMS = {
   // Tower with Johto's eighth badge
   silverWing: { name: 'Silver Wing', earned: () => isWon(S.story, 'radio'), passed: () => !departed(), when: "from the Radio Tower's director", does: 'A shining silver feather: with it, the legend of Whirl Islands may show itself' },
   rainbowWing: { name: 'Rainbow Wing', earned: () => departed() && Object.keys(S.johtoGyms).length >= 8, passed: () => !departed(), when: "from a sage of the Bell Tower, with Johto's eighth badge", does: 'A feather of seven colors: with it, the legend of the Bell Tower may show itself' },
-  gsBall: { name: 'GS Ball', earned: () => holdsGsBall(S.celebi), passed: () => !departed() || S.celebi.metAt !== null, when: "from Kurt, once you are Johto's Champion", does: 'A ball of gold and silver no one can open: Kurt asks you to take it to the shrine in Ilex Forest' },
+  // From 1.5.0 Professor Ivy's on Valencia Island too, held till Kurt has it in Azalea Town
+  gsBall: { name: 'GS Ball', earned: () => holdsGsBall(S.celebi) || ivyBallHeld(), passed: () => !departed() || S.celebi.metAt !== null, when: () => (ivyBallHeld() ? 'from Professor Ivy on Valencia Island' : "from Kurt, once you are Johto's Champion"),
+    get does() {
+      return ivyBallHeld() ? 'A ball of gold and silver no one can open: Professor Ivy asks you to take it to Kurt in Azalea Town' : 'A ball of gold and silver no one can open: Kurt asks you to take it to the shrine in Ilex Forest'
+    },
+  },
   // Every kind of the Pokédex researched, as the save's research counts them, never told of as
   // coming while the research doesn't show
   oval: { name: 'Oval Charm', earned: () => S.researchedCount >= DEX.length, passed: () => S.cozy || !isOpen('research'), when: 'with every kind researched', does: 'Eggs hatch half again as fast' },

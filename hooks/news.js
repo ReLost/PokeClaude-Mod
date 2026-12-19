@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.5.0',
+    icon: '⛵',
+    title: 'A new chapter at sea',
+    rank: 3,
+    items: [
+      "⛵ Once you are Kanto's Champion, a call comes from far to the south, and your journey sets sail for a while before Johto. A Champion who hasn't left for Johto yet gets the call too.",
+      'Cozy mode sets the trip aside.',
+    ],
+  },
+  {
     version: '1.4.8',
     icon: '🧺',
     title: 'The workshop, true to life',

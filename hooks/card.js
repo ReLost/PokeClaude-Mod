@@ -18,7 +18,7 @@ import { displayName } from './names.js'
 import { stillSvg } from './paint.js'
 import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
-import { ROUTES, tourPlaces } from './routes.js'
+import { KANTO_COUNT, KANTO_ROUTES, ROUTES, tourPlaces } from './routes.js'
 import { MON_TYPES, TYPES, typesNow } from './types.js'
 import { caughtWild, levelEarned, opensAt, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
@@ -53,7 +53,7 @@ export function boxOf(save) {
     .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
 }
 
-const KANTO_PLACES = ROUTES.length
+const KANTO_PLACES = KANTO_COUNT
 const JOHTO_PLACES = tourPlaces('johto').length
 // The story's beats, your rival's starter aside, and his stops among them
 const STORY_BEATS = storyBeats(null)
@@ -336,7 +336,7 @@ function bagTiles(bag) {
 // at, and the legendary mons found at them, named once met and bright once caught
 function kantoRow(tour, dex) {
   const visited = new Set(Array.isArray(tour) ? tour.filter(Number.isInteger) : [])
-  const places = ROUTES.map((place, i) => `<span class="${visited.has(i) ? 'on' : ''}" title="${escape(place.name)}">${place.icon}</span>`).join('')
+  const places = KANTO_ROUTES.map((place, i) => `<span class="${visited.has(i) ? 'on' : ''}" title="${escape(place.name)}">${place.icon}</span>`).join('')
   const met = (mon) => Boolean(dex[mon] && typeof dex[mon] === 'object')
   const legends = ROUTES.filter((place) => place.legend).map((place) => (met(place.legend) ? `<span class="${isCaught(dex[place.legend]) ? 'on' : ''}" title="${escape(t('{mon}, at {place}', { mon: displayName(place.legend), place: place.name }))}">${place.icon} ${displayName(place.legend)}</span>` : '<span>❔ ???</span>')).join('')
   return `<div class="kanto">${places}</div><div class="kanto legends">${legends}</div>`

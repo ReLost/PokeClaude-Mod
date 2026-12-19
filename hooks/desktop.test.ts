@@ -1414,7 +1414,7 @@ test("What's new frames each update's headline under its version by its rank: gr
   }
   expect([frameOf('🔧 Steadier questions'), frameOf('🗿 Unown letters'), frameOf('⛵ A new adventure: Johto')]).toEqual(['inactive', '#6fa8dc', 'warning'])
   expect(drawn.split('⛵ A new adventure: Johto').length).toBe(2)
-  expect(drawn.split('"borderStyle":"double"').length).toBe(2)
+  expect(drawn.split('"borderStyle":"double"').length).toBe(1 + NEWS.filter((entry) => entry.rank === 3).length)
   expect(drawn).toContain('Your version before: 0.96.6')
   expect(drawn.indexOf('⛵ A new adventure: Johto')).toBeGreaterThan(drawn.indexOf('Your version before: 0.96.6'))
   expect(drawn.indexOf("🎁 Mom's boxes")).toBeGreaterThan(drawn.indexOf('⛵ A new adventure: Johto'))

@@ -38,6 +38,10 @@ import { learnMove } from './growth.js'
 import { note, tally } from './journaling.js'
 import { endRun, isJohtoChampion, loadLeague, loadRoster, nextMember, rosterIn, runLine, runRegion, teamShortfall, winMember } from './league.js'
 import { loadRed, redDue, redLine, winRed } from './red.js'
+import { changeOrange, loadOrange, orangeLines, trialFoe } from './islands.js'
+import { crewWon, islandsKnown, ticketKept } from '../orange.js'
+import { ORANGE_HOME_NEWS } from './orangenews.js'
+import { keepCaught } from './battling.js'
 import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
@@ -86,8 +90,10 @@ export function viewGyms(region) {
 // Plateau's
 export const nextFoe = (region = gymRegion()) => nextGym(wonIn(region), region) ?? nextMember(region)
 // The trainer Challenge and /pokemon gym face: Red, on a day he waits on Mt. Silver and a mon of
-// yours is up to him, or the next
-const challengeFoe = (region) => (region === 'johto' && redDue() && topLevel() >= RED.opensAt ? RED : nextFoe(region))
+// yours is up to him, the leader of the trial on the Orange Island the journey is at unless a run of
+// the Plateau is under way, or the next
+const challengeFoe = (region) =>
+  region === 'johto' && redDue() && topLevel() >= RED.opensAt ? RED : region === 'kanto' && !runRegion() && trialFoe() ? trialFoe() : nextFoe(region)
 
 // The level of your best mon, which opens the gyms
 export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name)).map(levelOf))
@@ -132,6 +138,7 @@ export async function startGym($, asked = null) {
   await loadRoster($)
   const gym = challengeFoe(runRegion() ?? (departed() && asked ? asked : challengeRegion()))
   const league = isLeague(gym)
+  if (topLevel() < gym.opensAt && gym.orange) return { text: t('{leader} takes on a trainer with a mon at Lv. {level} or more.', { leader: gym.leader, level: gym.opensAt }) }
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
   if (!gateOpen(gym)) return { text: '🔒 ' + t(gateOf(gym).riddle) + ' ' + t(GATES_HINT) }
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
@@ -141,6 +148,8 @@ export async function startGym($, asked = null) {
   if (why) return why
   sendOut($, gym)
   if (gym.peak) return { text: t('You climb to the top of Mt. Silver. Red stands there, silent. {name} steps up.', { name: nameOf(S.mon) }) }
+  if (gym.trophy) return { text: t('You face Drake at the Orange League on Pummelo Island! {name} steps up.', { name: nameOf(S.mon) }) }
+  if (gym.orange) return { text: t("You take {leader}'s trial on {place}! {name} steps up.", { leader: gym.leader, place: gym.island, name: nameOf(S.mon) }) }
   if (league) return { text: t('You face {trainer} at the Indigo Plateau! {name} steps up.', { trainer: titled(gym), name: nameOf(S.mon) }) }
   return { text: t('You challenge Leader {leader} of the {type}-type gym! {name} steps up.', { leader: gym.leader, type: gym.type, name: nameOf(S.mon) }) }
 }
@@ -239,13 +248,65 @@ function trainerFoeDown($) {
   tally($, 'battlesWon')
   // A battle won, a task of the research of each mon of the team out
   for (const name of [S.mon, ...S.buddies.filter((b) => b.shown).map((b) => b.name)]) researchSaw(name, 'win')
-  ;(gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : gym.peak ? winRed($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
+  ;(gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : gym.peak ? winRed($, gym) : gym.orange ? winOrange($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 
 // A battle won or lost stays a moment over the scene: the leader saying their piece, and a
 // badge won shining beside them
 const MOMENT_TICKS = 8000 / TICK_MS
 export const showMoment = (gym, won, ticks = MOMENT_TICKS) => (S.trainerMoment = { key: gym.key, won, until: S.tick + ticks })
+
+// What a leader's win gives as named: a badge, or Drake's Winner's Trophy by its own name
+export const prizeWords = (trainer) => (trainer.trophy ? t(trainer.badge) : t('{badge} Badge', { badge: trainer.badge }))
+
+// A trial of the Orange Islands won, or Drake beaten: the badge or the trophy saved, said, and
+// noted, a Rare Candy from the leader, and for the trophy Lapras joining you and Oak's word, the
+// chapter over
+async function winOrange($, gym) {
+  S.wild = null
+  showMoment(gym, true)
+  const now = await $.clock.now()
+  await loadOrange($)
+  if (crewWon(gym.key)) {
+    toast($, t('You beat {leader} again, but that trial was won already, in another session.', { leader: gym.leader }))
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  // Read before the save, which ends the chapter, so Oak's word knows a ticket held from before
+  const kept = ticketKept()
+  await changeOrange($, (orange) => ({ ...orange, crew: { ...orange.crew, [gym.key]: { at: now, mon: S.mon } } }))
+  callBuddy('cheer')
+  if (gym.trophy) {
+    toast($, '🏆 ' + t("You beat Drake and won the Orange League! The Winner's Trophy is yours."))
+    note($, 'gym', t("Won the Orange League with {name}: the Winner's Trophy", { name: nameOf(S.mon) }), S.mon)
+  } else {
+    toast($, t("You passed {leader}'s trial and earned the {badge} Badge!", { leader: gym.leader, badge: gym.badge }) + ' 🏅')
+    note($, 'gym', t("Passed {leader}'s trial with {name}: the {badge} Badge", { leader: gym.leader, name: nameOf(S.mon), badge: gym.badge }), S.mon)
+  }
+  await giveItem($, 'Rare Candy', t('from {leader}', { leader: gym.leader }))
+  // Oak's word first, so it comes even if Lapras joining fails
+  if (gym.trophy) {
+    await oakTells($, ORANGE_HOME_NEWS + (kept ? ':kept' : ''))
+    await laprasJoins($)
+  }
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// The young Lapras who carried you through the islands joins your Box, or with one of yours there
+// already swims home; a guest's, a lost one's, or one run away making room for it as a catch does
+const LAPRAS_LEVEL = 40
+async function laprasJoins($) {
+  if (inBox('lapras') && !isGone('lapras')) {
+    toast($, t('The young Lapras who carried you swims home to its family. You promise to visit.'))
+    return
+  }
+  const kept = await keepCaught($, { mon: 'lapras', key: 'lapras', variant: 'default', story: t('Your ferry through the Orange Islands'), level: LAPRAS_LEVEL })
+  if (kept === 'known') return
+  note($, 'gift', t('Lapras, your ferry through the Orange Islands'), 'lapras')
+  toast($, t('The young Lapras who carried you through the islands wants to stay with you. It joined your box!'))
+}
 
 async function winGym($, gym) {
   S.wild = null
@@ -363,7 +424,11 @@ const againWords = (gym, gymWords) =>
           ? t(', and the run starts again from {trainer}.', { trainer: titled(rosterIn(regionOf(gym))[0]) })
           : gym.peak
             ? t('. Red waits on Mt. Silver: face him again any time today.')
-            : gymWords
+            : gym.trophy
+              ? t('. Rest up, then face him again: the journey waits on the island till you win the Orange League.')
+              : gym.orange
+                ? t('. Rest up, then take the trial again: the journey waits on the island till you win it.')
+              : gymWords
 
 // A mon of your Party that would wear the leader's mon standing out in clearly fewer hits than
 // the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
@@ -586,12 +651,12 @@ export function trainerStripRow({ Box, Svg, Text }, compact = false) {
   const words = motto
     ? t(motto.says)
     : compact
-      ? fighting ? balls : moment.won ? (trainer.badge ? t('{badge} Badge!', { badge: trainer.badge }) : t('beaten!')) : t('wins this time')
+      ? fighting ? balls : moment.won ? (trainer.badge ? prizeWords(trainer) + '!' : t('beaten!')) : t('wins this time')
       : fighting ? balls + kindWords(trainer) + (step ? '  · ' + step : '') : t(moment.won ? trainer.beaten : trainer.wins)
   // Once the battle is over, and through a motto, what the leader says in a speech bubble
   // The band's narrow row cuts a line of the motto short, as it has no room to wrap it
   const said = [fighting || compact ? Text({ dimColor: Boolean(fighting), ...(motto ? { wrap: 'truncate-end' } : {}), children: [words] }) : speechBubble({ Box, Text }, words)]
-  const badge = moment?.won && trainer.badge ? [Svg({ source: badgeSvg(trainer.key), alt: t('{badge} Badge', { badge: trainer.badge }), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
+  const badge = moment?.won && trainer.badge ? [Svg({ source: badgeSvg(trainer.key), alt: prizeWords(trainer), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
   return [
     Box({
       flexDirection: 'row',
@@ -656,7 +721,7 @@ export function trainerBigRow({ Box, Svg, Text }, buttons) {
   const { trainer, fighting, moment, balls, step } = shown
   const [width, height] = LEADER_SIZE
   const words = trainerWords(shown)
-  const badge = moment?.won && trainer.badge ? [Svg({ source: badgeSvg(trainer.key), alt: t('{badge} Badge', { badge: trainer.badge }), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })] : []
+  const badge = moment?.won && trainer.badge ? [Svg({ source: badgeSvg(trainer.key), alt: prizeWords(trainer), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })] : []
   const lines = [
     Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [Text({ bold: true, children: [titled(trainer) + (step ? '  · ' + step : '')] }), ...badge] }),
     ...(words ? [speechBubble({ Box, Text }, words)] : []),
@@ -708,7 +773,7 @@ function leaderLineParts() {
   const shown = shownLeader()
   if (!shown) return null
   const { trainer, fighting, moment, balls, step, motto } = shown
-  const words = motto ? t(motto.says) : fighting ? balls + kindWords(trainer) + (step ? '  · ' + step : '') : !moment.won ? t('wins this time') : trainer.badge ? t('the {badge} Badge is yours!', { badge: trainer.badge }) + ' 🏅' : t('beaten!') + ' 🏆'
+  const words = motto ? t(motto.says) : fighting ? balls + kindWords(trainer) + (step ? '  · ' + step : '') : !moment.won ? t('wins this time') : trainer.trophy ? t("the Winner's Trophy is yours!") + ' 🏆' : trainer.badge ? t('the {badge} Badge is yours!', { badge: trainer.badge }) + ' 🏅' : t('beaten!') + ' 🏆'
   return { title: '🏟 ' + titled(trainer), words }
 }
 export function gymLeaderLine({ Box, Text }) {
@@ -789,13 +854,16 @@ export function gymsText(challenges = null, region = gymRegion()) {
   const won = wonIn(region)
   const gyms = gymsIn(region)
   const next = nextFoe(region)
-  const plateau = nextGym(won, region) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
+  // An island's trial today, taken on before the Plateau, as its own lines tell
+  const trial = region === 'kanto' && !runRegion() && islandsKnown() ? trialFoe() : null
+  const plateau = trial || nextGym(won, region) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
   const lines = [...gyms.map((g) => (won[g.key] ? '🏅 ' + t('{badge} Badge, from {leader} ({type})', { badge: g.badge, leader: g.leader, type: g.type }) : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
   const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
-  const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? [t('Your best picks: {picks}. /pokemon <mon> shows one.', { picks: picks.join(', ') })] : [])] : []
+  const advice = next && !trial ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? [t('Your best picks: {picks}. /pokemon <mon> shows one.', { picks: picks.join(', ') })] : [])] : []
   const johto = canDepart() ? ['', t('⛵ Johto waits! /pokemon johto go sets off on the S.S. Aqua.')] : []
   const red = region === 'johto' && isJohtoChampion() ? ['', redLine()] : []
+  const orange = region === 'kanto' && islandsKnown() ? ['', ...orangeLines(topLevel(), runRegion())] : []
   const other = departed() ? ['', t(region === 'johto' ? "/pokemon gyms kanto shows Kanto's." : "/pokemon gyms johto shows Johto's.")] : []
   const title = departed() ? t(region === 'johto' ? "Johto's badges {won} of {all}:" : "Kanto's badges {won} of {all}:", { won: Object.keys(won).length, all: gyms.length }) : t('Badges {won} of {all}:', { won: Object.keys(won).length, all: gyms.length })
-  return [title, ...lines, ...advice, ...red, ...challengeLines(challenges), ...johto, ...other].join('\n')
+  return [title, ...lines, ...advice, ...red, ...orange, ...challengeLines(challenges), ...johto, ...other].join('\n')
 }

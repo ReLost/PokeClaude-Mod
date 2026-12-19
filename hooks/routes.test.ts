@@ -3,10 +3,13 @@ import { ANSWERED, BAND, paints, run, startedWith, toastsOf } from '../tests/hel
 import { WILD, wildWith } from './dex.js'
 import { mapSpots, mapSvg } from './map-art.js'
 import { foggedDetails, placeDetails, placeLine } from './ahead.js'
-import { nextPlaceIndex, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
+import { KANTO_COUNT, KANTO_ROUTES, nextPlaceIndex, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
 import { sceneryStamp } from './scenery.js'
 import { S } from './state.js'
 import { xpAt } from './levels.js'
+
+// Kanto's roads, the map's own till you set sail for the Orange Islands
+const KANTO_ROADS = ROADS.filter((road) => road.every((name) => KANTO_ROUTES.some((place) => place.name === name)))
 
 const FULL = { value: 100, at: 0 }
 const NOON = new Date(2026, 10, 2, 12).getTime()
@@ -50,7 +53,7 @@ test("today's place tells which of its mons aren't caught yet, and the map marks
   const names = ROUTES.map((p) => p.name)
   expect(ROADS.flat().every((name) => names.includes(name))).toBe(true)
   expect(names.every((name) => ROADS.flat().includes(name))).toBe(true)
-  expect(svg.match(/<line /g)).toHaveLength(ROADS.length)
+  expect(svg.match(/<line /g)).toHaveLength(KANTO_ROADS.length)
   // A new day shows the next place already, before its first turn moves you on
   S.nowMs = new Date(2026, 10, 3, 9).getTime()
   expect(placeLine(dex)).toMatch(/^Today: 🌿 Route 3\./)
@@ -142,10 +145,10 @@ test('the map keeps places not worked at yet under fog, their names hidden and t
   expect(svg).toContain(ROUTES[0].name)
   expect(svg).toContain(ROUTES[3].name)
   expect(svg).not.toContain(ROUTES[5].name.replace(/'/g, '&#39;'))
-  expect(svg.match(/>\?\?\?</g)).toHaveLength(ROUTES.length - 2)
-  expect(svg.match(/fill="#9a9ab0" opacity="0.45"/g)).toHaveLength(ROUTES.length - 2)
+  expect(svg.match(/>\?\?\?</g)).toHaveLength(KANTO_COUNT - 2)
+  expect(svg.match(/fill="#9a9ab0" opacity="0.45"/g)).toHaveLength(KANTO_COUNT - 2)
   const clearName = (name: string) => [0, 3].includes(ROUTES.findIndex((p) => p.name === name))
-  expect(svg.match(/<line [^>]*opacity="0.3"/g)).toHaveLength(ROADS.filter(([a, b]) => !clearName(a) && !clearName(b)).length)
+  expect(svg.match(/<line [^>]*opacity="0.3"/g)).toHaveLength(KANTO_ROADS.filter(([a, b]) => !clearName(a) && !clearName(b)).length)
   // Every place worked at, no fog is left
   expect(mapSvg({}, { today: 3 })).not.toContain('???')
 })

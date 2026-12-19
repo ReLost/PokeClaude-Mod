@@ -3,7 +3,7 @@
 // after the Hall of Fame, Team Rocket's return, Giovanni waiting for the new Champion; and in
 // Johto, Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, at five
 // stops, Team Rocket back in force up to the Radio Tower, and the Kimono Girls' dance, met by
-// Johto's badges.
+// Johto's badges. Sailing the Orange Islands, Team Rocket twice more on their islands.
 // Each stop, a beat, is met on its place's day once the badges it waits for are won and the
 // beat before it is done. Its trainers come one after another instead of wild mons, your
 // work fighting them as it does a gym's. A beat lost comes again the next day, wherever you
@@ -15,7 +15,9 @@
 import { leaderByKey, rivalFamily } from './gyms.js'
 import { isGiven } from './errands.js'
 import { ITEMS } from './items.js'
+import { ORANGE_CREW } from './gyms-orange.js'
 import { departed, ELM_STARTER_LINES } from './johto.js'
+import { islandsKnown } from './orange.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
 import { t } from './i18n.js'
@@ -32,6 +34,7 @@ const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], typ
 const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
 const EXECUTIVE = { title: 'Rocket Executive', leader: 'Archer', portraits: ['grunt'], type: null }
 const KIMONO = { title: 'Kimono Girl', portraits: ['kimono'], type: null }
+const JJ = { title: 'Team Rocket', leader: 'Jessie & James', portraits: ['jessie', 'james'], type: null }
 
 // The beats, in the order the story tells them, your rival's starter the one that beats
 // yours at the stage each stop has it. Each: its key, rival, rocket, or ghost, its place, the
@@ -126,6 +129,16 @@ export function storyBeats(starter) {
       "Team Rocket's back, and they're a joke without Giovanni. I'll crush them myself... right after you.", '...Why? Why do I keep losing to you?', "That's the difference between us."),
     silver('silver5', 'Blackthorn City', 8, 'silver4', [['sneasel', 67], ['golbat', 68], ['magneton', 67], ['haunter', 67], ['kadabra', 67], [final, 70]],
       "I heard you're going for the Johto League. Not before I beat you. My Pokémon and I have come a long way.", "...I lost again. Maybe it isn't only about strength... Lance said I don't treat my Pokémon right. I'll think about that.", "...I won. So why doesn't it feel like I thought it would?"),
+    // The Orange Islands, from 1.5.0, met as you sail them: Jessie and James after the young Lapras
+    // on Tangelo Island, and Butch and Cassidy hypnotising Mandarin Island North's Pokémon
+    {
+      key: 'tangelo', kind: 'rocket', orange: true, at: 'Tangelo Island', badges: 8, after: null, reward: { items: ['Rare Candy'], from: 'Tracey' },
+      trainers: [{ ...JJ, key: 'tangelo-jj', team: [['arbok', 55], ['weezing', 55], ['victreebel', 54]], says: 'Prepare for trouble! That young Lapras is ours now, twerp, and so are your Pokémon!', beaten: "Team Rocket's blasting off agaaain!", wins: "We won? ...But that Lapras swam off with you anyway! We'll be back, twerp!" }],
+    },
+    {
+      key: 'mandarin', kind: 'rocket', orange: true, at: 'Mandarin Island North', badges: 8, after: null, reward: { items: ['Max Revive', 'Rare Candy'], from: "Mandarin Island's Pokémon Center" },
+      trainers: [{ ...GRUNT, leader: 'Butch & Cassidy', key: 'mandarin-bc', team: [['raticate', 56], ['hitmonchan', 56], ['drowzee', 57]], says: "We're Butch and Cassidy! Our Drowzee's hypnosis has every Pokémon on this island answering to Team Rocket!", beaten: "It's Butch! ...Never mind. Team Rocket is out of here!", wins: 'Ha! Hypnosis never fails.' }],
+    },
     // Johto: Team Rocket at the Slowpoke Well, the way to Bugsy, and under Mahogany Town, the way
     // to Pryce; the Kimono Girls' dance in Ecruteak City, the way to Chuck
     {
@@ -236,13 +249,13 @@ export function storyOf(saved) {
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
 // Whether a beat is open to you: not won, the beat before it won, its badges won, what else it
-// needs held, as the S.S. Anne its ticket, and for Team Rocket's return, the Hall of Fame reached;
-// badges are Kanto's, and a Johto beat counts Johto's, once you set off for it
+// needs held, as the S.S. Anne its ticket, for Team Rocket's return, the Hall of Fame reached, and
+// for the Orange Islands', the islands set sail for, a trip there meeting a beat missed; badges are Kanto's, and a Johto beat counts Johto's, once you set off for it
 const enoughBadges = (beat, badges) => (beat.johto ? departed() && Object.keys(S.johtoGyms).length >= beat.badges : badges >= beat.badges)
 export const beatOpen = (story, beat, badges) =>
-  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && enoughBadges(beat, badges) && (!beat.needs || beat.needs()) && (!beat.fame || S.league.fame.length > 0)
+  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && enoughBadges(beat, badges) && (!beat.needs || beat.needs()) && (!beat.fame || S.league.fame.length > 0) && (!beat.orange || islandsKnown())
 // The beats of Kanto's story as it is before the Hall of Fame, Team Rocket's return and Johto aside
-export const inMainStory = (beat) => !beat.fame && !beat.johto
+export const inMainStory = (beat) => !beat.fame && !beat.johto && !beat.orange
 
 // The ghost's beat to meet now, if any: open, and at one of today's places, places their names
 export const spiritDue = (story, beats, { places, badges }) => beats.find((beat) => beat.spirit && beatOpen(story, beat, badges) && places.includes(beat.at)) ?? null
@@ -273,7 +286,7 @@ export const beatsAhead = (story, beats, badges) => beats.filter((beat) => !stor
 // A trainer you battle by key: a gym's leader, one of the Plateau's, or one of the story's,
 // Jessie and James with the team they came with, or as your badges now have it
 // A rematch's or the Battle Tower's trainer, as play/challenges.js keeps the one battled
-export const trainerByKey = (key) => (S.challenger?.key === key ? S.challenger : leaderByKey(key, [...S.leagueRoster, ...S.storyBeats.flatMap((beat) => beat.trainers), S.jjTrainer ?? jjTrainer(Object.keys(S.gyms).length)]))
+export const trainerByKey = (key) => (S.challenger?.key === key ? S.challenger : leaderByKey(key, [...ORANGE_CREW, ...S.leagueRoster, ...S.storyBeats.flatMap((beat) => beat.trainers), S.jjTrainer ?? jjTrainer(Object.keys(S.gyms).length)]))
 
 // Whether the story goes on: out of Cozy mode, once the gyms open
 export const storyOn = () => !S.cozy && isOpen('gyms')

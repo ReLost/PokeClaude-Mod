@@ -386,6 +386,7 @@ The 23 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
   - He tells what you've won as it comes: each Trainer level and what it opens, Fast Travel opening, key items, each gym's badge with its TM, the story's rewards of items (Mr. Fuji's, the Hideout's, and Silph Co.'s), the first Hall of Fame, and each outfit earned.
   - To a save from before your trainer, he tells of the trainer to make.
   - Each comes with a button to the tab it's about, and Got it.
+  - A turn of the story comes in a gold bubble: the Hall of Fame, Kanto's and Johto's, Professor Ivy's call and the Orange League won, Johto waiting, and Professor Elm's three Pokémon.
   - A level that opens more than one tab, Lv. 2 (the Box, whose card trades a mon away as a code too, the Pokédex, and the Party) and Lv. 3, tells each with its own button.
 - In Cozy mode, which asks nothing of you, each news goes on its own once it has shown 3 minutes, kept in his notes like everything he tells, and the next comes; Got it still sends it sooner.
 - His news waits its turn, up to eight, Got it bringing the next, each Trainer level reached at once told in its turn, and with more waiting his row says how many, ✔ Got all done with every one this session knows of at once (what Cozy mode sets aside waiting on);
@@ -919,6 +920,17 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - `/pokemon map` lists the places, and a map of Kanto shows in the Pokédex or its own Map tab, a place you haven't worked a day at yet under fog, its name and its mons unknown, its card telling only how many days of work till the journey reaches it.
 - The night sky has the moon in its real phase, and under a full moon Clefairy and Jigglypuff come out more, the Journal telling the night.
 - The first time a place you've worked a day at holds something for you, someone to meet, the story, or a place the Silph Scope or the Safari Pass opens, Fast Travel takes you on a trip a day to any place you've worked at, for its wild Pokémon and fishing, and the story and the errands waiting there.
+
+### The Orange Islands
+
+- From 1.5.0, once you are Kanto's Champion and before you set off for Johto, Professor Oak tells of Professor Ivy's call (`orangeTold`, once a save), and with the next day of work the journey sails from wherever it is in Kanto to Valencia Island, south of Kanto. The call waits till today's place is kept, so today's Kanto place is never skipped. The chapter's step runs as soon as it is due, so a short session still hears the call and each island's word.
+- Twelve islands (hooks/routes-orange.js) follow one another, a day of work at each, appended to Kanto's places with an `orange` flag: left out of what counts Kanto's 25 (the tour, laps, Fast Travel's opening, the Kanto Tour Ribbon, the explorer's hat), and unknown anywhere, the map, `/pokemon map`, the Pokédex's places, and the rods' places included, until you set sail; the map then grows taller to hold them under the coast, joined by sea lanes, and an island worked a day at stays open to Fast Travel's trips after the chapter.
+- Each island has a beach for scenery, gen 1 mons, some fished, and its word the first day there (hooks/play/orange.js): Valencia's Professor Ivy gives the GS Ball, to take to Kurt in Azalea Town, which the Bag keeps till Kurt has it and which he speaks of on his first call.
+- On Tangelo Island Jessie and James are after a young Lapras, and on Mandarin Island North Butch and Cassidy hypnotize the island's mons, both story beats of their own, open on a trip there too if missed; from Mikan Island on Lapras waits at each shore, and on reaching a new island your mon rides its back over the sea for a minute, the band growing to hold them.
+- The Orange Crew (hooks/gyms-orange.js) hold four trials, Cissy on Mikan, Danny on Navel, Rudy on Trovita, and Luana on Kumquat, then Drake's Orange League on Pummelo: the journey stays on a trial's island until it is won, its leader taking the Challenge button's place as Red does on Mt. Silver, from the Gyms tab's 🍊 Orange Crew section (🏝️ Take the trial, or 🏆 Face Drake) or `/pokemon gym`, once a mon of yours is at Lv. 55; a run of the Indigo Plateau under way goes first.
+- Each trial won gives its badge and a Rare Candy; Drake's six give the Winner's Trophy, Lapras joining your Box at Lv. 40 unless a Lapras of yours is there already, Oak's word, and the S.S. Aqua Ticket told as a key item, the journey coming home to Route 1 the next day. A Champion told of Johto before 1.5.0 keeps the ticket, but sets off only once the islands are behind them (`/pokemon johto` says so).
+- The chapter is saved under `orange` as `{ set, ivy, arrived, crew }`: the day you set sail, when Ivy gave the GS Ball, the islands reached, and each trial won with when and by which mon.
+- Cozy mode sets the islands aside, as it does Johto.
 
 ### People along the way
 
@@ -1912,7 +1924,7 @@ Turn the time capsule's asking on or off: on, on the capsule's day each session 
 
 ### `/pokemon map`
 
-Kanto's 25 places, a new one each day of work, the journey beginning at the first as the partner is chosen, so its scenery is there from the start, today's marked, with each one's mons caught of all of them, and today's not caught yet
+Kanto's 25 places, and once you set sail the twelve Orange Islands after them, a new one each day of work, the journey beginning at the first as the partner is chosen, so its scenery is there from the start, today's marked, with each one's mons caught of all of them, and today's not caught yet
 
 ### `/pokemon language en`, `/pokemon language pl`
 
@@ -1947,7 +1959,7 @@ Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only 
 
 ### `/pokemon johto`, `/pokemon johto go`, `/pokemon johto intro`, `/pokemon johto <mon>`
 
-- Once you're Champion, the S.S. Aqua Ticket comes with the Hall of Fame, and Johto is put in front of you till you set off:
+- Once you're the Orange League's Champion (from 1.5.0; a Kanto Champion told of Johto before keeps it), the S.S. Aqua Ticket is yours, and Johto is put in front of you till you set off:
   - a banner atop the Gyms tab, in a double gold frame, its title on gold and the S.S. Aqua at sea under it, rocking as its waves roll by, with Professor Elm's word and the button that opens the Johto tab;
   - a gold bar atop the desktop's pane, ⛵ beside Johto over its waiting, Elm's word wrapping beside them, or on a row of its own under them where a narrow pane leaves it under 24 columns, its ⛵ Open Johto, in a gold frame, opening the Johto tab, where you set off, as Professor Oak's word of Johto's does, till you set off or close it with its ✕, closed in every session;
   - Professor Oak's word of it, once a save, his button opening the Johto tab, where you set off.
@@ -2051,6 +2063,7 @@ Send the wild mon away, or give up a gym battle
 - With Johto's eight badges and a mon at Lv. 70, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance, a run asking a team at Lv. 55 or more with one fully evolved; beating Lance enters Johto's Hall of Fame (`johtoLeague`), with the same Rare Candy and Max Revive, 50 Trainer XP the first time as Kanto's Champion has, and puts Mt. Silver on Johto's route.
 - Mt. Silver, Johto's 27th place, comes after Blackthorn City once you are Johto's Champion and is skipped till then, a trip there or the map's Next saying so; the Johto Tour Ribbon, Fast Travel, and laps count the 26 before it.
 - On a day there, the journey's or a trip's, Red waits at the top for a mon at Lv. 75, his six from Pikachu (Lv. 81) to the Kanto starters: he says nothing, `gym` or 🏔️ Face Red takes him on, and beaten he nods; the first time a Rare Candy, every time a line in the Journal and his mark on the Trainer Card and in the Gyms tab, and he waits again on your next day there (`red` as `{ wins, first, day }`), lost to as often as you like that day; with no mon of yours at Lv. 75 yet, `gym` takes on the Johto League again.
+- While you sail the Orange Islands, the same command, and in the Gyms tab the Orange Crew's own button, take on the trial of the island you are at, and on Pummelo Island Drake's Orange League; lost, the journey waits on the island until you win it.
 - Cozy mode sets Johto's gyms, League, and Red aside, as it does Kanto's
 
 ### `/pokemon rematch`, `/pokemon rematch <name>`
@@ -2088,7 +2101,7 @@ Send the wild mon away, or give up a gym battle
   - then each gym as its leader with the badge at their feet, won ones in color and the rest in grey;
   - and under them the Indigo Plateau: its five trainers in pixels, grey until met, the run so far, and the Hall of Fame with the latest Champion team's pictures;
   - a stage done is drawn small, each named alone, so what lies ahead stands out: as many to a row as give a name a line of its own, eight at most and never fewer than before, the gyms once all eight badges are won, the Plateau's trainers and the Hall of Fame once you are Champion, the Plateau big again for a run under way;
-  - its folding sections, the Plateau, Mt. Silver, the rematches, the Battle Tower, and the dojo, each stand in a frame of their own.
+  - its folding sections, the Plateau, Mt. Silver, the Orange Crew, the rematches, the Battle Tower, and the dojo, each stand in a frame of their own.
 - With all eight badges the Plateau's next trainer leads the tab, as a gym's leader does; once you are Champion, between runs, a short gold frame takes their place, with the button to face the first of the Elite Four again, or what your team still lacks for a run and the buttons that fix it.
 - While you battle a leader, the pane shows them over the scene, a ball for each of their mons, and on the desktop with the mon in the band, the band shows them at its left end, the switch button under them.
 - The terminal has them in a line of words beside the scene.

@@ -19,7 +19,7 @@ function surfaceOf(columns: number) {
 const nameShown = (tree) => tree.children?.[0]?.children?.[0]?.children?.[0] ?? null
 
 test("the map names the place under the pointer and picks the one clicked, by the region's own rows", () => {
-  const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
+  const spots = mapSpots().map(({ i, ...spot }) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: 306 / 360 }
   // Over 45 columns, a row two cells high: Route 1's dot, at 0.23 and 0.75 of the picture, is in column 10, row 14
   const surface = surfaceOf(45)

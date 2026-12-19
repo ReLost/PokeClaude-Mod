@@ -6,7 +6,7 @@
 
 import { DEX, isCaught, LEGENDARY, legendDexOf } from '../dex.js'
 import { canMeet, ERRANDS, runningErrands, tradeHas } from '../errands.js'
-import { placeWords, ROUTES } from '../routes.js'
+import { KANTO_COUNT, placeWords } from '../routes.js'
 import { S } from '../state.js'
 import { isWon, SIDES } from '../story.js'
 import { isOpen } from '../trainerlevel.js'
@@ -72,7 +72,7 @@ function errandLines() {
 
 function pokedexLines(dex) {
   const species = DEX.filter((mon) => !isCaught(dex?.[mon])).length
-  const fogged = ROUTES.length - S.tourCount
+  const fogged = KANTO_COUNT - S.tourCount
   return [
     ...(species > 0 ? [t(species === 1 ? '📕 1 Kanto species still to catch.' : '📕 {n} Kanto species still to catch.', { n: species })] : []),
     ...(fogged > 0 ? [t(fogged === 1 ? '🌫 1 place in Kanto still under fog.' : '🌫 {n} places in Kanto still under fog.', { n: fogged })] : []),

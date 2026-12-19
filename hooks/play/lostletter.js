@@ -3,7 +3,7 @@
 // Each answered turn counts toward it under lostLetter as { month, turns, lostAt, place, found },
 // the turn lostTurn names losing it, by one session. Cozy mode sets it aside.
 
-import { placeWords, ROUTES } from '../routes.js'
+import { KANTO_ROUTES, placeWords } from '../routes.js'
 import { nameOf } from '../records.js'
 import { hashBy } from '../periods.js'
 import { S } from '../state.js'
@@ -55,7 +55,7 @@ export async function lostLetter($) {
   if (letter.lostAt) return
   const { turns, due, record } = await turnsToward($, LOST_LETTER_KEY, letter, 'month', month, lostTurn(month))
   if (!due || !(await claimed($, LOST_LETTER_CLAIM_KEY))) return
-  const place = ROUTES[hashOf(month) % ROUTES.length].name
+  const place = KANTO_ROUTES[hashOf(month) % KANTO_ROUTES.length].name
   await $.store.set(LOST_LETTER_KEY, { ...record, turns, lostAt: today, place })
   smallToast($, '📮 ' + t('The postman dropped a letter somewhere around {place}. Keep an eye out!', { place: placeWords(place) }))
   await note($, 'letter', t('The postman dropped a letter somewhere around {place}', { place: placeWords(place) }))

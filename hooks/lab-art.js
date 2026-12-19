@@ -13,7 +13,7 @@ import { stamp } from './art.js'
 import { EGG, eggColors } from './egg.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
-import { ROUTES } from './routes.js'
+import { KANTO_ROUTES } from './routes.js'
 import { block, kept, lift, lightSvg, MONITOR, ROOM, ROOM_INKS, ROOM_SIZE, shrunk, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 
@@ -77,7 +77,7 @@ const SHELF_AT = [118, 9]
 const WINDOW_AT = [18, 6]
 function researchMap(researched) {
   const [w, h] = MAP_SIZE
-  const pins = new Set(ROUTES.slice(0, Math.floor(researched / RESEARCH_PER_PIN)).map(({ at: [x, y] }) => 1 + Math.round((x * (w - 3)) / 100) + ',' + (1 + Math.round((y * (h - 3)) / 100))))
+  const pins = new Set(KANTO_ROUTES.slice(0, Math.floor(researched / RESEARCH_PER_PIN)).map(({ at: [x, y] }) => 1 + Math.round((x * (w - 3)) / 100) + ',' + (1 + Math.round((y * (h - 3)) / 100))))
   return Array.from({ length: h }, (_, y) =>
     Array.from({ length: w }, (_, x) => (y === 0 || y === h - 1 || x === 0 || x === w - 1 ? 'B' : pins.has(x + ',' + y) ? 'R' : x + y < 5 || x > w - 4 + (y % 2) ? 'a' : 'o')).join(''),
   )

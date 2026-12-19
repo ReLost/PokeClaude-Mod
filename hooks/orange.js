@@ -1,0 +1,46 @@
+// The Orange Islands chapter, once you are Kanto's Champion: Professor Oak sends you to Professor
+// Ivy on Valencia Island, and the journey sails the islands once, in order, staying on an island of
+// a trial till its leader is beaten, then on Pummelo till Drake is, and comes home to Pallet Town's
+// Route 1 the day after. Out of Cozy mode alone, as it is a journey. The store keeps it under
+// orange as { set, ivy, arrived, crew }: the day you set sail, when Ivy gave you the GS Ball, the
+// islands whose word was told, and each of the Orange Crew beaten, { [key]: { at, mon } }.
+
+import { S } from './state.js'
+
+// The chapter as saved, made sound
+export function orangeOf(saved) {
+  const s = saved && typeof saved === 'object' ? saved : {}
+  const crew = s.crew && typeof s.crew === 'object' && !Array.isArray(s.crew) ? s.crew : {}
+  const kept = Object.fromEntries(Object.entries(crew).filter(([, won]) => Number.isFinite(won?.at) && typeof won.mon === 'string'))
+  const arrived = Array.isArray(s.arrived) ? s.arrived.filter((name) => typeof name === 'string') : []
+  return { set: typeof s.set === 'string' ? s.set : null, ivy: Number.isFinite(s.ivy) ? s.ivy : null, arrived, crew: kept }
+}
+
+// Whether you set sail for the islands: from then they're on the map, the Gyms tab, and the lists
+// of places
+export const islandsKnown = () => !S.cozy && S.orange.set !== null
+// Whether a place may be named or shown: an island only once you set sail, and any other
+export const placeKnown = (place) => !place.orange || islandsKnown()
+// One of the Orange Crew beaten, by key
+export const crewWon = (key) => Boolean(S.orange.crew[key])
+// The S.S. Aqua Ticket held from before the islands: a Champion told of Johto before setting sail,
+// as before 1.5.0, the word's day kept as S.johtoTold (true for a word saved without one)
+export const ticketKept = () => Boolean(S.johtoTold) && !(typeof S.johtoTold === 'string' && S.orange.set !== null && S.johtoTold >= S.orange.set)
+// The Orange League won, its Winner's Trophy yours
+export const orangeChampion = () => crewWon('drake')
+// The journey on the islands: from the day you set sail till Drake is beaten
+export const sailing = () => islandsKnown() && !orangeChampion()
+// Whether an island holds the journey on it, its trial still to win
+export const trialHolds = (place) => Boolean(place?.trial) && !crewWon(place.trial)
+
+// The young Lapras saved from Team Rocket on Tangelo Island carries you from Mikan Island on, waiting
+// at the shore of each island. Reaching a new island, for ISLAND_RIDE_MS your mon rides over its
+// back on the open sea, lifted ISLAND_RIDE_LIFT pixels, the band growing to hold them, as
+// play/orange.js starts it in a session.
+const FERRY_FROM = 'Mikan Island'
+export const laprasFerries = () => sailing() && S.orange.arrived.includes(FERRY_FROM)
+export const ISLAND_RIDE_MS = 60 * 1000
+export const ISLAND_RIDE_LIFT = 18
+export const islandRide = () => laprasFerries() && S.islandRideUntil > S.nowMs
+// The pixels the lead rides over the sea at a place the scene shows, an island while riding, or 0
+export const rideLift = (place) => (islandRide() && place?.orange ? ISLAND_RIDE_LIFT : 0)

@@ -22,7 +22,7 @@ import { cellsOf } from '../cells.js'
 import { WRAP_ROOM } from './today.js'
 import { S } from '../state.js'
 import { ALL_TYPES, GOLD_SILVER_CHANGES, matchup, TYPES } from '../types.js'
-import { canDepart } from './departing.js'
+import { canDepart, departShut } from './departing.js'
 import { kantoLeftSections } from './kantoleft.js'
 import { rosterIn } from './league.js'
 import { openJohtoPane } from './panes.js'
@@ -150,7 +150,7 @@ function introFrames(dex) {
   ]
 }
 
-const SHUT_WORDS = () => (S.cozy ? t("Johto's Pokémon come to Kanto later in your journey.") : t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.'))
+const SHUT_WORDS = () => (S.cozy ? t("Johto's Pokémon come to Kanto later in your journey.") : departShut())
 
 // A frame as text, its words indented under its title, each section's further under its own
 function frameText(frame, indent) {

@@ -125,7 +125,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 ![Professor Oak](docs/oak.svg)
 
-- 📢 He tells you what's new as it comes, each with a button to the tab it's about.
+- 📢 He tells you what's new as it comes, each with a button to the tab it's about; a turn of the story, like the Hall of Fame or Professor Ivy's call, comes in a gold bubble.
 - 💡 The first time something happens, like the rain or a Bug, he explains it once.
 - 📞 Early each week he calls about the week gone by, and rates your Pokédex as it grows.
 - ❓ Once a week he asks *Who's that Pokémon?*, and from Trainer Lv. 4 his type quiz from Wednesday, which type is super effective against one, and his lore quiz from Friday, on the history of Pokémon, three answers to pick; a berry for each right answer.
@@ -191,9 +191,18 @@ nothing: what one mode sets aside waits for you in the others.
 - 🌫️ A map of Kanto shows in the Pokédex, places not reached yet under fog.
 - ✈️ Fast Travel takes you back to any place you've worked at, a trip a day.
 
+### The Orange Islands
+
+- 🍊 Once you're Kanto's Champion, Professor Ivy calls from Valencia Island, and the journey sails south through twelve islands before Johto, a day of work at each; they stay off the map until then.
+- 🏝️ Four trials of the Orange Crew wait on their islands, and Drake's Orange League on Pummelo Island; the journey stays on a trial's island till you win it, from the Gyms tab's Take the trial or Face Drake button.
+- 🌊 Each island has its beach, its word the first day there, and gen 1 mons, some of the sea; Team Rocket turns up twice.
+- 🐚 A young Lapras carries you island to island, and the GS Ball from Ivy goes with you to Kurt in Johto.
+- 🏆 Drake's Winner's Trophy brings the S.S. Aqua Ticket and the journey home; Lapras may stay with you.
+- 🛋️ Cozy mode sets the islands aside.
+
 ### On to Johto
 
-- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto, and its tab tells what Johto brings before you set off.
+- ⛵ Once you're the Orange League's Champion, the S.S. Aqua Ticket takes you to Johto, and its tab tells what Johto brings before you set off.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile to pick from; the other two come as Eggs after 4 and 8 Johto badges.
 - 🗺️ Each day of work takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day or only by night.
 - 🏅 Eight more gyms, Falkner to Clair, and the way to them as in Gold and Silver, Team Rocket included.
@@ -367,7 +376,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `moves [mon]` | The moves it knows, and the TMs it has learned |
 | `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
-| `gym`, `gyms` | Challenge the next gym's leader, or see your badges and best mons for it |
+| `gym`, `gyms` | Challenge the next gym's leader, or an island's trial, or see your badges and best mons for it |
 | `gyms johto`, `gyms kanto` | Once in Johto, see the other region's gyms |
 | `rematch [name]` | From Trainer Lv. 10, a rematch with a leader |
 | `tower`, `tower leave` | From Trainer Lv. 10, the Battle Tower |
@@ -391,7 +400,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `travel stay <place>` | Once in Johto, move the journey back to the other region for good |
 | `back` | From a day in the past, go back to today with Celebi once it offers |
 | `truck` | Look under the old truck at Vermilion Harbor, once Lt. Surge is beaten, on a day you're there |
-| `johto go`, `johto <mon>` | Set off for Johto once Champion, and pick Professor Elm's starter |
+| `johto go`, `johto <mon>` | Set off for Johto with the S.S. Aqua Ticket, and pick Professor Elm's starter |
 | `johto intro` | What Johto brings, and on the desktop its tab |
 | `bicycle on`, `bicycle off` | Ride the Bicycle, or put it away |
 | `party …` | Your party of up to 5, who comes out for subagents |

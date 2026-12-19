@@ -76,13 +76,16 @@ import {
   yearSave,
 } from './panes.js'
 import { lookedAt, ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
-import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
-import { isChampion, isJohtoChampion, loadLeague, rosterIn, teamFixes, teamRows, teamShortfall } from './league.js'
+import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine, prizeWords, topLevel } from './gyms.js'
+import { orangeLines } from './islands.js'
+import { isChampion, isJohtoChampion, loadLeague, rosterIn, runRegion, teamFixes, teamRows, teamShortfall } from './league.js'
 import { redLine } from './red.js'
 import { settingsScreen } from './settings.js'
-import { canTravelTo, fastTravelOpen, journeyRegion, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
+import { canTravelTo, fastTravelOpen, journeyRegion, placeOpen, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
 import { mapPick, mapRegion, placeClear, regionMap } from './mapview.js'
 import { departed, ELM_STARTERS, goldSilver } from '../johto.js'
+import { ORANGE_CREW } from '../gyms-orange.js'
+import { crewWon, islandsKnown, orangeChampion } from '../orange.js'
 import { canDepart, starterWaits } from './departing.js'
 import { aquaPicture, johtoIntroOpen, johtoIntroScreen, johtoIntroText } from './johtointro.js'
 import { mapLegendSvg, mapSize, mapSpots } from '../map-art.js'
@@ -482,7 +485,7 @@ const SHINY_PX = 48
 function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
   const region = mapRegion()
-  const spots = mapSpots(placeClear, region).map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
+  const spots = mapSpots(placeClear, region).map(({ i, ...spot }) => ({ ...spot, press: 'travel-pick-' + i }))
   const [width, height] = mapSize(region)
   const props = { spots, aspect: height / width, debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab + '-' + region), module: '../map-client.js', width: '100%', height: '100%', props })]
@@ -533,7 +536,7 @@ function travelLines(elements, { region, pick, journey }, tab) {
   const { Text } = elements
   const home = region === journeyRegion()
   const place = regionPlaces(region)[pick]
-  const stay = !home && place && reachable(region, pick) ? [buttonsClient(elements, 'travel-stay-' + tab, [{ key: 'travel-stay', label: t(region === 'kanto' ? '🏠 Back to Kanto for good' : '⛵ Back to Johto for good'), frame: FRAME_GREY }])] : []
+  const stay = !home && place && reachable(region, pick) && placeOpen(place) ? [buttonsClient(elements, 'travel-stay-' + tab, [{ key: 'travel-stay', label: t(region === 'kanto' ? '🏠 Back to Kanto for good' : '⛵ Back to Johto for good'), frame: FRAME_GREY }])] : []
   const away = home ? [] : [Text({ dimColor: true, children: [t(region === 'kanto' ? 'A day trip here, and the journey goes on in Johto the next day of work where it was; back for good, it goes on in Kanto from here, and Johto waits for you the same way.' : 'A day trip here, and the journey goes on in Kanto the next day of work where it was; back for good, it goes on in Johto from here, and Kanto waits for you the same way.')] })]
   if (home && !fastTravelOpen()) return [Text({ dimColor: true, children: [travelShut()] })]
   const trip = tripPlace()
@@ -616,7 +619,8 @@ export function registerTabs(on) {
   // grey, a secret, till then. Under them the Indigo Plateau: its five trainers, grey till
   // all eight badges are won, the run so far, and the Hall of Fame. With the badges won, the
   // Plateau's next trainer is the one shown on top, as a gym's leader is. Johto's Champion
-  // sees Mt. Silver under them, where Red waits.
+  // sees Mt. Silver under them, where Red waits, and Kanto's, once set sail for the Orange
+  // Islands, the Orange Crew, a trial's button taking the Challenge button's place.
   on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
@@ -643,7 +647,7 @@ export function registerTabs(on) {
     )
     // Red, on a day he waits, takes the Challenge button from the Plateau, shown on Mt. Silver
     const ready = challengeReady(region)
-    const plateauReady = ready?.peak ? null : ready
+    const plateauReady = ready?.peak || ready?.orange ? null : ready
     const [width, height] = LEADER_SIZE
     // Before a run at the Plateau, your team checked against what it asks, with buttons to fix it
     const fixes = teamFixes(region)
@@ -733,6 +737,22 @@ export function registerTabs(on) {
           ]),
         ]
       : []
+    // The Orange Crew, once you set sail for the islands: each leader with their badge, Drake with
+    // the Winner's Trophy and named once you reach Pummelo, in colors once beaten, the chapter in a
+    // line, and the button on a trial's day, kept in view folded or not
+    const crew = ORANGE_CREW.map((leader) =>
+      crewWon(leader.key)
+        ? { key: 'orange-' + leader.key, alt: t('{leader}, the {badge}', { leader: leader.leader, badge: prizeWords(leader) }), svg: gymTileSvg(leader.key, true), lines: [leader.leader] }
+        : { key: 'orange-' + leader.key, alt: t(leader.trophy ? 'The Orange League still to win' : 'A trial still to win'), svg: gymTileSvg(leader.key, false), lines: [leader.trophy && !S.orange.arrived.includes(leader.island) ? '???' : leader.leader] },
+    )
+    const orange = !johto && islandsKnown()
+      ? [
+          tabFold(elements, { name: 'gyms-orange', framed: true, title: '🍊 ORANGE CREW' + (orangeChampion() ? ' · ★' : ''), always: ready?.orange ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: ready.trophy ? t('🏆 Face {leader}', { leader: ready.leader }) : t('🏝️ Take the trial'), variant: 'primary', frame: FRAME_GOLD }])] : [] }, [
+            pictureGrid(elements, crew, crew.length, 'orange'),
+            ...orangeLines(topLevel(), runRegion()).map((line) => Text({ children: [line] })),
+          ]),
+        ]
+      : []
     // Johto's or Kanto's, once you've set off, and the Johto tab beside them
     const regions = departed()
       ? [buttonsClient(elements, 'gyms-region', [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'gyms-region-' + name, label: REGIONS[name].name })), 'gyms-region-' + region) }, { key: 'johto-intro', label: t('📖 About Johto'), frame: FRAME_GREY }])]
@@ -756,6 +776,7 @@ export function registerTabs(on) {
         pictureGrid(elements, tiles, badges ? doneAcross(e.props.bodyColumns - 2, 4) : 4, 'gyms'),
         ...ahead,
         indigo,
+        ...orange,
         ...silver,
         ...challengeSection(elements, challenges),
         ...dojo,

@@ -35,6 +35,13 @@ const BADGES = {
   jasmine: { rows: ['....o....', '...oLo...', '..oLLLo..', '.oLLLLDo.', 'oLLLLLDDo', '.oLLLDDo.', '..oLDDo..', '...oDo...', '....o....'], colors: { L: 0xd0d8e0, D: 0x8a98a8 } },
   pryce: { rows: ['....L....', '.L..L..L.', '..L.L.L..', '...LDL...', 'LLLDDDLLL', '...LDL...', '..L.L.L..', '.L..L..L.', '....L....'], colors: { L: 0xa8e0f8, D: 0x5aa8e0 } },
   clair: { rows: ['....o....', '...oLo...', '..oLLLo..', '..oLDLo..', '.oLLDLLo.', '.oLDDDLo.', 'oLLDDDLLo', 'oLDDoDDLo', '.oo...oo.'], colors: { L: 0x5a8ad8, D: 0x2a3a8a } },
+  // The Orange Crew's, from 1.5.0: Cissy's coral, Danny's ruby, Rudy's shell, Luana's star, and
+  // Drake's Winner's Trophy in gold
+  cissy: { rows: ['.o.....o.', 'oLo.o.oLo', 'oLLoLoLLo', '.oLLLLLo.', '..oLDLo..', '..oLDLo..', '.oLLDLLo.', 'oLLDDDLLo', '.ooooooo.'], colors: { L: 0xf48fb1, D: 0xe05080 } },
+  danny: { rows: ['..ooooo..', '.oLLLLLo.', 'oLLLLLLDo', 'oLLLLLDDo', '.oLLLDDo.', '..oLDDo..', '...oDo...', '....o....', '.........'], colors: { L: 0xff6a6a, D: 0xb01030 } },
+  rudy: { rows: ['....o....', '.o.oLo.o.', '.oooLLoo.', 'oLLLDLLLo', 'oLLDDDLLo', '.oLLDLLo.', '..oLLLo..', '...ooo...', '.........'], colors: { L: 0xf0d8a0, D: 0xc09050 } },
+  luana: { rows: ['....o....', '...oLo...', 'ooooLoooo', 'oLLLDLLLo', '.oLDDDLo.', '..oLDLo..', '.oLo.oLo.', 'oLo...oLo', 'oo.....oo'], colors: { L: 0x7ad8a0, D: 0x2e9a5a } },
+  drake: { rows: ['ooooooooo', 'oLLLLLLDo', 'LoLLLLDoD', 'L.oLLDo.D', '...oDo...', '....o....', '...oLo...', '..oLLDo..', '.ooooooo.'], colors: { L: 0xffd54f, D: 0xd4a020 } },
 }
 const LOCKED = 0x6a6a74
 
@@ -349,6 +356,48 @@ const LEADERS = {
       '..KKKKKKKK..', '...KKKKKK...', '...WW..WW...',
     ],
     colors: { h: 0x1e1e2a, s: 0xf6dcc8, m: 0xc05060, K: 0xd84a6a, W: 0xf4f4f4, O: 0xf2c94c, F: 0xf06090 },
+  },
+  // The Orange Crew, from 1.5.0: Cissy of Mikan Island, Danny of Navel, Rudy of Trovita, Luana of
+  // Kumquat, and Drake, head of the Orange League
+  cissy: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...ssmsss...', '....ssss....',
+      '...AAAAAA...', '..sAAAAAAs..', '.ss.AAAA.ss.', '.s..AAAA..s.', '....CCCC....', '...CCCCCC...', '...ss..ss...',
+      '...ss..ss...', '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { h: 0x2a7a8a, s: 0xe7b98e, m: 0xb05040, A: 0xf0f0f0, C: 0x3a6ed8 },
+  },
+  danny: {
+    rows: [
+      '..hhhhhhhh..', '.hhhhhhhhhh.', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..AAAAAAAA..', '.AAABAABAAA.', 'AAAABAABAAAA', 'sAAABAABAAAs', 'sAAAAkkAAAAs', '..CCCCCCCC..', '..CCC..CCC..',
+      '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0x4a8a3a, s: 0xf2c9a0, m: 0x9a5040, A: 0xe8823a, B: 0xf5d742, C: 0x5a5a6a },
+  },
+  rudy: {
+    rows: [
+      '..hhhhhhhh..', '..hhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '...ssssss...',
+      '.AAAABBAAAA.', 'AAAAABBAAAAA', 'AAAAABBAAAAA', 'sAAAABBAAAAs', 'sAAAAkkAAAAs', '.CCCCCCCCCC.', '.CCCC..CCCC.',
+      '.CCC....CCC.', '.CCC....CCC.', '.kkk....kkk.',
+    ],
+    colors: { h: 0x3a2a22, s: 0xc8905a, m: 0x8a4030, A: 0xd03030, B: 0xf0f0f0, C: 0xf0f0f0 },
+  },
+  luana: {
+    rows: [
+      '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhssssssh..', '.hskssssksh.', '.hssssssssh.', '.h.ssmsss.h.', '....ssss....',
+      '...AAAAAA...', '..sAAAAAAs..', '.ss.AAAA.ss.', '.s..AAAA..s.', '...AAAAAA...', '..AAAAAAAA..', '...ss..ss...',
+      '...ss..ss...', '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { h: 0xc0482a, s: 0xf2c9a0, m: 0xb05040, A: 0x8a4ab0 },
+  },
+  drake: {
+    rows: [
+      '..hhhhhhhh..', '.hhhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '.AAAAAAAAAA.', 'AAAABBBBAAAA', 'AAAAABBAAAAA', 'sAAAABBAAAAs', 'sAAAAkkAAAAs', '..CCCCCCCC..', '..CCC..CCC..',
+      '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0x6a4428, s: 0xe7b98e, m: 0x9a5040, A: 0x2a2a30, B: 0xd03030, C: 0x3a3a44 },
   },
 }
 // The big row's pictures at twice the size: eyes ahead with a glint, brows or lashes, the

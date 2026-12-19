@@ -6,14 +6,16 @@ import { errandsAhead, storyAhead } from '../ahead.js'
 import { DEX } from '../dex.js'
 import { GYMS, gymsIn, titled, typeWords } from '../gyms.js'
 import { keyItemsComing } from '../keyitems.js'
-import { ROUTES, tourPlaces } from '../routes.js'
+import { KANTO_COUNT, tourPlaces } from '../routes.js'
 import { departed } from '../johto.js'
 import { S } from '../state.js'
 import { inMainStory, isWon, storyOn } from '../story.js'
 import { isOpen } from '../trainerlevel.js'
 import { nextUnlock, unlockWords } from './guide.js'
-import { challengeRegion, gymWhen, nextFoe } from './gyms.js'
-import { isChampion } from './league.js'
+import { challengeRegion, gymWhen, nextFoe, topLevel } from './gyms.js'
+import { orangeLines, trialFoe } from './islands.js'
+import { isChampion, runRegion } from './league.js'
+import { islandsKnown } from '../orange.js'
 import { t } from '../i18n.js'
 
 const BAR_CELLS = 10
@@ -37,8 +39,9 @@ function johtoBars() {
   ]
 }
 
-// Kanto's story, Team Rocket's return a new chapter of it once you are in the Hall of Fame
-export const kantoBeats = () => S.storyBeats.filter((beat) => !beat.johto && (inMainStory(beat) || isChampion()))
+// Kanto's story, Team Rocket's return a new chapter of it once you are in the Hall of Fame, the
+// Orange Islands' beats a chapter of their own
+export const kantoBeats = () => S.storyBeats.filter((beat) => !beat.johto && !beat.orange && (inMainStory(beat) || isChampion()))
 
 export function journeyBars() {
   const beats = kantoBeats()
@@ -46,7 +49,7 @@ export function journeyBars() {
     bar(t('Badges'), Object.keys(S.gyms).length, GYMS.length),
     ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),
     // Past the first pass of the map, the pass under way, as its round
-    S.tourPasses > 0 ? bar('Kanto ×' + (S.tourPasses + 1), S.lapPlaces, ROUTES.length, t(' places')) : bar('Kanto', S.tourCount, ROUTES.length, t(' places')),
+    S.tourPasses > 0 ? bar('Kanto ×' + (S.tourPasses + 1), S.lapPlaces, KANTO_COUNT, t(' places')) : bar('Kanto', S.tourCount, KANTO_COUNT, t(' places')),
     ...(departed() ? johtoBars() : []),
     bar('Pokédex', S.caughtCount, DEX.length),
   ]
@@ -59,10 +62,12 @@ export function journeyBars() {
 export function nextGoals(bag) {
   const level = nextUnlock()
   const gym = isOpen('gyms') ? nextFoe(challengeRegion()) : null
+  // An island's trial today comes before the Plateau, as its line in the Gyms tab tells
+  const trial = gym && challengeRegion() === 'kanto' && !runRegion() && islandsKnown() && trialFoe() ? orangeLines(topLevel(), runRegion()).slice(0, 1) : null
   return [
     ...(level ? [t('⭐ Trainer {words}', { words: unlockWords(level) })] : []),
     ...storyAhead().slice(0, 1),
-    ...(gym ? ['🏟 ' + titled(gym) + ', ' + typeWords(gym) + '. ' + gymWhen(gym)] : []),
+    ...(trial ?? (gym ? ['🏟 ' + titled(gym) + ', ' + typeWords(gym) + '. ' + gymWhen(gym)] : [])),
     ...errandsAhead(bag).slice(0, 1),
     ...keyItemsComing().slice(0, 1).map((item) => '🔑 ' + item),
     ...(S.caughtCount < DEX.length ? [t('📕 {n} species still to catch', { n: DEX.length - S.caughtCount })] : []),

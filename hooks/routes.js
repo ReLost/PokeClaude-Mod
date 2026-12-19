@@ -4,12 +4,15 @@
 // Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
 // where you are today. Kept in the store under route as { index, day }. Once you set off for
 // Johto, the journey goes round Johto's places instead, kept under johtoRoute, and the region
-// it is in, under region, moves between the two as you take it back.
+// it is in, under region, moves between the two as you take it back. The Orange Islands, at the
+// end of Kanto's places, are sailed once after the Hall of Fame, as orange.js tells.
 
 import { birdHeldBack, isCaught, JOHTO_WILD, LEGENDARY, PLACE_ONLY, WILD, wildWith } from './dex.js'
 import { timeOfDay } from './evolutions.js'
 import { departed, johtoWaits } from './johto.js'
 import { JOHTO_ROADS, JOHTO_ROUTES } from './routes-johto.js'
+import { ORANGE_ISLANDS, ORANGE_ROADS } from './routes-orange.js'
+import { placeKnown, sailing, trialHolds } from './orange.js'
 import { S } from './state.js'
 import { hasKey } from './keyitems.js'
 import { STONES } from './items.js'
@@ -24,7 +27,7 @@ export const ROUTE_SHARE = 0.5
 // and its mons as Red and Blue have them, the Safari Zone's rarest needing its pass. Some have more: the legendary mon found there,
 // the items Pickup finds there, fishing on long tool calls, a mood of the sky, Snorlax
 // asleep across the road, and ghosts no one can tell without the Silph Scope.
-export const ROUTES = [
+export const KANTO_ROUTES = [
   { name: 'Route 1', icon: '🌿', kind: 'grass', at: [18, 76], label: 'left', mons: ['pidgey', 'rattata'] },
   { name: 'Route 22', icon: '🌿', kind: 'grass', at: [6, 54], mons: ['rattata', 'spearow', 'nidoran_male', 'nidoran_female', 'mankey', 'poliwag', 'goldeen'] },
   { name: 'Route 2', icon: '🌿', kind: 'grass', at: [22, 52], mons: ['pidgey', 'rattata', 'caterpie', 'weedle'] },
@@ -53,7 +56,7 @@ export const ROUTES = [
 ]
 
 // The roads between neighboring places, as the map draws them
-export const ROADS = [
+const KANTO_ROADS = [
   ['Route 1', 'Route 2'], ['Route 1', 'Route 22'], ['Route 1', 'Route 21'], ['Route 22', 'Route 23'], ['Route 23', 'Victory Road'],
   ['Route 2', 'Viridian Forest'], ['Route 2', "Diglett's Cave"], ['Viridian Forest', 'Route 3'], ['Route 3', 'Mt. Moon'], ['Mt. Moon', 'Route 4'],
   ['Route 4', 'Route 24'], ['Route 24', 'Cerulean Cave'], ['Route 4', 'Route 5'], ['Route 4', 'Rock Tunnel'], ['Rock Tunnel', 'Power Plant'],
@@ -62,6 +65,13 @@ export const ROADS = [
   ['Pokémon Tower', 'Route 12'], ['Route 12', 'Safari Zone'], ['Cycling Road', 'Safari Zone'], ['Safari Zone', 'Seafoam Islands'],
   ['Seafoam Islands', 'Cinnabar Mansion'], ['Cinnabar Mansion', 'Route 21'],
 ]
+
+// Kanto's places with the Orange Islands after them, so a save's places keep their numbers, and
+// their roads with the sea lanes; Kanto's own count, its tour's, and where the islands start
+export const ROUTES = [...KANTO_ROUTES, ...ORANGE_ISLANDS]
+export const ROADS = [...KANTO_ROADS, ...ORANGE_ROADS]
+export const KANTO_COUNT = KANTO_ROUTES.length
+const FIRST_ISLAND = KANTO_COUNT
 
 // The regions: each one's places in the order the journey goes, its roads, and the store's keys
 // its journey is kept under, the day's place, the places worked a day at, and the passes made
@@ -96,16 +106,21 @@ export function routeFor(saved, now, region = 'kanto') {
   return { index: kept ? placeAfter(kept.index, region) : 0, day: today }
 }
 
-// A region's places its tour, its laps, and Fast Travel count: all but Mt. Silver, which comes
-// last, so the tour's are those whose index is below their count
-export const tourPlaces = (region) => REGIONS[region].places.filter((place) => !place.champion)
+// A region's places its tour, its laps, and Fast Travel count: all but Mt. Silver and the Orange
+// Islands, which come last, so the tour's are those whose index is below their count
+export const tourPlaces = (region) => REGIONS[region].places.filter((place) => !place.champion && !place.orange)
 // How many of a region's places worked a day at its tour counts
 export const tourCountOf = (toured, region) => [...toured].filter((i) => i < tourPlaces(region).length).length
-// Whether the journey goes to a place: Mt. Silver once you are Johto's Champion, and any other
-export const placeOpen = (place) => !place.champion || S.johtoLeague.fame.length > 0
-// The place the journey goes to after the one at index i, past one it doesn't go to yet
+// Whether the journey goes to a place: Mt. Silver once you are Johto's Champion, an island of the
+// Orange Islands while you sail them, and any other
+export const placeOpen = (place) => (!place.champion || S.johtoLeague.fame.length > 0) && (!place.orange || sailing())
+// The place the journey goes to after the one at index i, past one it doesn't go to yet. Sailing
+// the Orange Islands, from Kanto it goes to the first, and it stays on an island till its trial is
+// won; from the last, once the League is won, it comes home to Route 1.
 export function placeAfter(i, region) {
   const places = REGIONS[region].places
+  if (region === 'kanto' && sailing() && !places[i]?.orange) return FIRST_ISLAND
+  if (region === 'kanto' && trialHolds(places[i]) && sailing()) return i
   let next = (i + 1) % places.length
   while (!placeOpen(places[next])) next = (next + 1) % places.length
   return next
@@ -113,9 +128,15 @@ export function placeAfter(i, region) {
 // The days of work from one place of a region to another, by index, Infinity to one the journey
 // doesn't go to yet
 export function daysBetween(from, to, region) {
+  // The place the journey is at today, open or not, as Pummelo on the day Drake is beaten
+  if (from === to) return 0
   if (!placeOpen(REGIONS[region].places[to])) return Infinity
   let days = 0
-  for (let i = from; i !== to; i = placeAfter(i, region)) days += 1
+  for (let i = from; i !== to; i = placeAfter(i, region)) {
+    // An island the journey stays on till its trial is won, before the place
+    if (placeAfter(i, region) === i) return Infinity
+    days += 1
+  }
   return days
 }
 
@@ -251,7 +272,7 @@ export function placeLegend(dex, champion, random, place = placeNow(), pity = 1)
   return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) * pity ? mon : null
 }
 // The first round of Kanto: till every place is worked a day at
-export const firstRound = () => S.tourCount < ROUTES.length
+export const firstRound = () => S.tourCount < KANTO_COUNT
 // A place legend's odds raised by half for each day of the journey at its place it didn't come
 // on, three times them at most, a day it comes starting them over
 const PITY_STEP = 0.5
@@ -289,16 +310,17 @@ export function placeFind(random, itemfinder = false) {
 }
 
 // The places a mon is found at, in either region: those it comes in the wild at, and its
-// legendary place
-export const placesOf = (key) => [...ROUTES, ...JOHTO_ROUTES].filter((place) => wildOf(place).includes(key) || place.legend === key)
+// legendary place, the Orange Islands once you set sail for them
+export const placesOf = (key) => [...ROUTES, ...JOHTO_ROUTES].filter((place) => placeKnown(place) && (wildOf(place).includes(key) || place.legend === key))
 
 // A place by its name as typed, its case, accents, and marks aside, like "pokemon tower", as
-// { region, index }, the journey's region first, or null
+// { region, index }, the journey's region first, or null; an island of the Orange Islands only once
+// you set sail for them
 const plain = (name) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase()
 export function placeNamed(typed) {
   const regions = [journeyRegion(), ...Object.keys(REGIONS).filter((r) => r !== journeyRegion())]
   for (const region of regions) {
-    const index = regionPlaces(region).findIndex((place) => plain(place.name) === plain(typed))
+    const index = regionPlaces(region).findIndex((place) => plain(place.name) === plain(typed) && placeKnown(place))
     if (index !== -1) return { region, index }
   }
   return null
@@ -334,7 +356,9 @@ export function whenWords(days, name) {
   if (tripPlace()?.name === name) return t('today, on your trip')
   const region = regionOfPlace(name)
   const trip = tripLeft() && canTravelTo(region, regionPlaces(region).findIndex((p) => p.name === name)) ? t(', or ✈ on a trip') : ''
-  if (days === Infinity && !placeOpen(placeByName(name))) return t("once you are Johto's Champion")
+  if (days === Infinity && placeByName(name).champion && !placeOpen(placeByName(name))) return t("once you are Johto's Champion")
+  if (days === Infinity && placeByName(name).orange) return t('in the Orange Islands') + trip
+  if (days === Infinity && region === 'kanto' && sailing()) return t('after the Orange Islands') + trip
   if (days === Infinity) return t('in {region}', { region: REGIONS[region].name }) + trip
   return days === 0 ? t('today') : t(days === 1 ? 'in {n} day of work' : 'in {n} days of work', { n: days }) + trip
 }

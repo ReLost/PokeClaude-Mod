@@ -4,7 +4,7 @@
 // week and the Pokédex stood when it was told, so his words stay as he said them.
 
 import { caughtCountOf, comesWild, DEX, dexKey, isCaught } from '../dex.js'
-import { ROUTES, wildOf } from '../routes.js'
+import { KANTO_ROUTES, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { MON_TYPES, TYPES } from '../types.js'
@@ -27,11 +27,11 @@ export function missingHint(dex) {
   const [type] = TYPES.map((t) => [t, missing(t).length]).filter(([, n]) => n > 0).toSorted((a, b) => b[1] - a[1])[0] ?? []
   if (!type) return []
   const wanted = missing(type)
-  const place = S.cozy ? -1 : ROUTES.findIndex((p) => wildOf(p).some((key) => wanted.includes(dexKey(key))))
+  const place = S.cozy ? -1 : KANTO_ROUTES.findIndex((p) => wildOf(p).some((key) => wanted.includes(dexKey(key))))
   return [type, place]
 }
 export const hintWords = (type, place) =>
-  !type ? '' : ROUTES[place] ? t(' Not many {type} types caught yet: try {place}.', { type, place: ROUTES[place].icon + ' ' + ROUTES[place].name }) : t(' Not many {type} types caught yet.', { type })
+  !type ? '' : KANTO_ROUTES[place] ? t(' Not many {type} types caught yet: try {place}.', { type, place: KANTO_ROUTES[place].icon + ' ' + KANTO_ROUTES[place].name }) : t(' Not many {type} types caught yet.', { type })
 
 // The answered turn of the week's first day of work the call comes on: the 1st to 5th, the
 // same in every session, by the week

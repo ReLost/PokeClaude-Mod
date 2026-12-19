@@ -10,5 +10,5 @@ export function dexFolds() {
   return S.mapOn ? { ...folds, marks: savedFold('mapLegendOpen', MAP_LEGEND_OPEN_KEY) } : folds
 }
 export function gymsFolds() {
-  return tabFolds(['gyms-rematches', 'gyms-tower', 'gyms-indigo', 'gyms-silver', 'gyms-dojo'])
+  return tabFolds(['gyms-rematches', 'gyms-tower', 'gyms-indigo', 'gyms-silver', 'gyms-dojo', 'gyms-orange'])
 }

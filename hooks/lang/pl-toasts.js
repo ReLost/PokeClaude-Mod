@@ -733,7 +733,6 @@ export const PL_TOASTS = {
   'Lost to {trainer} with {name}': (v) => 'Przegrana z ' + withWhom(v.trainer) + ', walczył ' + v.name,
   'You forfeit the battle with {trainer}': (v) => 'Poddajesz walkę z ' + withWhom(v.trainer),
   "The battle with {trainer} ends: {name} can't fight on": (v) => 'Koniec walki z ' + withWhom(v.trainer) + ': ' + v.name + ' nie może walczyć dalej',
-  '{badge} Badge!': 'Odznaka {badge}!',
   'beaten!': 'wygrana!',
   'wins this time': 'tym razem górą',
   'the {badge} Badge is yours!': 'odznaka {badge} jest Twoja!',

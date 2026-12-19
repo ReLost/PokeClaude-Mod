@@ -125,6 +125,11 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.5.0
+  'A new chapter at sea': 'Nowy rozdział na morzu',
+  "⛵ Once you are Kanto's Champion, a call comes from far to the south, and your journey sets sail for a while before Johto. A Champion who hasn't left for Johto yet gets the call too.":
+    '⛵ Gdy zdobędziesz tytuł mistrzowski Kanto, przyjdzie telefon z dalekiego południa i Twoja podróż wypłynie na jakiś czas, zanim ruszysz do Johto. Telefon dostaniesz też wtedy, gdy masz już ten tytuł, a do Johto jeszcze się nie wybierasz.',
+  'Cozy mode sets the trip aside.': 'Tryb Cozy odkłada tę wyprawę na bok.',
   // 1.4.8
   'The workshop, true to life': 'Warsztat jak żywy',
   "🧺 Kurt's workshop shows what you hold: your Apricorns in his basket, his next ball half made in the vice, and the season at his door.": '🧺 Warsztat Kurta pokazuje, co masz: Twoje Apricorny w jego koszyku, następną piłkę, w połowie gotową, w imadle, i porę roku przy drzwiach.',

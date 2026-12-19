@@ -4,6 +4,7 @@ import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMN
 import { SPRITES } from './frames.js'
 import { CENTER_ROWS, centerSpan } from './joy.js'
 import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_HEAD_RIGHT } from './sprites.js'
+import { rideLift } from './orange.js'
 import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
@@ -12,7 +13,7 @@ import { wildDrawn } from './unown-art.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
-import { pastWidth } from './past-art.js'
+import { pastWidth, scenePlace } from './past-art.js'
 
 // Where the band's parts go: its rows, columns, and scale, the strip, the mon's home at
 // its right edge, and the foe's spot
@@ -42,7 +43,7 @@ export const foeName = () => (isAtBuddy(S.wild) ? wildDrawn(S.wild) : foeAs(wild
 
 // While a mon evolves or transforms, the band is tall enough for both shapes, while it
 // heals, for the Pokémon Center, and while it's fainted, for the stars over its head
-const homeRows = () => {
+const groundRows = () => {
   if (isHealing(S.mon)) return Math.max(rowsOf(S.mon), CENTER_ROWS)
   if (isFainted(S.mon)) return Math.max(rowsOf(S.mon), dizzyRows(S.mon))
   if (S.evolving) return Math.max(rowsOf(S.evolving.from), rowsOf(S.evolving.into))
@@ -53,6 +54,8 @@ const homeRows = () => {
   if (S.trainerWalk && !S.trainerWalk.buddy && walkFits()) return Math.max(rowsOf(S.mon), walkRows())
   return rowsOf(S.mon)
 }
+// The same with the rows for the mon lifted over Lapras's back as it rides to an island
+const homeRows = () => groundRows() + Math.ceil(rideLift(scenePlace()) / 2)
 // Whether the band has the rows for the trainer walking in, beside the mon and any party mon
 // out, and draws the scene with you whole, as scene.js draws a walk
 export const walkFits = () => showsWhole(Math.max(rowsOf(S.mon), walkRows(), crewRows()))

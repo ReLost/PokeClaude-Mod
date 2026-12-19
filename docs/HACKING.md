@@ -103,6 +103,12 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/gyms-johto.js` | Johto's eight gyms, the Johto League, and Red, as `gyms.js` has Kanto's |
 | `hooks/play/red.js` | Red on Mt. Silver: when he waits, his win saved, and the line the Gyms tab tells |
 | `hooks/play/departing.js` | Setting off for Johto, Professor Elm's starter, and his gift in Cozy mode |
+| `hooks/orange.js` | The Orange Islands chapter as saved, and whether you sail, know of the islands, or hold the ticket from before |
+| `hooks/routes-orange.js` | The twelve Orange Islands, appended to Kanto's places, and their sea lanes |
+| `hooks/gyms-orange.js` | The Orange Crew: four trials and Drake's Orange League |
+| `hooks/play/orange.js` | The chapter in play: Professor Ivy's call and each island's word on reaching it |
+| `hooks/play/islands.js` | The chapter as loaded and saved, today's trial, and the Orange Crew's lines, apart from `play/orange.js` to keep out of the import cycle |
+| `hooks/play/orangenews.js` | Professor Oak's words of the Orange Islands |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Box card's ball, and the Lab's ball registry, faded for a ball not held; the Link Cable, Kurt's balls, and the Apricorns drawn by hand |

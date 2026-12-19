@@ -912,3 +912,14 @@ test("Professor Oak's button opens Settings on its Buttons section, unfolded, th
   expect(saved.settingsFolded).toContain('Other')
   expect(opened).toContain('settings')
 })
+
+test("a turn of the story, as the Hall of Fame, comes in Oak's gold bubble, his other news in the grey one", async ($, on) => {
+  const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, league: { next: 0, run: [], fame: [{ at: 1, team: ['pikachu'] }] }, oakNews: ['fame', 'lore:bug'] })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  const bubble = async () => nodesOf(await view.drawn()).find((n) => n.type === 'Box' && propsOf(n).borderStyle === 'round' && JSON.stringify(n).includes('Professor Oak') === false && /Champion|Bug/.test(JSON.stringify(n)))
+  expect(textOf(await view.drawn())).toContain('You are the Champion!')
+  expect(propsOf(await bubble()).borderColor).toBe('warning')
+  await view.press({ key: 'oak-ok', in: 'oak' })
+  expect(propsOf(await bubble()).borderColor).toBe('inactive')
+})

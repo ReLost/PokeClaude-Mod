@@ -75,11 +75,14 @@ export async function kurtRang($, now) {
   })
   return rang
 }
+// Kurt's words, his first call's for the GS Ball Professor Ivy gave you, from 1.5.0, his own
 export const kurtWords = (celebi) =>
   t(
-    celebi.ballAt === null
-      ? "Kurt here, of Azalea Town. Someone brought a strange Poké Ball to Goldenrod's Pokémon Center, gold and silver, and no one can open it. The GS Ball, they call it. Let me study it for a few days!"
-      : "Kurt again. I couldn't open the GS Ball, but it hums near the trees. Take it to the shrine in Ilex Forest. I have a feeling something waits for it there.",
+    celebi.ballAt === null && S.orange.ivy !== null
+      ? "Kurt here, of Azalea Town. The GS Ball you brought me from Professor Ivy: I've studied it all through your journey, and I'm nearly there. Give me a few more days!"
+      : celebi.ballAt === null
+        ? "Kurt here, of Azalea Town. Someone brought a strange Poké Ball to Goldenrod's Pokémon Center, gold and silver, and no one can open it. The GS Ball, they call it. Let me study it for a few days!"
+        : "Kurt again. I couldn't open the GS Ball, but it hums near the trees. Take it to the shrine in Ilex Forest. I have a feeling something waits for it there.",
   )
 
 // What a day in the past shows: its date, place, the mon you had out, your trainer's look, the

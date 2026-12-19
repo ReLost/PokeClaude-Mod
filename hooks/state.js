@@ -142,6 +142,12 @@ export const S = {
   regionMove: null,
   johtoJourney: { route: null, toured: new Set(), tourCount: 0, tourPasses: 0, lapPlaces: 0 },
   mapRegion: null,
+  // The Orange Islands chapter, as orange.js keeps it under orange, and whether Professor Oak told
+  // of Johto, as a Champion from before the islands was, the S.S. Aqua Ticket theirs since
+  orange: { set: null, ivy: null, arrived: [], crew: {} },
+  johtoTold: false,
+  // Till when your mon rides Lapras to a new island, in this session
+  islandRideUntil: 0,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
   // The Pokédex tab's legends shown, the Legend Radar's, saved

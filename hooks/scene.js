@@ -34,6 +34,7 @@ import { bobberStamps } from './fishing.js'
 import { walkStamps } from './trainerwalk.js'
 import { pastAt, pastStamps, scenePlace } from './past-art.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
+import { islandRide, laprasFerries, rideLift } from './orange.js'
 import { kurtOpen, treeAt } from './apricorns.js'
 import { notedBall, ordinal } from './texts.js'
 import { t } from './i18n.js'
@@ -1029,7 +1030,23 @@ export function placeStamps(columns, pixels, margin, lead) {
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, lead, placeSky(S.nowMs))
   const tree = lead && place && kurtOpen() ? treeAt(place.name) : null
-  return [...mood, ...(place ? [sceneryStamp({ kind: place.kind, tree }, margin, columns, pixels)] : []), ...sky]
+  // Riding Lapras to an island, the open sea instead of its beach
+  const kind = rideLift(place) > 0 ? 'water' : place?.kind
+  const ferry = lead && place?.orange && laprasFerries() ? laprasStamps(columns, pixels) : []
+  return [...mood, ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
+}
+
+// Lapras, your ferry while you sail the Orange Islands, up to its shell: carrying your mon, under
+// it and within the strip, or waiting left of where your mon rests, only where it fits whole
+// there, beside your mon and under the band's top
+const LAPRAS_SHOWN_ROWS = 19
+const SHORE_LAPRAS_GAP = 2
+function laprasStamps(columns, pixels) {
+  const { width, variants } = SPRITES.lapras
+  const shore = homeXOf(S.mon) - width - SHORE_LAPRAS_GAP
+  if (!islandRide() && (shore < 0 || pixels < LAPRAS_SHOWN_ROWS)) return []
+  const x = islandRide() ? Math.max(0, Math.min(columns - width, S.x + Math.floor((SPRITES[S.mon].width - width) / 2))) : shore
+  return [stamp(x, pixels - LAPRAS_SHOWN_ROWS, variants.default.idle[0].rows.slice(0, LAPRAS_SHOWN_ROWS), COLORS.lapras.default)]
 }
 
 // The buddy's row as drawn this tick, rows tall and columns wide, as frameNow draws the
@@ -1163,7 +1180,8 @@ export function frameNow(full = false) {
   const { frame, sideOn, flip, drop } = posedFrame(shown, S.variant, { attack: S.attack, age, pose, walking, facing: S.facing, asleep: eyesShut, knockedOut })
   const colors = knockedOut ? faintedColors(shown) : COLORS[shown][S.variant]
   const rows = bandRows()
-  const baseTop = rows * 2 - SPRITES[shown].height + drop
+  // Riding Lapras to an island, the mon stands over its back, and so do its moves
+  const baseTop = rows * 2 - SPRITES[shown].height + drop - rideLift(scenePlace())
   const pixel = framePixel(sprite, frame, colors, flip)
   let effect = NO_EFFECT
   if (playing) effect = attackFrame(S.attack, age, attackGeometry(sprite, frame, colors, flip, baseX, baseTop, rows, pixel))

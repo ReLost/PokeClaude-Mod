@@ -449,12 +449,13 @@ export function hoverCard({ Box, Text }, words, place) {
 }
 
 // What someone says, a gym's leader or someone of an errand, in a speech bubble: a rounded
-// frame in the theme's grey, its tail pointing back at them
+// frame in the theme's grey, or the colour given, as Oak's gold for a turn of the story, its tail
+// pointing back at them
 const BUBBLE = 'inactive'
-export const speechBubble = ({ Box, Text }, words) =>
+export const speechBubble = ({ Box, Text }, words, color = BUBBLE) =>
   Box({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 1,
-    children: [Text({ color: BUBBLE, children: ['◀'] }), Box({ borderStyle: 'round', borderColor: BUBBLE, paddingX: 1, flexShrink: 1, children: [Text({ children: [words] })] })],
+    children: [Text({ color, children: ['◀'] }), Box({ borderStyle: 'round', borderColor: color, paddingX: 1, flexShrink: 1, children: [Text({ children: [words] })] })],
   })

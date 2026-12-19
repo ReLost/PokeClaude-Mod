@@ -13,6 +13,8 @@ import { firstStarter } from '../gyms.js'
 import { departed, ELM_NEWS, ELM_STARTERS, goldSilver, JOHTO_WAITS_NEWS, johtoOf, johtoWaits, RIVAL_TAKES } from '../johto.js'
 import { journeyRegion, sailed } from '../routes.js'
 import { cozyAside } from '../modes.js'
+import { hasKey } from '../keyitems.js'
+import { sailing } from '../orange.js'
 import { displayName } from '../names.js'
 import { listJohto } from '../sprites.js'
 import { S } from '../state.js'
@@ -36,7 +38,9 @@ const CHECK_TICKS = 60000 / TICK_MS
 // Your first partner's kind, and Elm's of its type
 const MATCHES = { bulbasaur: 'chikorita', charmander: 'cyndaquil', squirtle: 'totodile' }
 
-export const canDepart = () => !S.cozy && isChampion() && !departed()
+// Setting off takes the S.S. Aqua Ticket, from 1.5.0 Drake's to give, and never while you sail the
+// Orange Islands
+export const canDepart = () => !S.cozy && isChampion() && !departed() && hasKey('aqua') && !sailing()
 // Elm's three waiting for your pick, from the day the ship sails
 export const starterWaits = () => !S.cozy && sailed() && !S.johto.starter
 
@@ -57,8 +61,17 @@ export function johtoCommand($, typed) {
   if (departed() && !sailed()) return { text: t('⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town.') }
   if (departed() && journeyRegion() === 'kanto') return { text: t('Your journey is back in Kanto: /pokemon travel <place> takes you to Johto for a day, and /pokemon travel stay <place> for good, to New Bark Town or a place you worked a day at there.') }
   if (departed()) return { text: t("You've set off for Johto: /pokemon map lists its places, and /pokemon travel takes you back to Kanto for a day or for good.") }
-  return { text: t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.') }
+  return { text: departShut() }
 }
+
+// Why the S.S. Aqua doesn't take you yet: no Champion yet, the Orange Islands still sailed, or the
+// ticket not yours
+export const departShut = () =>
+  !isChampion()
+    ? t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.')
+    : sailing()
+      ? t('⛵ Johto waits till your journey is home from the Orange Islands.')
+      : t("The S.S. Aqua Ticket isn't yours yet.")
 
 // Two presses at once set off once
 let departing = null
@@ -69,7 +82,7 @@ export function depart($) {
 async function departNow($) {
   if (S.cozy) return cozyAside('The journey to Johto', 'is')
   if (departed()) return { text: t("You've set off for Johto already.") }
-  if (!isChampion()) return { text: t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.') }
+  if (!canDepart()) return { text: departShut() }
   S.nowMs = await $.clock.now()
   // Elm's gift in Cozy mode before is his starter here too, so he offers no other
   const sent = (await $.store.get(ELM_STARTER_KEY))?.value
@@ -100,13 +113,13 @@ export function johtoWaitsNewsOf(news) {
     'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the Johto tab.',
     'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you: /pokemon johto go sets off.',
   )
-  return { cozy: false, show: { key: 'johto-go', label: '⛵ Open Johto' }, says: t(says) }
+  return { cozy: false, show: { key: 'johto-go', label: '⛵ Open Johto' }, says: t(says), story: true }
 }
 
 // Oak's news of Elm's call, its buttons the three, till one is picked
 export function elmNewsOf(news) {
   if (news !== ELM_NEWS || S.johto?.starter) return null
-  return { cozy: false, show: null, says: elmWords(), choices: ELM_STARTERS.map((key) => ({ key: 'oak-elm:' + key, label: displayName(key) })) }
+  return { cozy: false, show: null, says: elmWords(), story: true, choices: ELM_STARTERS.map((key) => ({ key: 'oak-elm:' + key, label: displayName(key) })) }
 }
 
 // The starter picked, from a button or /pokemon johto <name>; two presses at once are one pick

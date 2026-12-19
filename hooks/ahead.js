@@ -5,6 +5,7 @@
 import { hasKey } from './keyitems.js'
 import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
+import { sailing } from './orange.js'
 import { daysBetween, daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, tripIndex, visitNow, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
 import { andList, displayName } from './names.js'
@@ -72,8 +73,16 @@ function journeyWhen(i, region) {
   const journey = realPlaceIndex()
   if (journey === -1 || region !== journeyRegion()) return []
   const days = daysBetween(journey, i, region)
-  if (days === Infinity) return [t("The journey comes here once you are Johto's Champion.")]
+  if (days === Infinity) return [farWords(regionPlaces(region)[i])]
   return [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
+}
+
+// Why the journey doesn't reach a place by a count of days: Mt. Silver till you are Johto's
+// Champion, an island behind a trial still to win or sailed once already, or a Kanto place while
+// you sail the Orange Islands
+function farWords(place) {
+  if (place.orange) return sailing() ? t('The journey comes here once the trials before it are won.') : t('The journey sailed here once; a trip takes you back.')
+  return sailing() ? t('The journey comes here after the Orange Islands.') : t("The journey comes here once you are Johto's Champion.")
 }
 
 // A place under the map's fog, as its card shows it: no name nor mons, only when the journey

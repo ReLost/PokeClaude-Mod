@@ -39,6 +39,11 @@ const WORDS = {
   Petrel: ['Petrel', 'Petrela', 'Petrelowi', 'Petrela', 'Petrelem'],
   Ariana: ['Ariana', 'Ariany', 'Arianie', 'Arianę', 'Arianą'],
   Tancerka: ['Tancerka', 'Tancerki', 'Tancerce', 'Tancerkę', 'Tancerką'],
+  // The Orange Crew
+  Danny: ['Danny', 'Danny’ego', 'Danny’emu', 'Danny’ego', 'Dannym'],
+  Rudy: ['Rudy', 'Rudy’ego', 'Rudy’emu', 'Rudy’ego', 'Rudym'],
+  Luana: ['Luana', 'Luany', 'Luanie', 'Luanę', 'Luaną'],
+  Drake: ['Drake', 'Drake’a', 'Drake’owi', 'Drake’a', 'Drake’em'],
   // The Battle Tower's own trainers
   Obozowiczka: ['Obozowiczka', 'Obozowiczki', 'Obozowiczce', 'Obozowiczkę', 'Obozowiczką'],
   Naukowiec: ['Naukowiec', 'Naukowca', 'Naukowcowi', 'Naukowca', 'Naukowcem'],
@@ -54,7 +59,7 @@ const WORDS = {
 }
 
 // The trainers a sentence speaks of as women: their verbs and titles take her forms
-const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha', 'Obozowiczka', 'Lily', 'Czarownica', 'Morgana', 'Whitney', 'Jasmine', 'Clair', 'Karen', 'Ariana', 'Tancerka']
+const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha', 'Obozowiczka', 'Lily', 'Czarownica', 'Morgana', 'Whitney', 'Jasmine', 'Clair', 'Karen', 'Ariana', 'Tancerka', 'Cissy', 'Luana']
 
 const declined = (trainer, form) => String(trainer).replace(/\p{L}+/gu, (word) => (Object.hasOwn(WORDS, word) ? WORDS[word][form] : word))
 

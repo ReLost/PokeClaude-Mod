@@ -9,8 +9,9 @@ import { roamersFree } from '../roaming.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
+import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, KANTO_COUNT, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
 import { departed, johtoOf } from '../johto.js'
+import { orangeOf, placeKnown, sailing } from '../orange.js'
 import { placeLine, sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
@@ -28,25 +29,30 @@ import { note } from './journaling.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey } from '../dates.js'
-import { BAG_KEY, DEBUG_KEY, DEX_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_KEY, JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY, TRAVEL_OPEN_KEY, TRAVEL_TOLD_KEY, TRIP_KEY } from '../storekeys.js'
+import { BAG_KEY, DEBUG_KEY, DEX_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_KEY, JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOLD_KEY, JOHTO_TOUR_KEY, ORANGE_KEY, REGION_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY, TRAVEL_OPEN_KEY, TRAVEL_TOLD_KEY, TRIP_KEY } from '../storekeys.js'
 
 export async function loadRoute($) {
   await syncRoutes($)
   await loadTrip($)
 }
 
-// Each region's place for the day, the region the journey is in, and setting off for Johto and its
-// bar atop the pane closed, as last saved by any session, a change redrawing the scene and the tabs
+// Each region's place for the day, the region the journey is in, setting off for Johto and its bar
+// atop the pane closed, Oak's word of it told, and the Orange Islands chapter, as last saved by any
+// session, a change redrawing the scene and the tabs
 export async function syncRoutes($) {
-  const [route, johtoRoute, move, johto, barClosed] = await Promise.all([ROUTE_KEY, JOHTO_ROUTE_KEY, REGION_KEY, JOHTO_KEY, JOHTO_BAR_CLOSED_KEY].map((key) => $.store.get(key)))
-  const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto), johtoBarClosed: barClosed === true }
-  const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto, johtoBarClosed: S.johtoBarClosed }
+  // The word of Johto as its day, or true for one saved without a day
+  const johtoToldOf = (told) => (!told ? false : typeof told.value === 'string' ? told.value : true)
+  const [route, johtoRoute, move, johto, barClosed, orange, johtoTold] = await Promise.all([ROUTE_KEY, JOHTO_ROUTE_KEY, REGION_KEY, JOHTO_KEY, JOHTO_BAR_CLOSED_KEY, ORANGE_KEY, JOHTO_TOLD_KEY].map((key) => $.store.get(key)))
+  const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto), johtoBarClosed: barClosed === true, orange: orangeOf(orange), johtoTold: johtoToldOf(johtoTold) }
+  const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto, johtoBarClosed: S.johtoBarClosed, orange: S.orange, johtoTold: S.johtoTold }
   if (JSON.stringify(next) === JSON.stringify(was)) return
   S.route = next.route
   S.johtoJourney = { ...S.johtoJourney, route: next.johtoRoute }
   S.regionMove = next.regionMove
   S.johto = next.johto
   S.johtoBarClosed = next.johtoBarClosed
+  S.orange = next.orange
+  S.johtoTold = next.johtoTold
   // Elm's pick in another session grows Silver's team from the one he took
   if (next.johto?.rival !== was.johto?.rival) await loadRoster($)
   panesChanged()
@@ -68,10 +74,10 @@ export async function loadTrip($) {
   const johto = S.johtoJourney
   const johtoCount = tourCountOf(johtoToured, 'johto')
   const moved = johtoCount !== johto.tourCount || johtoLaps.done !== johto.tourPasses || johtoLaps.places.length !== johto.lapPlaces
-  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces || moved) panesChanged()
+  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || tourCountOf(toured, 'kanto') !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces || moved) panesChanged()
   S.trip = trip
   S.toured = toured
-  S.tourCount = toured.size
+  S.tourCount = tourCountOf(toured, 'kanto')
   S.travelOpen = open
   S.tourPasses = laps.done
   S.lapPlaces = laps.places.length
@@ -105,7 +111,7 @@ async function tellTravelOnce($) {
   }
   await $.store.set(TRAVEL_TOLD_KEY, true)
   // Open already, as a session that closed before telling left it, it's said plainly
-  const every = S.tourCount >= ROUTES.length
+  const every = S.tourCount >= KANTO_COUNT
   toast($, '✈ ' + (toured ? t('Fast Travel is open! {reason}. Once a day the map takes you to any place you have worked a day at.', { reason: toured }) : every ? t("You've worked a day at every place of Kanto! Fast Travel is open: the map takes you to any place for a day, its wild Pokémon and fishing with it.") : t('Fast Travel is open! Once a day the map takes you to any place you have worked a day at.')))
   await oakTells($, 'travel')
 }
@@ -284,6 +290,7 @@ export async function stayCommand($, typed) {
   const { region, index } = found
   const place = regionPlaces(region)[index]
   if (!reachable(region, index)) return { text: '✈ ' + notYet(region, index) }
+  if (!placeOpen(place)) return { text: '✈ ' + t('The journey sailed to {place} once: it goes on for good only from a place it still comes to.', { place: place.icon + ' ' + place.name }) }
   // The day's step in the region left comes first, as a turn of work first would take it, so
   // the day's counts aren't skipped by the journey starting today in the other
   await stepRoute($, { quiet: true })
@@ -310,7 +317,7 @@ export async function stayCommand($, typed) {
 // Why Fast Travel is shut still, and when it opens
 export const travelShut = () =>
   journeyRegion() === 'kanto'
-    ? t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: ROUTES.length, count: S.tourCount })
+    ? t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: KANTO_COUNT, count: S.tourCount })
     : t("Fast Travel in Johto opens once you've worked a day at each of Johto's {places} places: {count} so far.", { places: tourPlaces('johto').length, count: S.johtoJourney.tourCount })
 
 // A place no trip goes to yet, as the journey comes there, or a place of the other region not
@@ -321,6 +328,8 @@ export function notYet(region, index) {
   if (region !== journeyRegion()) return t("{place} isn't on your map yet: you haven't worked a day there.", { place: where })
   if (!placeOpen(place)) return t("{place} isn't on your map yet: the journey comes there once you are Johto's Champion.", { place: where })
   const days = daysTo(place.name, realPlaceIndex())
+  // Sailing the Orange Islands, an island behind a trial still to win, or a Kanto place after them
+  if (days === Infinity) return place.orange ? t("{place} isn't on your map yet: the journey comes there once the trials before it are won.", { place: where }) : t("{place} isn't on your map yet: the journey comes there after the Orange Islands.", { place: where })
   return days === 1 ? t("{place} isn't on your map yet: the journey comes there in {n} day of work.", { place: where, n: days }) : t("{place} isn't on your map yet: the journey comes there in {n} days of work.", { place: where, n: days })
 }
 
@@ -337,7 +346,7 @@ export async function mapCommand($) {
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = visitNow()
   const region = journeyRegion()
-  const lines = regionPlaces().map((p, i) => (p === place ? (tripPlace() === p ? '✈ ' : '▶ ') : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : '') + (tripLeft() && canTravelTo(region, i) && i !== realPlaceIndex() ? ' ✈' : ''))
+  const lines = regionPlaces().flatMap((p, i) => (!placeKnown(p) ? [] : [(p === place ? (tripPlace() === p ? '✈ ' : '▶ ') : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : '') + (tripLeft() && canTravelTo(region, i) && i !== realPlaceIndex() ? ' ✈' : '')]))
   const away = departed() ? [t('Your trips go to the other region too: /pokemon travel <place> for a day, /pokemon travel stay <place> for good.')] : []
   return { text: [placeLine(dex), t(region === 'kanto' ? 'Kanto, a place for each day of work:' : 'Johto, a place for each day of work:'), ...lines, ...away].join('\n') }
 }

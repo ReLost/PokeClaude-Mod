@@ -8,7 +8,7 @@ import { xpAt } from './levels.js'
 import { dueEvolution, readyToEvolve } from './records.js'
 import { S } from './state.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
-import { anyWild, journeyDay, placeWild, REGIONS, ROUTES, tripLeft, wildOf } from './routes.js'
+import { anyWild, journeyDay, placeWild, KANTO_COUNT, REGIONS, ROUTES, tripLeft, wildOf } from './routes.js'
 import { matchup, MON_TYPES, typesNow } from './types.js'
 import { DEX, JOHTO_DEX, JOHTO_IN_KANTO, JOHTO_LEGENDARY, JOHTO_WILD, LEGENDARY, PLACE_ONLY } from './dex.js'
 import { ERRANDS } from './errands.js'
@@ -130,8 +130,11 @@ const NOON = new Date(2026, 10, 2, 12).getTime()
 const today = dayKey(NOON)
 const yesterday = dayKey(NOON - DAY)
 const CHAMPION = { next: 0, run: [], fame: [{ at: NOON - 2 * DAY, team: ['pikachu'] }] }
-const champion = (extra: Record<string, any> = {}): Record<string, any> => ({ mon: 'pikachu', wander: false, league: structuredClone(CHAMPION), route: { index: 3, day: yesterday }, tour: [0, 1, 2, 3], stats: { pikachu: { xp: xpAt(60), caught: true, food: FULL, happiness: FULL } }, ...extra })
-const sailed = (extra: Record<string, any> = {}) => champion({ johto: { departed: yesterday }, region: { name: 'johto', day: today, from: 'kanto' }, ...extra })
+// From 1.5.0 the S.S. Aqua Ticket comes with the Orange League won
+const ORANGE_WON = { set: dayKey(NOON - 20 * DAY), ivy: NOON - 20 * DAY, arrived: [], crew: { drake: { at: NOON - 5 * DAY, mon: 'pikachu' } } }
+const champion = (extra: Record<string, any> = {}): Record<string, any> => ({ mon: 'pikachu', wander: false, league: structuredClone(CHAMPION), orange: structuredClone(ORANGE_WON), route: { index: 3, day: yesterday }, tour: [0, 1, 2, 3], stats: { pikachu: { xp: xpAt(60), caught: true, food: FULL, happiness: FULL } }, ...extra })
+// Set off in 1.4, before the Orange Islands, as a save in Johto may be
+const sailed = (extra: Record<string, any> = {}) => champion({ orange: undefined, johto: { departed: yesterday }, region: { name: 'johto', day: today, from: 'kanto' }, ...extra })
 const placeAt = (name: string) => JOHTO_ROUTES.find((p) => p.name === name)
 
 test('a Champion sets off for Johto with /pokemon johto go, the ship sailing the next day, and one not yet Champion is told to enter the Hall of Fame first', { timeoutMs: 60000 }, async ($, on) => {
@@ -299,7 +302,7 @@ test('/pokemon johto intro tells what Johto brings, opens by itself once on the 
   for (const title of ['⚔️ Your rival', '🔍 Puzzles', '🚀 Team Rocket', '📕 Pokédex', '🔁 Trades and requests']) expect(text).toContain('  ' + title)
   expect(text).toContain('❔ 5 legendary Pokémon still hide somewhere in Kanto.')
   expect(text).toMatch(/📕 \d+ Kanto species still to catch\./)
-  expect(text).toContain('🌫 ' + (ROUTES.length - 4) + ' places in Kanto still under fog.')
+  expect(text).toContain('🌫 ' + (KANTO_COUNT - 4) + ' places in Kanto still under fog.')
   expect(text).not.toContain('undefined')
   // The desktop seen as the pane draws there
   await (await $.ui.mount({ ...PANE, surface: 'desktop' })).drawn()

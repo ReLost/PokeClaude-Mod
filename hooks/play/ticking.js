@@ -17,6 +17,7 @@ import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
 import { stepElm } from './elm.js'
 import { stepJohto } from './departing.js'
+import { orangeDue, stepOrange } from './orange.js'
 import { stepJohtoIntro } from './johtointro.js'
 import { stepAwayCatches } from './awaycatch.js'
 import { stepHabitats } from './habitats.js'
@@ -63,7 +64,7 @@ import { stepNotebook } from './ruinsnotes.js'
 import { eatRoomSnack, stepRoomTab, tellRoomNews } from './roompane.js'
 import { alone, beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
-import { tellLostSave } from './trainer.js'
+import { reloadingNow, tellLostSave } from './trainer.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
 import { releaseDigHelper, settleDigHelper } from './ruinsdig.js'
@@ -190,6 +191,7 @@ export function tick($) {
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepElm($))
     guarded($, () => stepJohto($))
+    if (orangeDue() && !reloadingNow()) single($, 'orange', () => stepOrange($))
     if (S.tick % MINUTE_TICKS === 0) single($, 'johtoIntro', () => stepJohtoIntro($))
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))

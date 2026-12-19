@@ -4,7 +4,7 @@
 // in Kanto he says so. Each week's letter, and the mon and the place in it, is picked by the
 // week, the same in every session.
 
-import { ROUTES } from './routes.js'
+import { KANTO_ROUTES } from './routes.js'
 import { hashBy } from './periods.js'
 
 const LETTERS = {
@@ -51,7 +51,7 @@ export function letterOf(week, phase, badges) {
   return {
     text: texts[hash % texts.length],
     mon: CAUGHT[(hash >> 3) % CAUGHT.length],
-    place: ROUTES[(hash >> 5) % ROUTES.length].name,
+    place: KANTO_ROUTES[(hash >> 5) % KANTO_ROUTES.length].name,
     n: Math.min(8, badges + 1),
   }
 }

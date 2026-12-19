@@ -337,7 +337,8 @@ function drawTruckRow(elements) {
   ])
 }
 
-// Professor Oak telling his news: his words, a button to its tab, and Got it
+// Professor Oak telling his news: his words, in a gold bubble for a turn of the story, a button to
+// its tab, and Got it
 function drawOakRow(elements, told) {
   oakDrawn()
   const notes = notesShown() ? [{ key: 'oak-notes', label: t('📜 Notes'), frame: FRAME_GREY }] : []
@@ -353,7 +354,7 @@ function drawOakRow(elements, told) {
   // A quiz's mon, a shadow until it's told, and the names or the types to pick from
   const picture = told.picture ? [quizPicture(elements, told.picture)] : []
   const choices = told.choices ? [buttonsClient(elements, 'oak-quiz', told.choices.map((choice) => ({ ...choice, frame: FRAME_GREY })))] : []
-  return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), ...picture, ...choices, buttonsClient(elements, 'oak', buttons)])
+  return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says, ...(told.story ? [FRAME_GOLD] : [])), ...picture, ...choices, buttonsClient(elements, 'oak', buttons)])
 }
 
 // A call on the line, in the place of Oak's news and his size: who, their words, and its buttons,
