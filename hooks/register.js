@@ -24,6 +24,7 @@ import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
+import { trialTurn } from './play/orange.js'
 import { ringIn } from './play/calling.js'
 import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { digTurn } from './play/ruinsdig.js'
@@ -292,6 +293,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
   await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
+  // The day's island known, a step of its trial's first part, Cissy's targets or Danny's climb
+  await trialTurn($).catch((err) => logOnce($, err))
   // The day's place known, its Apricorn tree picked, and Kurt's ball of the day before given
   await apricornTurn($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null

@@ -52,7 +52,7 @@ const COLORS = {
 // An island's beach: sand two pixels deep to the shore, SHORE_AT of the way across, sloping a pixel
 // down every SLOPE_EVERY columns into the sea, foam along its edge and waves beyond; a palm, a
 // shell, and a starfish on the sand
-const SHORE_AT = 0.62
+export const SHORE_AT = 0.62
 const SLOPE_EVERY = 6
 const PALM = ['pp.p..pp', '.ppppp..', 'pp.pp.pp', 'p..t...p', '...t....', '...t....', '....t...', '....t...', '....t...', '...ttt..']
 const SHELL = ['.h.', 'hhh']

@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.5.1',
+    icon: '🎯',
+    title: 'Trials of their own',
+    rank: 1,
+    items: ["🎯 What waits at sea asks more than a battle now, some of it done as you work, told in the Gyms tab once you're there."],
+  },
+  {
     version: '1.5.0',
     icon: '⛵',
     title: 'A new chapter at sea',

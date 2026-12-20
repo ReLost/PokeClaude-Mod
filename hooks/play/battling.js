@@ -20,7 +20,7 @@ import { S } from '../state.js'
 import { hasRunAway, isAlerted, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stayTicksOf, stepWild, wornOutTicksOf } from '../wild.js'
 import { giveItem, putBack } from './bag.js'
-import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
+import { endTrainerBattle, gymArrived, gymHit, trainerOf } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { keepAwayCatch } from './awaycatch.js'
@@ -340,14 +340,17 @@ function stepBattle($) {
   }
 }
 
-// Once a battle, a buddy close enough to the mon and to you joins its move from its row
+// Once a battle, a buddy close enough to the mon and to you joins its move from its row; in a
+// double battle, as Luana's, a buddy helping joins every move, told the first time
+const doubleBuddy = () => (trainerOf(S.wild)?.double ? (helpers().find((b) => !b.attack && !b.food) ?? null) : null)
 function combo($) {
-  const b = comboBuddy()
+  const told = Boolean(S.wild.combo) || (trainerOf(S.wild)?.double && S.wild.trainer.index > 0)
+  const b = doubleBuddy() ?? comboBuddy()
   if (!b) return
   const moves = foeMoves(b.name)
   joinCombo(b, moves[Math.floor(Math.random() * moves.length)])
   S.attack.combo = b.name
-  smallToast($, '💥 ' + t('{a} and {b} attack together!', { a: nameOf(S.mon), b: nameOf(b.name) }))
+  if (!told) smallToast($, '💥 ' + t('{a} and {b} attack together!', { a: nameOf(S.mon), b: nameOf(b.name) }))
 }
 
 // The same, for a foe in a buddy's row, fought by that buddy from its home

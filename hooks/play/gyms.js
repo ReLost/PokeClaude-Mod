@@ -8,13 +8,13 @@
 import { gateOf, gateOpen } from '../gates.js'
 import { oakExplains } from './lore.js'
 import { buddyNamed, callBuddy } from '../buddy.js'
-import { refusesBall } from './buddying.js'
+import { refusesBall, removeBuddies } from './buddying.js'
 import { andList, displayName } from '../names.js'
 import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { cellsOf } from '../cells.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { bigNpcSvg, npcSvg } from '../npc-art.js'
-import { edgeOf, foeHits, foeFor, gymMatch, gymsIn, gymsOf, leagueIn, matchupWords, nextGym, regionOf, titled, tmItem, typeAdvice, typeWords, wonIn } from '../gyms.js'
+import { edgeOf, foeFor, gymMatch, gymsIn, gymsOf, leagueIn, matchupWords, nextGym, regionOf, titled, tmItem, trainerHits, typeAdvice, typeWords, wonIn } from '../gyms.js'
 import { RED } from '../gyms-johto.js'
 import { departed } from '../johto.js'
 import { focusOn } from '../focus.js'
@@ -38,7 +38,7 @@ import { learnMove } from './growth.js'
 import { note, tally } from './journaling.js'
 import { endRun, isJohtoChampion, loadLeague, loadRoster, nextMember, rosterIn, runLine, runRegion, teamShortfall, winMember } from './league.js'
 import { loadRed, redDue, redLine, winRed } from './red.js'
-import { changeOrange, loadOrange, orangeLines, trialFoe } from './islands.js'
+import { changeOrange, doublePartner, firstPartWords, loadOrange, orangeLines, trialFoe } from './islands.js'
 import { crewWon, islandsKnown, ticketKept } from '../orange.js'
 import { ORANGE_HOME_NEWS } from './orangenews.js'
 import { keepCaught } from './battling.js'
@@ -50,6 +50,8 @@ import { JJ_MOTTO, RIVAL, trainerByKey } from '../story.js'
 import { SPRITES } from '../frames.js'
 import { stillSvg } from '../paint.js'
 import { backTomorrow, loseStory, winStory } from './story.js'
+import { showInstead } from './switching.js'
+import { stepRoute } from './routing.js'
 import { challengeLines, endTowerRun, winRematch, winTower } from './challenges.js'
 import { smallToast, toast } from './toasts.js'
 import { rowsOf } from '../sprites.js'
@@ -123,6 +125,7 @@ export function challengeReady(region = gymRegion()) {
   if (runRegion() && runRegion() !== region) return null
   const gym = challengeFoe(region)
   if (S.cozy || !isOpen('gyms') || !gym || stripTaken() || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || !gateOpen(gym) || runWaits(gym)) return null
+  if (gym.orange && firstPartWords(gym)) return null
   return gym
 }
 
@@ -141,6 +144,9 @@ export async function startGym($, asked = null) {
   if (topLevel() < gym.opensAt && gym.orange) return { text: t('{leader} takes on a trainer with a mon at Lv. {level} or more.', { leader: gym.leader, level: gym.opensAt }) }
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
   if (!gateOpen(gym)) return { text: '🔒 ' + t(gateOf(gym).riddle) + ' ' + t(GATES_HINT) }
+  // An Orange Crew trial's first part, or Luana's buddy, before its battle
+  const first = gym.orange ? firstPartWords(gym) : null
+  if (first) return { text: first }
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
   if (!inBox(S.mon)) return cantBattle(gym.team)
   if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall(regionOf(gym)) + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
@@ -148,7 +154,9 @@ export async function startGym($, asked = null) {
   if (why) return why
   sendOut($, gym)
   if (gym.peak) return { text: t('You climb to the top of Mt. Silver. Red stands there, silent. {name} steps up.', { name: nameOf(S.mon) }) }
-  if (gym.trophy) return { text: t('You face Drake at the Orange League on Pummelo Island! {name} steps up.', { name: nameOf(S.mon) }) }
+  if (gym.trophy) return { text: t('You face Drake at the Orange League on Pummelo Island! {name} steps up, your Party behind it.', { name: nameOf(S.mon) }) }
+  if (gym.sea) return { text: t("You take Rudy's trial out on the water, on Lapras's back! {name} steps up.", { name: nameOf(S.mon) }) }
+  if (gym.double) return { text: t("Luana's double battle! {name} and {buddy} step up together.", { name: nameOf(S.mon), buddy: nameOf(doublePartner()) }) }
   if (gym.orange) return { text: t("You take {leader}'s trial on {place}! {name} steps up.", { leader: gym.leader, place: gym.island, name: nameOf(S.mon) }) }
   if (league) return { text: t('You face {trainer} at the Indigo Plateau! {name} steps up.', { trainer: titled(gym), name: nameOf(S.mon) }) }
   return { text: t('You challenge Leader {leader} of the {type}-type gym! {name} steps up.', { leader: gym.leader, type: gym.type, name: nameOf(S.mon) }) }
@@ -174,6 +182,7 @@ export function sendOut($, trainer) {
   // between battles meanwhile, starts its own.
   const run = isLeague(trainer) ? 'league' : trainer.tower !== undefined ? 'tower' : null
   if (!S.battleBefore || run === null || S.battleBefore.run !== run) S.battleBefore = { mon: S.mon, buddies: S.buddies.map((b) => b.name), run }
+  lineUp(trainer)
   S.backOffer = null
   S.wild = { ...newWild(foeFor(trainer, 0, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
   S.wanderTarget = null
@@ -198,6 +207,7 @@ export async function resumeBattle($) {
   if (S.wild || isDown()) return resumeLater()
   if (kept.challenger) S.challenger = kept.challenger
   S.battleBefore = kept.before ?? { mon: S.mon, buddies: S.buddies.map((b) => b.name), run: null }
+  lineUp(trainer)
   S.backOffer = null
   S.wild = { ...newWild(foeFor(trainer, kept.index, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
   S.wanderTarget = null
@@ -273,6 +283,9 @@ async function winOrange($, gym) {
     $.ui.invalidate('ui.render')
     return
   }
+  // Today's place kept first, so the journey leaves the island with the next day of work, as Oak
+  // says, even for a win on a new day's first turn
+  await stepRoute($, { quiet: true })
   // Read before the save, which ends the chapter, so Oak's word knows a ticket held from before
   const kept = ticketKept()
   await changeOrange($, (orange) => ({ ...orange, crew: { ...orange.crew, [gym.key]: { at: now, mon: S.mon } } }))
@@ -389,6 +402,9 @@ export async function grantGymTms($) {
 // the Plateau the run starts again.
 export async function loseGym($, name) {
   const gym = trainerOf(S.wild)
+  // Drake faces your whole Party: your mon that can't fight on gives its place to the next of it
+  const next = gym?.party && name === S.mon ? nextOfParty() : null
+  if (next) return stepIn($, name, next)
   S.wild = fleeingWild(S.wild, wildAt())
   showMoment(gym, false)
   panesChanged()
@@ -397,6 +413,36 @@ export async function loseGym($, name) {
   S.stats[name] = withHp(name, 1)
   await saveRecords($, [name])
   await closeLost($, gym, true)
+}
+
+// The side you field against Drake, fixed as his battle starts or goes on after a restart: the mon
+// on show and the Party after it, buddies walking beside left out, six at most, none fallen yet
+const SIX = 6
+function lineUp(trainer) {
+  S.partyFallen = []
+  S.partyRoster = trainer.party ? [S.mon, ...partyList().filter((mon) => mon !== S.mon && !S.buddies.some((b) => b.name === mon))].slice(0, SIX) : []
+}
+// Those of the side still to step in: fit to fight, neither on show nor fallen in this battle
+const partyFighters = () => S.partyRoster.filter((mon) => mon !== S.mon && !S.partyFallen.includes(mon) && switchable(mon))
+// Your side against Drake as balls: full for the mon on show and those still to step in, empty for
+// the rest
+const partyBalls = () => t('yours') + ' ' + S.partyRoster.map((mon) => (mon === S.mon || partyFighters().includes(mon) ? '●' : '○')).join(' ')
+// The next of your side to face Drake, or null
+const nextOfParty = () => partyFighters()[0] ?? null
+// Your mon that can't fight on against Drake stays at 1 HP and gives its place to the next of your
+// side, told; a wilful Pikachu that won't go back in its ball walks beside as a buddy, said too
+async function stepIn($, name, next) {
+  S.stats[name] = withHp(name, 1)
+  await saveRecords($, [name])
+  S.partyFallen = [...new Set([...S.partyFallen, name])]
+  toast($, t("{name} can't fight on! {next} steps in.", { name: nameOf(name), next: nameOf(next) }))
+  // A buddy stepping in is no longer a buddy, as a switch has it
+  if (buddyNamed(next)) await removeBuddies($, [next])
+  const refused = await showInstead($, next)
+  if (refused) toast($, refused)
+  gymSwitched()
+  panesChanged()
+  $.ui.invalidate('ui.render')
 }
 
 // What follows a battle lost, given up, or ended: the Plateau's run starts over, and one of
@@ -446,12 +492,13 @@ export function switchPick() {
 export const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name) && !isAway(name)
 function bestSwitch() {
   const able = (name) => name !== S.mon && switchable(name)
+  const hitsBy = (name) => trainerHits(trainerOf(S.wild), S.wild.mon, S.wild.level, { name, level: levelOf(name) })
   const ranked = partyList()
     .filter(able)
-    .map((name) => ({ name, level: levelOf(name), hits: foeHits(S.wild.mon, S.wild.level, name, levelOf(name)) }))
+    .map((name) => ({ name, level: levelOf(name), hits: hitsBy(name) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
   const best = ranked[0]
-  return best && best.hits < foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)) * SWITCH_GAIN ? best.name : null
+  return best && best.hits < hitsBy(S.mon) * SWITCH_GAIN ? best.name : null
 }
 
 // /pokemon switchrow [pictures|off], while debug is on: a trainer's battle in the pane shows the
@@ -534,7 +581,7 @@ export async function bringBack(command) {
 // The mon on show changed mid-battle: the leader's mon standing takes hits as the new one
 // deals them, its level as it came out
 export function gymSwitched() {
-  if (S.wild?.trainer) S.wild = { ...S.wild, hits: foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)), toldImmune: false }
+  if (S.wild?.trainer) S.wild = { ...S.wild, hits: trainerHits(trainerOf(S.wild), S.wild.mon, S.wild.level, { name: S.mon, level: levelOf(S.mon) }), toldImmune: false }
 }
 
 // /pokemon run in a trainer's battle gives it up, at the Plateau the run with it
@@ -614,7 +661,7 @@ function shownLeader() {
   const balls = fighting ? trainer.team.map((_, i) => (i < S.wild.trainer.index ? '○' : '●')).join(' ') : ''
   // At the Plateau, which of the run's trainers this is, like 2/5
   const roster = rosterIn(regionOf(trainer))
-  const step = fighting && isLeague(trainer) ? roster.indexOf(trainer) + 1 + '/' + roster.length : fighting && isStory(trainer) ? storyStep(trainer) : null
+  const step = fighting && isLeague(trainer) ? roster.indexOf(trainer) + 1 + '/' + roster.length : fighting && isStory(trainer) ? storyStep(trainer) : fighting && trainer.party ? partyBalls() : null
   return { trainer, fighting, moment, balls, step, motto }
 }
 

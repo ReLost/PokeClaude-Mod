@@ -106,7 +106,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/orange.js` | The Orange Islands chapter as saved, and whether you sail, know of the islands, or hold the ticket from before |
 | `hooks/routes-orange.js` | The twelve Orange Islands, appended to Kanto's places, and their sea lanes |
 | `hooks/gyms-orange.js` | The Orange Crew: four trials and Drake's Orange League |
-| `hooks/play/orange.js` | The chapter in play: Professor Ivy's call and each island's word on reaching it |
+| `hooks/play/orange.js` | The chapter in play: Professor Ivy's call, each island's word on reaching it, and the trials' first parts as you work |
 | `hooks/play/islands.js` | The chapter as loaded and saved, today's trial, and the Orange Crew's lines, apart from `play/orange.js` to keep out of the import cycle |
 | `hooks/play/orangenews.js` | Professor Oak's words of the Orange Islands |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |

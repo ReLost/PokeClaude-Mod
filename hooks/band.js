@@ -334,7 +334,7 @@ export function festiveBackdrop({ Box, Svg }) {
   if (!zoom) return []
   const pixels = bandRows() * 2
   const svg = onceATick('backdrop', pixels, () => {
-    const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, false)]
+    const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, 'backdrop')]
     return stamps.length === 0 ? null : pastSvg(stampsSvg(stamps, BACKDROP_COLUMNS, pixels))
   })
   if (svg === null) return []

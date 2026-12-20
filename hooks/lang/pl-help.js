@@ -23,7 +23,7 @@ export const PL_HELP = {
   "List its moves, or another mon's": "Wypisuje jego ruchy albo ruchy innego mona",
   "Throw your ball at the wild mon: a Poké Ball, a Great or Ultra Ball as the badges bring them": "Rzuca w dzikiego mona Pokéballem, a z odznakami Great albo Ultra Ballem",
   "Send the wild mon away, or give up a gym battle": "Odsyła dzikiego mona albo poddaje walkę w Sali",
-  "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter": "Wyzywa Lidera następnej Sali, gdy któryś z Twoich monów jest dość silny, a po ośmiu odznakach Elitarną Czwórkę; typy mają znaczenie",
+  "Challenge the next gym's leader, once one of your mons is strong enough, after eight badges the Elite Four, and while you sail the Orange Islands the island's trial; types matter": "Wyzywa Lidera następnej Sali, gdy któryś z Twoich monów jest dość silny, po ośmiu odznakach Elitarną Czwórkę, a podczas rejsu po Orange Islands próbę na wyspie; typy mają znaczenie",
   "Your gym badges, and the next gym. On the desktop it also opens the Gyms tab": "Twoje odznaki i następna Sala. Na desktopie otwiera też zakładkę Sale",
   'From Trainer Lv. 10, a rematch with a leader you beat, once a day each, for an item': 'Od poziomu trenera 10 rewanż z pokonanym Liderem, z każdym raz dziennie, za przedmiot',
   'From Trainer Lv. 10, the Battle Tower: battle after battle till one is lost; leave ends the run': 'Od poziomu trenera 10 Battle Tower: walka za walką, aż którąś przegrasz; leave kończy serię',

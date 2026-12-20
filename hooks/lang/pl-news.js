@@ -125,10 +125,14 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.5.1
+  'Trials of their own': 'Próby na swój sposób',
+  "🎯 What waits at sea asks more than a battle now, some of it done as you work, told in the Gyms tab once you're there.":
+    '🎯 To, co czeka na morzu, wymaga teraz czegoś więcej niż walki, częściowo podczas Twojej pracy, a zakładka Sale opowie o tym, gdy już tam dotrzesz.',
   // 1.5.0
   'A new chapter at sea': 'Nowy rozdział na morzu',
   "⛵ Once you are Kanto's Champion, a call comes from far to the south, and your journey sets sail for a while before Johto. A Champion who hasn't left for Johto yet gets the call too.":
-    '⛵ Gdy zdobędziesz tytuł mistrzowski Kanto, przyjdzie telefon z dalekiego południa i Twoja podróż wypłynie na jakiś czas, zanim ruszysz do Johto. Telefon dostaniesz też wtedy, gdy masz już ten tytuł, a do Johto jeszcze się nie wybierasz.',
+    '⛵ Gdy zdobędziesz tytuł mistrzowski Kanto, przyjdzie telefon z dalekiego południa i Twoja podróż wypłynie na jakiś czas, zanim ruszysz do Johto. Telefon dostaniesz też wtedy, gdy masz już ten tytuł, a do Johto jeszcze nie wyruszasz.',
   'Cozy mode sets the trip aside.': 'Tryb Cozy odkłada tę wyprawę na bok.',
   // 1.4.8
   'The workshop, true to life': 'Warsztat jak żywy',

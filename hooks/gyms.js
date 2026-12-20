@@ -122,8 +122,11 @@ const SCALED_GAP = 2
 export function foeFor(trainer, index, { name, level: fighterLevel, scaled = false }) {
   const [mon, base] = trainer.team[index]
   const level = scaled ? Math.max(base, fighterLevel - SCALED_GAP) : base
-  return { mon, variant: 'default', key: mon, tier: 'common', level, hits: foeHits(mon, level, name, fighterLevel), trainer: { key: trainer.key, index } }
+  return { mon, variant: 'default', key: mon, tier: 'common', level, hits: trainerHits(trainer, mon, level, { name, level: fighterLevel }), trainer: { key: trainer.key, index } }
 }
+// The hits a trainer's mon takes from the mon fighting it, as their trial has it for the Orange
+// Crew, its hitsTimes
+export const trainerHits = (trainer, mon, level, fighter) => foeHits(mon, level, fighter.name, fighter.level) * (trainer?.hitsTimes?.(fighter.name) ?? 1)
 
 // The hits a leader's mon at level takes from fighter at fighterLevel, Infinity when no
 // type of the fighter's can touch it

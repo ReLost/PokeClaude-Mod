@@ -1,4 +1,5 @@
 import { BUBBLE_SPAN } from './art.js'
+import { waitingPartner } from './gyms-orange.js'
 import { buddyBattleNeeds, buddyRows, buddyWildAt, visitedBuddy } from './buddy.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMNS } from './constants.js'
 import { SPRITES } from './frames.js'
@@ -125,8 +126,16 @@ export const edgeBehind = (side) => (side === 'left' ? homeX() : leadFloor())
 // The home mon's columns from its opaque left edge to the strip's right
 const homeSpan = () => SPRITES[S.mon].width + gapRightOf(S.mon) - idleBox(S.mon, S.variant).left
 
+// The pixel row your mon stands on, over Lapras's back while it rides
+export const leadGround = () => bandRows() * 2 - rideLift(scenePlace())
+
 // The strip columns a battle with this foe takes, beside the home mon at the strip's right
 const battleNeeds = (foe, foeVariant) => battleColumns(homeSpan(), idleBox(foe, foeVariant))
+// The columns left of the foe for the mon a double battle's leader has waiting, if any, and where
+// that mon stands: a gap left of the foe's body
+const WAITING_GAP = 2
+const waitingColumns = () => (waitingPartner() ? idleBox(waitingPartner(), 'default').right - idleBox(waitingPartner(), 'default').left + 1 + WAITING_GAP : 0)
+export const waitingX = (foeLeft) => foeLeft - WAITING_GAP - idleBox(waitingPartner(), 'default').right - 1
 
 // Nurse Joy's helper from your Box, out of Cozy mode and still yours, or null; the scene draws it
 // only in a lead's strip with the room for her longer counter, the room a heal asks for only where
@@ -163,7 +172,7 @@ export function baseStrip(room) {
   // down to fit, so a big foe stays whole however narrow the pane is, or grows
   const battleRoom = S.sceneFills ? Infinity : room
   if (isOnStage(S.wild) && isAtBuddy(S.wild) && visitedBuddy()) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), wildDrawn(S.wild), S.wild.variant), battleRoom))
-  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), battleRoom))
+  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant) + waitingColumns(), battleRoom))
   return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(room), room)) : strip
 }
 

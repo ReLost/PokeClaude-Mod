@@ -140,6 +140,8 @@ function followEvolution($, into, record) {
   delete S.stats[S.mon]
   S.stats[into] = record
   S.evolveDue = null
+  // Drake's battle goes on with it under its new name
+  S.partyRoster = S.partyRoster.map((mon) => (mon === S.mon ? into : mon))
   S.mon = into
   gymSwitched()
   if (wasHome) S.x = homeX()

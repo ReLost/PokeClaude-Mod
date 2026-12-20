@@ -929,7 +929,13 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - On Tangelo Island Jessie and James are after a young Lapras, and on Mandarin Island North Butch and Cassidy hypnotize the island's mons, both story beats of their own, open on a trip there too if missed; from Mikan Island on Lapras waits at each shore, and on reaching a new island your mon rides its back over the sea for a minute, the band growing to hold them.
 - The Orange Crew (hooks/gyms-orange.js) hold four trials, Cissy on Mikan, Danny on Navel, Rudy on Trovita, and Luana on Kumquat, then Drake's Orange League on Pummelo: the journey stays on a trial's island until it is won, its leader taking the Challenge button's place as Red does on Mt. Silver, from the Gyms tab's 🍊 Orange Crew section (🏝️ Take the trial, or 🏆 Face Drake) or `/pokemon gym`, once a mon of yours is at Lv. 55; a run of the Indigo Plateau under way goes first.
 - Each trial won gives its badge and a Rare Candy; Drake's six give the Winner's Trophy, Lapras joining your Box at Lv. 40 unless a Lapras of yours is there already, Oak's word, and the S.S. Aqua Ticket told as a key item, the journey coming home to Route 1 the next day. A Champion told of Johto before 1.5.0 keeps the ticket, but sets off only once the islands are behind them (`/pokemon johto` says so).
-- The chapter is saved under `orange` as `{ set, ivy, arrived, crew }`: the day you set sail, when Ivy gave the GS Ball, the islands reached, and each trial won with when and by which mon.
+- Each trial has its own way (1.5.1), told under the Orange Crew in the Gyms tab:
+  - Cissy: target practice first. Each answered turn on Mikan, once its word is told, your best Water mon fit for it (not fainted, healing, or at Oak's Lab; Lapras at Lv. 40 with none) shoots one of five buoys, hitting more often the higher its level; the battle opens after the fifth shot, and each hit takes 6% off the hits her mons take.
+  - Danny: the climb first, a step up Navel's peak with each answered turn once its word is told, ten to the summit, drawn as the peak with its path lit as far as you've come; the battle opens at the top.
+  - Rudy: fought out at sea, your mon on Lapras's back; Electric and Grass mons take his mons down in 20% fewer hits, Fire ones in 25% more, each of a mon's types counted.
+  - Luana: a double battle. It needs a buddy fit to fight, and the buddy helping joins every move of your mon as a combo, told once; her next mon waits left of the one out, the battle's strip widened for it. The foes still come one at a time.
+  - Drake: your side is fixed as his battle starts (or goes on after a restart): the mon on show and your Party after it, buddies aside, six at most. When your mon can't fight on, it stays at 1 HP and the next of that side not yet down steps in; Drake's row shows your side as balls. The battle is lost only when none is left.
+- The chapter is saved under `orange` as `{ set, ivy, arrived, crew, stages }`: the day you set sail, when Ivy gave the GS Ball, the islands reached, each trial won with when and by which mon, and from 1.5.1 the trials' first parts, Cissy's `{ shots, hits }` and Danny's `{ steps }`, a save from before them starting at nothing.
 - Cozy mode sets the islands aside, as it does Johto.
 
 ### People along the way
@@ -1959,7 +1965,7 @@ Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only 
 
 ### `/pokemon johto`, `/pokemon johto go`, `/pokemon johto intro`, `/pokemon johto <mon>`
 
-- Once you're the Orange League's Champion (from 1.5.0; a Kanto Champion told of Johto before keeps it), the S.S. Aqua Ticket is yours, and Johto is put in front of you till you set off:
+- Once you're the Orange League's Champion (from 1.5.0; a Kanto Champion told of Johto before keeps it, once the islands are behind them), the S.S. Aqua Ticket is yours, and Johto is put in front of you till you set off:
   - a banner atop the Gyms tab, in a double gold frame, its title on gold and the S.S. Aqua at sea under it, rocking as its waves roll by, with Professor Elm's word and the button that opens the Johto tab;
   - a gold bar atop the desktop's pane, ⛵ beside Johto over its waiting, Elm's word wrapping beside them, or on a row of its own under them where a narrow pane leaves it under 24 columns, its ⛵ Open Johto, in a gold frame, opening the Johto tab, where you set off, as Professor Oak's word of Johto's does, till you set off or close it with its ✕, closed in every session;
   - Professor Oak's word of it, once a save, his button opening the Johto tab, where you set off.

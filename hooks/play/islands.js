@@ -4,8 +4,9 @@
 // chapter, so the battles that read it don't import the steps.
 
 import { orangeLeader, ORANGE_CREW } from '../gyms-orange.js'
-import { crewWon, orangeOf, sailing, trialHolds } from '../orange.js'
+import { CISSY_SHOTS, crewWon, DANNY_STEPS, orangeOf, sailing, stageDone, trialHolds } from '../orange.js'
 import { nameOf } from '../records.js'
+import { isFainted } from '../status.js'
 import { journeyRegion, realPlaceIndex, ROUTES } from '../routes.js'
 import { S } from '../state.js'
 import { bySurface } from '../surface.js'
@@ -34,9 +35,41 @@ export function islandToday() {
 
 // The leader of the trial on today's island, still to win, or null
 export const trialFoe = () => (trialHolds(islandToday()) ? orangeLeader(islandToday().trial) : null)
-// How a trial, or Drake's League, is taken on, after a space
-export const trialHow = (foe) =>
-  ' ' + (foe.trophy ? t(bySurface('The Face Drake button in the Gyms tab takes him on.', '/pokemon gym takes him on.')) : t(bySurface('The Take the trial button in the Gyms tab takes it on.', '/pokemon gym takes it on.')))
+// How a trial, or Drake's League, is taken on, after a space: its first part while it lasts,
+// Luana's buddy while you have none, then its button or command
+export const trialHow = (foe) => ' ' + (firstPartWords(foe) ?? takeOnWords(foe))
+// The buddy fit to fight beside your mon in Luana's double battle, or null
+export const doublePartner = () => S.buddies.find((b) => !isFainted(b.name))?.name ?? null
+// What holds a trial's battle back, or null: Cissy's target practice or Danny's climb still to do,
+// with how far it has come, or no buddy for Luana's double battle
+export function firstPartWords(foe) {
+  if (foe.key === 'cissy' && !stageDone('cissy')) return t('Target practice comes first: your best Water mon takes a shot with each answer, {n} of {all} so far.', { n: S.orange.stages.cissy.shots, all: CISSY_SHOTS })
+  if (foe.key === 'danny' && !stageDone('danny')) return t("The climb up Navel Island's peak comes first, a step with each answer: {pct}% of the way so far.", { pct: Math.round((100 * S.orange.stages.danny.steps) / DANNY_STEPS) })
+  if (foe.double && !doublePartner()) return t(bySurface("Luana's is a double battle: pick a buddy in the Party tab first.", "Luana's is a double battle: /pokemon buddy <mon> picks one first."))
+  return null
+}
+const takeOnWords = (foe) =>
+  (foe.trophy ? t(bySurface('The Face Drake button in the Gyms tab takes him on.', '/pokemon gym takes him on.')) : t(bySurface('The Take the trial button in the Gyms tab takes it on.', '/pokemon gym takes it on.')))
+
+// How a trial is taken on, after a space, by your best mon's level and the region of a run of a
+// Plateau under way if any: the run first, the level it asks, or its first part or button
+export const takeOnWhen = (foe, topLevel, running) =>
+  running
+    ? ' ' + t('The Indigo Plateau run under way comes first.')
+    : topLevel < foe.opensAt
+      ? ' ' + t('{leader} takes on a trainer with a mon at Lv. {level} or more.', { leader: foe.leader, level: foe.opensAt })
+      : trialHow(foe)
+
+// What makes the trial of the day more than a battle, in a line of its own: Cissy's targets hit,
+// the climb done, the sea, the double battle, or Drake's six against six
+function trialWay(foe) {
+  if (foe.stage === 'targets' && stageDone('cissy')) return ['🎯 ' + t("Target practice: {hits} of {shots} hit. Each hit wears Cissy's mons in the battle.", { hits: S.orange.stages.cissy.hits, shots: CISSY_SHOTS })]
+  if (foe.stage === 'climb' && stageDone('danny')) return ['⛰️ ' + t("You're at the top of Navel Island's peak.")]
+  if (foe.sea) return ['🌊 ' + t("Rudy's trial is fought out on the water: Electric and Grass mons wear his team faster there, Fire ones slower.")]
+  if (foe.double) return ['👥 ' + t('A double battle: your buddy joins every move of your mon.')]
+  if (foe.party) return ['⚾ ' + t("Your Party fights by turns, six at most: when one can't fight on, the next steps in. Buddies cheer them on.")]
+  return []
+}
 
 // The Orange Crew as the Gyms tab and /pokemon gyms tell them, by your best mon's level and the
 // region of a run of a Plateau under way if any: the trial today and how to take it on, or the
@@ -51,12 +84,7 @@ export function orangeLines(topLevel, running) {
   }
   if (foe) {
     const today = foe.trophy ? t("{leader} waits for you at the Orange League on {place} today.", { leader: foe.leader, place: foe.island }) : t('{leader} waits on {place} for your trial today.', { leader: foe.leader, place: foe.island })
-    const how = running
-      ? ' ' + t('The Indigo Plateau run under way comes first.')
-      : topLevel < foe.opensAt
-        ? ' ' + t('{leader} takes on a trainer with a mon at Lv. {level} or more.', { leader: foe.leader, level: foe.opensAt })
-        : trialHow(foe)
-    return [(foe.trophy ? '🏆 ' : '🏝️ ') + today + how]
+    return [(foe.trophy ? '🏆 ' : '🏝️ ') + today + takeOnWhen(foe, topLevel, running), ...trialWay(foe)]
   }
   return ['🏝️ ' + t(left.trophy ? 'Next: the Orange League, {leader} on {place}.' : 'Next: {leader} on {place}.', { leader: left.trophy && !S.orange.arrived.includes(left.island) ? '???' : left.leader, place: left.island })]
 }

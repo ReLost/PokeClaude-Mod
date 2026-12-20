@@ -447,7 +447,7 @@ export const HELP = [
     ['moves [mon]', 'List its moves, or another mon\'s'],
     ['catch', 'Throw your ball at the wild mon: a Poké Ball, a Great or Ultra Ball as the badges bring them'],
     ['run', 'Send the wild mon away, or give up a gym battle'],
-    ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter"],
+    ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, after eight badges the Elite Four, and while you sail the Orange Islands the island's trial; types matter"],
     ['gyms', 'Your gym badges, and the next gym. On the desktop it also opens the Gyms tab'],
     ['rematch [name]', 'From Trainer Lv. 10, a rematch with a leader you beat, once a day each, for an item'],
     ['tower [leave]', 'From Trainer Lv. 10, the Battle Tower: battle after battle till one is lost; leave ends the run'],

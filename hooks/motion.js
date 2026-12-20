@@ -6,7 +6,7 @@ import {
   YUM_TICKS,
 } from './constants.js'
 import { SPRITES } from './frames.js'
-import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadWild, workTurnX } from './layout.js'
+import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadGround, leadWild, workTurnX } from './layout.js'
 import { activeEvent } from './events.js'
 import { DOZE_STAGE, isDozing, SLOW_STAGE, stepYawn } from './fatigue.js'
 import { IDLE_MOVE_TICKS, stepIdleMove } from './idlemoves.js'
@@ -104,7 +104,7 @@ export function pet() {
     S.hopStart = S.tick
   }
   S.petUntil = S.tick + PET_TICKS
-  S.hearts.push(...newHearts(S.x, SPRITES[S.mon].width, bandRows() * 2 - 6))
+  S.hearts.push(...newHearts(S.x, SPRITES[S.mon].width, leadGround() - 6))
 }
 
 // The hearts a pet sends up, one after the other, around a sprite width wide at x, from

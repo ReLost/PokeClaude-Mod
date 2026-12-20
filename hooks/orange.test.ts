@@ -4,7 +4,11 @@ import { ORANGE_CREW } from './gyms-orange.js'
 import { hasKey, KEY_ITEMS, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { xpAt } from './levels.js'
 import { mapSpots } from './map-art.js'
-import { orangeOf } from './orange.js'
+import { orangeOf, rideLift, ticketKept } from './orange.js'
+import { foggedDetails } from './ahead.js'
+import { orangeLeader } from './gyms-orange.js'
+import { foeHits, trainerHits } from './gyms.js'
+import { trialHow } from './play/islands.js'
 import { ORANGE_ISLANDS } from './routes-orange.js'
 import { daysBetween, KANTO_COUNT, placeAfter, placesOf, ROUTES, tourCountOf, tourPlaces } from './routes.js'
 import { S } from './state.js'
@@ -115,6 +119,13 @@ test("the S.S. Aqua Ticket comes with the Winner's Trophy, a Champion told of Jo
     S.league = { next: 0, run: [], fame: [{ at: 1, team: ['mewtwo'] }] }
     S.johtoTold = false
     withOrange(null, () => expect([...keyItemsHeld().map((item) => item.name), ...keyItemsComing()].join()).not.toContain('Aqua'), true)
+    // Nor is Ivy's GS Ball shown in Cozy mode
+    withOrange(SAILING, () => expect(keyItemsHeld().map((item) => item.name)).not.toContain('GS Ball'), true)
+    // A Champion told of Johto the very day the call came keeps the ticket; one told later earned it
+    S.johtoTold = SAILING.set
+    withOrange(SAILING, () => expect(ticketKept()).toBe(true))
+    S.johtoTold = dayKey(NOON)
+    withOrange(SAILING, () => expect(ticketKept()).toBe(false))
   } finally {
     Object.assign(S, before)
   }
@@ -138,7 +149,12 @@ test('in Cozy mode no call comes and the islands stay unknown', { timeoutMs: 600
 test("on Mikan Island /pokemon gym takes on Cissy's trial; won, it gives the Coral-Eye Badge and a Rare Candy", { timeoutMs: 300000 }, async ($, on) => {
   const saved = champion('mewtwo', 100, island('Mikan Island'), { orange: { ...SAILING, arrived: [...SAILING.arrived, 'Mikan Island'] } })
   const { toasts, clock } = await started($, on, saved)
-  expect(await run($, 'gyms')).toContain('Cissy waits on Mikan Island for your trial today.')
+  expect(await run($, 'gyms')).toContain('Cissy waits on Mikan Island for your trial today. Target practice comes first')
+  expect(await run($, 'gym')).toBe('Target practice comes first: your best Water mon takes a shot with each answer, 0 of 5 so far.')
+  await workUntil($, clock, () => saved.orange?.stages?.cissy?.shots === 5, 10)
+  expect(saved.orange.stages.cissy.hits).toBeLessThanOrEqual(5)
+  expect(toasts.some((x) => x.startsWith('🎯 Target practice over: '))).toBe(true)
+  expect(await run($, 'gyms')).toContain('🎯 Target practice: ')
   expect(await run($, 'gym')).toBe("You take Cissy's trial on Mikan Island! Mewtwo steps up.")
   await workUntil($, clock, () => Boolean(saved.orange?.crew?.cissy), 120)
   await clock.advance(1600)
@@ -152,7 +168,7 @@ test('beating Drake on Pummelo Island wins the Orange League, and the young Lapr
   const saved = champion('mewtwo', 100, island('Pummelo Island'), { orange: { ...SAILING, arrived, crew: structuredClone(TRIALS_WON) } })
   saved.stats.lapras = { xp: xpAt(20), caught: true, guest: true, food: FULL, happiness: FULL }
   const { toasts, clock } = await started($, on, saved)
-  expect(await run($, 'gym')).toBe('You face Drake at the Orange League on Pummelo Island! Mewtwo steps up.')
+  expect(await run($, 'gym')).toBe('You face Drake at the Orange League on Pummelo Island! Mewtwo steps up, your Party behind it.')
   await workUntil($, clock, () => Boolean(saved.orange?.crew?.drake), 200)
   await clock.advance(1600)
   expect(saved.orange.crew.drake).toMatchObject({ mon: 'mewtwo' })
@@ -202,4 +218,91 @@ test("the call on a new day's first session waits for today's Kanto place, so th
   expect(saved.route).toEqual({ index: 11, day: today })
   expect(saved.orange?.set).toBe(today)
   expect(saved.orange?.arrived).toEqual([])
+})
+
+test('the trials saved before 1.5.1 start their first parts at nothing, and counts out of range are kept to theirs', () => {
+  expect(orangeOf(SAILING).stages).toEqual({ cissy: { shots: 0, hits: 0 }, danny: { steps: 0 } })
+  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 9, hits: 7 }, danny: { steps: -3 } } }).stages).toEqual({ cissy: { shots: 5, hits: 5 }, danny: { steps: 0 } })
+  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 2, hits: 4 }, danny: { steps: 'x' } } }).stages).toEqual({ cissy: { shots: 2, hits: 2 }, danny: { steps: 0 } })
+})
+
+test("Cissy's mons take fewer hits for each target hit, and on the water Rudy's take fewer from Electric and Grass, more from Fire", () => {
+  const cissy = orangeLeader('cissy')
+  const rudy = orangeLeader('rudy')
+  const fighter = { name: 'mewtwo', level: 100 }
+  const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-9)
+  withOrange({ ...SAILING, stages: { cissy: { shots: 5, hits: 5 } } }, () => {
+    near(trainerHits(cissy, 'seadra', 56, fighter), foeHits('seadra', 56, 'mewtwo', 100) * 0.7)
+  })
+  withOrange(SAILING, () => expect(trainerHits(cissy, 'seadra', 56, fighter)).toBe(foeHits('seadra', 56, 'mewtwo', 100)))
+  near(trainerHits(rudy, 'starmie', 60, { name: 'pikachu', level: 60 }), foeHits('starmie', 60, 'pikachu', 60) * 0.8)
+  near(trainerHits(rudy, 'starmie', 60, { name: 'charizard', level: 60 }), foeHits('starmie', 60, 'charizard', 60) * 1.25)
+  expect(trainerHits(rudy, 'starmie', 60, { name: 'mewtwo', level: 60 })).toBe(foeHits('starmie', 60, 'mewtwo', 60))
+})
+
+test("Danny's battle waits at the top of Navel Island's peak, a step up with each answer", { timeoutMs: 120000 }, async ($, on) => {
+  const arrived = [...SAILING.arrived, 'Mikan Island', 'Mandarin Island North', 'Sunburst Island', 'Pinkan Island', 'Grapefruit Islands', 'Navel Island']
+  const saved = champion('mewtwo', 100, island('Navel Island'), { orange: { ...SAILING, arrived, crew: { cissy: { at: 1, mon: 'mewtwo' } } } })
+  const { toasts, clock } = await started($, on, saved)
+  expect(await run($, 'gym')).toBe("The climb up Navel Island's peak comes first, a step with each answer: 0% of the way so far.")
+  await workUntil($, clock, () => saved.orange?.stages?.danny?.steps === 4, 10)
+  expect(await run($, 'gyms')).toContain('40% of the way so far.')
+  await workUntil($, clock, () => saved.orange?.stages?.danny?.steps === 10, 10)
+  expect(toasts).toContain("⛰️ You're at the top of Navel Island's peak! Danny waits for your battle. /pokemon gym takes it on.")
+  expect(await run($, 'gyms')).toContain("⛰️ You're at the top of Navel Island's peak.")
+  expect(await run($, 'gym')).toBe("You take Danny's trial on Navel Island! Mewtwo steps up.")
+})
+
+test("Luana's double battle waits for a buddy, and Rudy's is fought on Lapras's back", { timeoutMs: 120000 }, async ($, on) => {
+  const arrived = ORANGE_ISLANDS.slice(0, 10).map((p) => p.name)
+  const before = { cissy: { at: 1, mon: 'mewtwo' }, danny: { at: 1, mon: 'mewtwo' } }
+  const saved = champion('mewtwo', 100, island('Trovita Island'), { orange: { ...SAILING, arrived, crew: before } })
+  const { clock } = await started($, on, saved)
+  expect(await run($, 'gyms')).toContain("🌊 Rudy's trial is fought out on the water")
+  expect(await run($, 'gym')).toBe("You take Rudy's trial out on the water, on Lapras's back! Mewtwo steps up.")
+  await workUntil($, clock, () => Boolean(saved.orange?.crew?.rudy), 200)
+  expect(saved.orange.crew.rudy).toBeTruthy()
+  // Out of the plugin's own state: the sea under Rudy's battle, and Luana's words with no buddy
+  const kept = { wild: S.wild, route: S.route, buddies: S.buddies }
+  try {
+    withOrange({ ...SAILING, arrived, crew: before }, () => {
+      S.wild = { trainer: { key: 'rudy', index: 0 }, phase: 'battle' }
+      expect(rideLift(ROUTES[island('Trovita Island')])).toBe(18)
+      S.wild = null
+      expect(rideLift(ROUTES[island('Trovita Island')])).toBe(0)
+    })
+    withOrange({ ...SAILING, arrived, crew: { ...before, rudy: { at: 1, mon: 'mewtwo' } } }, () => {
+      S.route = { index: island('Kumquat Island'), day: today }
+      S.buddies = []
+      expect(trialHow(orangeLeader('luana'))).toBe(" Luana's is a double battle: pick a buddy in the Party tab first.")
+    })
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test("against Drake a mon that can't fight on gives its place to the next of the Party", { timeoutMs: 300000 }, async ($, on) => {
+  const arrived = ORANGE_ISLANDS.map((p) => p.name)
+  const saved = champion('magikarp', 60, island('Pummelo Island'), { orange: { ...SAILING, arrived, crew: structuredClone(TRIALS_WON) } })
+  saved.stats.magikarp.hp = { value: 1, at: NOON }
+  saved.stats.mewtwo = { xp: xpAt(100), caught: true, food: FULL, happiness: FULL }
+  const { toasts, clock } = await started($, on, saved)
+  expect(await run($, 'gym')).toBe('You face Drake at the Orange League on Pummelo Island! Magikarp steps up, your Party behind it.')
+  await workUntil($, clock, () => Boolean(saved.orange?.crew?.drake), 300)
+  await clock.advance(1600)
+  expect(toasts).toContain("Magikarp can't fight on! Mewtwo steps in.")
+  expect(saved.orange.crew.drake).toBeTruthy()
+})
+
+test("an island sailed past is one a trip takes you back to, the islands still ahead wait on their trials", () => {
+  const kept = S.route
+  try {
+    withOrange({ ...SAILING, arrived: [...SAILING.arrived, 'Mikan Island', 'Mandarin Island North', 'Sunburst Island'], crew: { cissy: { at: 1, mon: 'mewtwo' } } }, () => {
+      S.route = { index: island('Sunburst Island'), day: today }
+      expect(foggedDetails(island('Tangelo Island')).notes[0]).toBe('The journey sailed here once; a trip takes you back.')
+      expect(foggedDetails(island('Kumquat Island')).notes[0]).toBe('The journey comes here once the trials before it are won.')
+    })
+  } finally {
+    S.route = kept
+  }
 })

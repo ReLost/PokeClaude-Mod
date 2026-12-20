@@ -81,7 +81,7 @@ function journeyWhen(i, region) {
 // Champion, an island behind a trial still to win or sailed once already, or a Kanto place while
 // you sail the Orange Islands
 function farWords(place) {
-  if (place.orange) return sailing() ? t('The journey comes here once the trials before it are won.') : t('The journey sailed here once; a trip takes you back.')
+  if (place.orange) return sailing() && !S.orange.arrived.includes(place.name) ? t('The journey comes here once the trials before it are won.') : t('The journey sailed here once; a trip takes you back.')
   return sailing() ? t('The journey comes here after the Orange Islands.') : t("The journey comes here once you are Johto's Champion.")
 }
 

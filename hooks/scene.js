@@ -18,7 +18,7 @@ import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
 import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
-  bandRows, bandZoom, centerHelperName, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, helperFits, leadWild, sceneColumns, stripColumns, wildAt,
+  bandRows, bandZoom, centerHelperName, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, helperFits, leadWild, sceneColumns, stripColumns, waitingX, wildAt,
 } from './layout.js'
 import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
@@ -33,8 +33,9 @@ import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaki
 import { bobberStamps } from './fishing.js'
 import { walkStamps } from './trainerwalk.js'
 import { pastAt, pastStamps, scenePlace } from './past-art.js'
-import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
-import { islandRide, laprasFerries, rideLift } from './orange.js'
+import { moodStamps, placeSky, sceneryStamp, SHORE_AT } from './scenery.js'
+import { CISSY_SHOTS, crewWon, DANNY_STEPS, laprasFerries, onLapras, rideLift } from './orange.js'
+import { waitingPartner } from './gyms-orange.js'
 import { kurtOpen, treeAt } from './apricorns.js'
 import { notedBall, ordinal } from './texts.js'
 import { t } from './i18n.js'
@@ -1024,28 +1025,93 @@ function buddyDrawn(m, rows, asleep) {
 // Today's place behind a scene columns wide and pixels tall, the margin left of it given: its
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
 // sky all day; the moon in it, and the Apricorn tree of a place with one once they are yours, only
-// in the lead's scene
-export function placeStamps(columns, pixels, margin, lead) {
+// in the lead's scene. The role says whose: 'lead', a buddy's 'row', or the desktop band's
+// 'backdrop' left of the scene, which shows an island's open sea, so its beach isn't drawn twice.
+export function placeStamps(columns, pixels, margin, role) {
+  const lead = role === 'lead'
   const place = scenePlace()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, lead, placeSky(S.nowMs))
   const tree = lead && place && kurtOpen() ? treeAt(place.name) : null
   // Riding Lapras to an island, the open sea instead of its beach
-  const kind = rideLift(place) > 0 ? 'water' : place?.kind
+  const kind = rideLift(place) > 0 || (role === 'backdrop' && place?.kind === 'beach') ? 'water' : place?.kind
   const ferry = lead && place?.orange && laprasFerries() ? laprasStamps(columns, pixels) : []
-  return [...mood, ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
+  const trial = lead && place?.trial && kind === 'beach' ? trialStamps(place.trial, columns, pixels) : []
+  return [...mood, ...trial, ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
+}
+
+// A trial's props on its island till it's won, in front of Lapras waiting, in the strip's columns:
+// Cissy's buoys just off the shore, a splash for each one hit, and Water Gun's arc a moment after a
+// shot; Danny's peak on the sand with its path lit up its flank as far as you've climbed, and its
+// flag; and Luana's next mon waiting left of the one she has out, in the room layout.js keeps for it
+const TRIAL_INKS = {
+  dark: { r: 0xd04040, w: 0xf0f0f0, b: 0x5a4030, s: 0xbfe6ff, m: 0x6a6258, n: 0xf2f2f2, d: 0xf0e070, e: 0x2e2a28, f: 0xe04848, p: 0xdddddd },
+  light: { r: 0xd04040, w: 0x9a9a9a, b: 0x7a5a40, s: 0x4a8ad0, m: 0xa89c8c, n: 0xc8d0dc, d: 0xb08a30, e: 0x8a8078, f: 0xe04848, p: 0x707070 },
+}
+const trialInks = () => TRIAL_INKS[S.ink === INKS.light ? 'light' : 'dark']
+const BUOY = ['.r.', 'rwr', '.r.', 'bbb']
+const SPLASH = ['s.s.s', '.sss.', 's.s.s']
+const WATER_GUN = ['....ssss....', '..ss....ss..', '.s........s.', 's..........s']
+const FLAG = ['.f.', 'fff', '.p.', '.p.']
+const SHOT_TICKS = 2000 / TICK_MS
+const PEAK_LEFT = 14
+const PATH_DOTS = 8
+function trialStamps(key, columns, pixels) {
+  if (crewWon(key)) return []
+  if (key === 'cissy') return targetStamps(columns, pixels)
+  if (key === 'danny') return peakStamps(columns, pixels)
+  if (key === 'luana') return partnerStamps(pixels)
+  return []
+}
+function targetStamps(columns, pixels) {
+  const { shots, hits } = S.orange.stages.cissy
+  const from = Math.floor(columns * SHORE_AT) + 3
+  const spots = Array.from({ length: CISSY_SHOTS }, (_, k) => from + k * 6).filter((x) => x + 5 <= columns)
+  const inks = trialInks()
+  const props = spots.map((x, k) => stamp(x, pixels - 6 - (k % 2) * 3, k < hits ? SPLASH : BUOY, inks))
+  const shot = S.trialShotAt !== null && S.tick - S.trialShotAt < SHOT_TICKS && shots > 0 && spots.length > 0
+  return [...props, ...(shot ? [stamp(Math.max(0, spots[0] - WATER_GUN[0].length), pixels - 18, WATER_GUN, inks)] : [])]
+}
+// The peak as tall as the band allows, and narrow enough to end before Lapras waiting at the shore
+function peakStamps(columns, pixels) {
+  const room = Math.min(columns, homeXOf(S.mon) - SPRITES.lapras.width - SHORE_LAPRAS_GAP) - PEAK_LEFT - 1
+  const tall = Math.min(pixels - 6, 24, Math.floor(room / 3))
+  if (tall < 8) return []
+  const flank = (y) => Math.floor(tall * 1.5) - Math.floor(y * 1.5)
+  const rows = Array.from({ length: tall }, (_, y) => '.'.repeat(flank(y)) + (y < 4 ? 'n' : 'm').repeat(Math.floor(y * 1.5) * 2 + 1) + '.'.repeat(flank(y)))
+  const top = pixels - 2 - tall
+  const climbed = S.orange.stages.danny.steps / DANNY_STEPS
+  // Each dot a step higher up the left flank, just inside it
+  const path = Array.from({ length: PATH_DOTS }, (_, k) => {
+    const y = tall - 1 - Math.floor(((k + 1) * tall) / (PATH_DOTS + 1))
+    return { x: PEAK_LEFT + flank(y) + 1, y: top + y, lit: (k + 1) / PATH_DOTS <= climbed }
+  })
+  const inks = trialInks()
+  return [
+    ...path.map(({ x, y, lit }) => stamp(x, y, [lit ? 'd' : 'e'], inks)),
+    stamp(PEAK_LEFT + Math.floor(tall * 1.5) - 1, top - FLAG.length, FLAG, inks),
+    stamp(PEAK_LEFT, top, rows, inks),
+  ]
+}
+function partnerStamps(pixels) {
+  const partner = S.wild?.phase === 'battle' ? waitingPartner() : null
+  const sprite = partner && SPRITES[partner]
+  if (!sprite) return []
+  const x = waitingX(foeX(S.wild, wildAt()) + idleBox(foeName(), S.wild.variant).left)
+  return x < 0 ? [] : [stamp(x, pixels - sprite.height, sprite.variants.default.idle[0].rows, COLORS[partner].default)]
 }
 
 // Lapras, your ferry while you sail the Orange Islands, up to its shell: carrying your mon, under
-// it and within the strip, or waiting left of where your mon rests, only where it fits whole
+// it and within the strip, reaching an island or in Rudy's trial on the water, or waiting left of where your mon rests, only where it fits whole
 // there, beside your mon and under the band's top
 const LAPRAS_SHOWN_ROWS = 19
 const SHORE_LAPRAS_GAP = 2
 function laprasStamps(columns, pixels) {
   const { width, variants } = SPRITES.lapras
   const shore = homeXOf(S.mon) - width - SHORE_LAPRAS_GAP
-  if (!islandRide() && (shore < 0 || pixels < LAPRAS_SHOWN_ROWS)) return []
-  const x = islandRide() ? Math.max(0, Math.min(columns - width, S.x + Math.floor((SPRITES[S.mon].width - width) / 2))) : shore
+  // Waiting at the shore, it keeps out of the way of a foe that comes to your mon
+  if (!onLapras() && (shore < 0 || pixels < LAPRAS_SHOWN_ROWS || isOnStage(leadWild()))) return []
+  const x = onLapras() ? Math.max(0, Math.min(columns - width, S.x + Math.floor((SPRITES[S.mon].width - width) / 2))) : shore
   return [stamp(x, pixels - LAPRAS_SHOWN_ROWS, variants.default.idle[0].rows.slice(0, LAPRAS_SHOWN_ROWS), COLORS.lapras.default)]
 }
 
@@ -1117,7 +1183,7 @@ export function buddyFrame(b) {
 // A buddy's decorations of its own, apart from the lead's and the other buddies'
 function rowDecorations(b, columns, pixels) {
   const salt = 2 + S.buddies.indexOf(b)
-  return [...festiveStamps(columns, pixels, S.tick, S.nowMs, { upTo: columns, salt }), ...placeStamps(columns, pixels, 0, false)]
+  return [...festiveStamps(columns, pixels, S.tick, S.nowMs, { upTo: columns, salt }), ...placeStamps(columns, pixels, 0, 'row')]
 }
 
 // A buddy's row with the buddy in its ball, or over in the lead's strip to play: its
@@ -1270,7 +1336,7 @@ export function frameNow(full = false) {
   // The trail of a mighty mon behind what lies on the ground and the balls, in front of the
   // scenery; on a shrunk band in blocks the shrink keeps, still behind the mon
   const trail = trailStamps(S.trail, (speck) => [speck.x, rows * 2 - 1 - speck.lift], shrunk ? 2 * Math.ceil(1 / zoom.scale) - 1 : 1)
-  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...pastStamps(rows * 2, crewFloor()), ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
+  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...pastStamps(rows * 2, crewFloor()), ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, 'lead'), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null

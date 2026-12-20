@@ -144,10 +144,15 @@ export const S = {
   mapRegion: null,
   // The Orange Islands chapter, as orange.js keeps it under orange, and whether Professor Oak told
   // of Johto, as a Champion from before the islands was, the S.S. Aqua Ticket theirs since
-  orange: { set: null, ivy: null, arrived: [], crew: {} },
+  orange: { set: null, ivy: null, arrived: [], crew: {}, stages: { cissy: { shots: 0, hits: 0 }, danny: { steps: 0 } } },
   johtoTold: false,
   // Till when your mon rides Lapras to a new island, in this session
   islandRideUntil: 0,
+  // The tick of the last shot at Cissy's targets, for Water Gun's arc a moment after it
+  trialShotAt: null,
+  // Your side in Drake's six against six, fixed as it starts, and those of it fallen so far
+  partyRoster: [],
+  partyFallen: [],
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
   // The Pokédex tab's legends shown, the Legend Radar's, saved

@@ -18,7 +18,7 @@ import { KURT_BALLS } from './apricorns.js'
 
 const badges = () => Object.keys(S.gyms).length
 // Ivy's GS Ball in your Bag: given on Valencia Island, and Kurt not met in Azalea Town nor called
-const ivyBallHeld = () => S.orange.ivy !== null && S.celebi.kurtAt === null && S.celebi.metAt === null && !touredJohto('Azalea Town')
+const ivyBallHeld = () => !S.cozy && S.orange.ivy !== null && S.celebi.kurtAt === null && S.celebi.metAt === null && !touredJohto('Azalea Town')
 
 // The ball thrown: the Poké Ball, the Great Ball with the second badge, the Ultra Ball with
 // the fifth, each holding a mon that much better. Each has its top's color and a second
