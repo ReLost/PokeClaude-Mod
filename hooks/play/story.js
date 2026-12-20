@@ -50,7 +50,7 @@ export async function storyEncounter($, now) {
   return jj && fits(jj) ? jj : null
 }
 
-// The story's ghost to meet at today's places, as a wild mon's pick, or null
+// The story's spirit to meet at today's places, a ghost or the Crystal Onix, as a wild mon's pick, or null
 export function spiritPick() {
   if (!storyOn()) return null
   const beat = spiritDue(S.story, S.storyBeats, { places: storyPlaces(), badges: badges() })
@@ -59,11 +59,8 @@ export function spiritPick() {
   return { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key, place: place.icon + ' ' + place.name, ...(tripPlace() === place ? { onTrip: true } : {}) }
 }
 
-// A ghost's beat's spirit, by the beat's key
-export const spiritOf = (key) => S.storyBeats.find((beat) => beat.key === key)?.spirit ?? null
-
-// A ghost worn out finds its rest: it fades, its beat is won, and the mon it leaves goes with
-// you. One laid to rest in another session meanwhile gives nothing again.
+// A ghost worn out finds its rest, or the Crystal Onix slips away: it fades, its beat is won, and
+// a mon it leaves goes with you. One laid to rest in another session meanwhile gives nothing again.
 export async function calmSpirit($) {
   const key = S.wild.spirit
   const beat = S.storyBeats.find((b) => b.key === key)
@@ -74,8 +71,8 @@ export async function calmSpirit($) {
   const story = storyOf(await $.store.get(STORY_KEY))
   if (isWon(story, key)) return
   await saveStory($, { ...story, beats: { ...story.beats, [key]: { step: 0, won: await $.clock.now() } } })
-  note($, 'trainer', t('Laid the ghost of {name} to rest at the {place}', { name: displayName(beat.spirit.mon), place: beat.at }), S.mon)
-  await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: t(beat.reward.thanks) }, beat.reward.mon)
+  note($, 'trainer', t(beat.spirit.noted, { name: displayName(beat.spirit.mon), place: beat.at }), S.mon)
+  if (beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: t(beat.reward.thanks) }, beat.reward.mon)
 }
 
 // How long a story battle begun in one session keeps another from starting it too, its end
@@ -258,9 +255,9 @@ function spiritNow(beat) {
   if (S.wild) return { text: 'Finish the battle here first.' }
   const pick = { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key }
   const visit = visitOf(pick)
-  if (!visit) return { text: 'The band is too narrow for the ghost. Widen the pane and try again.' }
+  if (!visit) return { text: 'The band is too narrow for it. Widen the pane and try again.' }
   S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
-  return { text: displayName(beat.spirit.mon) + "'s ghost is on its way." }
+  return { text: (beat.kind === 'ghost' ? displayName(beat.spirit.mon) + "'s ghost" : 'The ' + displayName(beat.spirit.mon)) + ' is on its way.' }
 }
 
 async function storyOff($, story, key) {

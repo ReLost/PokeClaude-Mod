@@ -109,6 +109,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/play/orange.js` | The chapter in play: Professor Ivy's call, each island's word on reaching it, and the trials' first parts as you work |
 | `hooks/play/islands.js` | The chapter as loaded and saved, today's trial, and the Orange Crew's lines, apart from `play/orange.js` to keep out of the import cycle |
 | `hooks/play/orangenews.js` | Professor Oak's words of the Orange Islands |
+| `hooks/glass.js` | The Crystal Onix's glass: a sprite's colors turned to pale blues, and its glint |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Box card's ball, and the Lab's ball registry, faded for a ball not held; the Link Cable, Kurt's balls, and the Apricorns drawn by hand |

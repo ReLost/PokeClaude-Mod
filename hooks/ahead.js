@@ -65,7 +65,7 @@ export const someoneAt = (name) => Boolean(waitingAt(name) || storyAt(name))
 
 // Who waits at a place, hinted at, never named, for its card
 const FAMILIAR = 'A familiar face waits here.'
-const HINTS = { errand: 'Someone here could use a hand.', rival: FAMILIAR, silver: FAMILIAR, rocket: 'Something shady is going on here.', kimono: 'Graceful dancers wait here.', ghost: 'Something stirs here in the dark.' }
+const HINTS = { errand: 'Someone here could use a hand.', rival: FAMILIAR, silver: FAMILIAR, rocket: 'Something shady is going on here.', kimono: 'Graceful dancers wait here.', ghost: 'Something stirs here in the dark.', crystal: 'Something glitters among the rocks here.' }
 
 // When the journey comes to a place of a region, by its index, as its card's note: none with no
 // journey, nor for the region the journey isn't in, which a trip or a move back reaches

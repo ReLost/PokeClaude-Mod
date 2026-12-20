@@ -13,6 +13,8 @@ import { dizzyStamps } from './faint.js'
 import { digIcon, digStamps } from './dig.js'
 import { isDozing, isYawning } from './fatigue.js'
 import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
+import { glassColors, glinted } from './glass.js'
+import { spiritOf } from './story.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
@@ -284,7 +286,9 @@ function foePixel(rows, target, columns = stripColumns()) {
   const teleporting = S.wild.phase === 'fleeing' && S.wild.teleportAt != null
   const walking = S.wild.phase === 'entering' || (S.wild.phase === 'fleeing' && !teleporting)
   const frame = frameAt(walking ? sheet.walk : sheet.idle, S.tick * TICK_MS)
-  const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
+  // The Crystal Onix in glass, glinting
+  const glass = Boolean(S.wild.spirit) && spiritOf(S.wild.spirit)?.look === 'glass'
+  const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : glass ? glassColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
   const flip = S.wild.phase === 'fleeing' && !teleporting
   const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0) + wakeHop(S.wild, S.tick)
   const left = foeX(S.wild, wildAt()) + foeJolt(S.wild, S.tick)
@@ -293,7 +297,8 @@ function foePixel(rows, target, columns = stripColumns()) {
     if (py < top || px < 0 || px >= sprite.width) return null
     const row = frame[py - top]
     if (!row) return null
-    return colors[row[flip ? sprite.width - 1 - px : px]] ?? null
+    const ink = colors[row[flip ? sprite.width - 1 - px : px]] ?? null
+    return glass ? glinted(ink, px, py - top, S.tick) : ink
   }
   if (teleporting) return ringed(pixel, frame, colors, { x: left, top, flip, width: sprite.width }, { done: Math.min(1, (S.tick - S.wild.teleportAt) / TELEPORT_TICKS), coming: false })
   if (S.wild.attack && !held && !walking) return foeMovePixel(sprite, frame, colors, { left, top, rows, target, columns })

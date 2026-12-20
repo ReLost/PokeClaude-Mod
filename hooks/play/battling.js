@@ -38,7 +38,8 @@ import { errandEvent } from './errands.js'
 import { forgetBonds } from './buddyvisits.js'
 import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
-import { calmSpirit, spiritOf } from './story.js'
+import { calmSpirit } from './story.js'
+import { spiritOf } from '../story.js'
 import { callForCaught } from './trainerwalking.js'
 import { wildCaughtNow } from './trainerlevel.js'
 import { REGIONS, visitNow } from '../routes.js'
@@ -92,7 +93,7 @@ export function fleeWild($, quiet = false) {
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
   if (shown && !quiet) {
     // A ghost no one could tell fades, its mon never named
-    smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t('The ghost of {name} faded away.', { name: displayName(S.wild.mon) }) : teleportsAway(S.wild) ? t('Wild {name} teleported away!', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
+    smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t(spiritOf(S.wild.spirit).fades, { name: displayName(S.wild.mon) }) : teleportsAway(S.wild) ? t('Wild {name} teleported away!', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
     note($, 'fled', S.wild.ghost ? t('A Ghost faded away') : t('Wild {name} fled', { name: displayName(S.wild.mon) }), S.wild.ghost ? null : S.wild.mon)
   }
   const teleport = shown && teleportsAway(S.wild)
@@ -158,7 +159,7 @@ export function stepWildPhase($) {
       if (!S.wild.flees) legendCame($, S.wild).catch((err) => logOnce($, err))
     }
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
-    if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
+    if (spirit) toast($, t(spirit.blocks, { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
     else if (legend && S.wild.flees) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared! It fled at once: it roams Johto, somewhere new each day.', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : ''))
     else if (legend) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared!', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : '') + facing + cheer + battleHint())
     else {

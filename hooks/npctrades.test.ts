@@ -266,6 +266,42 @@ test("Marowak's ghost can't be caught; worn out, it rests, and its Cubone goes w
   expect(saved.stats.marowak).toBeUndefined()
 })
 
+test("the Crystal Onix waits on Sunburst Island once you set sail, the ghost keeping its own words", () => {
+  const sailing = S.orange
+  try {
+    const at = (places: string[]) => spiritDue(storyOf(null), BEATS, { places, badges: 8 })?.key ?? null
+    S.orange = { ...S.orange, set: null }
+    expect(at(['Sunburst Island'])).toBe(null)
+    S.orange = { ...S.orange, set: '2026-12-01' }
+    expect(at(['Sunburst Island'])).toBe('crystal')
+    expect(at(['Mikan Island'])).toBe(null)
+    const spirit = (key: string) => BEATS.find((beat) => beat.key === key).spirit
+    expect(spirit('marowak')).toMatchObject({ blocks: 'The ghost of {name} (Lv. {level}) blocks the way!', fades: 'The ghost of {name} faded away.', noted: 'Laid the ghost of {name} to rest at the {place}' })
+    expect(spirit('crystal').look).toBe('glass')
+  } finally {
+    S.orange = sailing
+  }
+})
+
+test("the Crystal Onix can't be caught; worn out, it slips back into the rocks, leaving no mon", { timeoutMs: 240000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    debug: true, mon: 'blastoise', bag: {}, gyms: Object.fromEntries('abcdefgh'.split('').map((key) => [key, {}])), story: { beats: {}, loot: [] },
+    stats: { blastoise: mon(70) }, orange: { set: '2026-12-01', ivy: 1, arrived: ['Valencia Island'], crew: {}, stages: {} },
+  }
+  const { clock, toasts } = await working($, on, saved)
+  expect(await run($, 'story crystal')).toBe('The Onix is on its way.')
+  await clock.advance(10000)
+  expect(toasts.some((t) => t.startsWith('A Crystal Onix (Lv. 50) rises out of the rocks'))).toBe(true)
+  expect(await run($, 'catch')).toBe('A ball would only bounce off its glass body! No ball holds the Crystal Onix.')
+  for (let k = 0; k < 60 && !saved.story.beats.crystal?.won; k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+  expect(saved.story.beats.crystal).toMatchObject({ won: expect.any(Number) })
+  expect(toasts.some((t) => t.startsWith('Worn out, the Crystal Onix slips back into the rocks'))).toBe(true)
+  expect(saved.stats.onix).toBeUndefined()
+})
+
 test('the starters come as gifts, as in Yellow: Bulbasaur for care, Charmander at once, Squirtle after the Thunder Badge', () => {
   const gift = (key: string) => (ERRANDS as any)[key]
   expect(gift('giftBulbasaur')).toMatchObject({ at: 'Route 4', on: 'care', goal: 15 })

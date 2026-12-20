@@ -207,9 +207,20 @@ export const PL_STORY = {
   "Team Rocket's blasting off agaaain!": 'Zespół R znowu błysnął!',
   "We won? ...We actually won! Meowth, that's right!": 'Wygraliśmy? …Naprawdę wygraliśmy! Miau, to fakt!',
 
-  // Marowak's ghost, and the story's rewards
+  // Marowak's ghost
   "The Silph Scope shows it: Cubone's mother, who can't rest. Wear it out, and it may find its rest.": 'Silph Scope pokazuje prawdę: to matka Cubone, która nie może zaznać spokoju. Osłab ją, a może wreszcie odpocznie.',
   "Marowak's ghost is at peace, and fades away.": 'Duch Marowaka zaznał spokoju i rozwiewa się w powietrzu.',
+  // Sunburst Island's Crystal Onix
+  'A Crystal Onix (Lv. {level}) rises out of the rocks, glittering!': 'Kryształowy Onix (Lv. {level}) wyłania się ze skał, lśniąc!',
+  'Its body is glass, and no ball holds it. Wear it out, and it slips back into the rocks.': 'Jego ciało jest ze szkła i żadna piłka go nie utrzyma. Osłab go, a wśliźnie się z powrotem w skały.',
+  'A ball would only bounce off its glass body! No ball holds the Crystal Onix.': 'Piłka tylko odbiłaby się od jego szklanego ciała! Żadna piłka nie utrzyma Kryształowego Onixa.',
+  'Worn out, the Crystal Onix slips back into the rocks, glittering as it goes.': 'Osłabiony Kryształowy Onix wślizguje się z powrotem w skały, lśniąc na pożegnanie.',
+  'The Crystal Onix sank back into the rocks before you could wear it out. It may show itself again.': 'Kryształowy Onix zapadł się z powrotem w skały, zanim udało się go osłabić. Może jeszcze się pokaże.',
+  'Met the Crystal Onix on {place}': 'Spotkanie z Kryształowym Onixem na {place}',
+  'Something glittering': 'Coś lśniącego',
+  'The glitter': 'Lśnienie',
+  'Something glitters among the rocks here.': 'Coś lśni tu między skałami.',
+  // The story's rewards
   'Marowak can rest now. Its little Cubone wants to go with you.': 'Marowak może teraz odpocząć. Jej mały Cubone chce iść z Tobą.',
   'You saved Silph Co.! Please, take this Lapras with our thanks.': by('Uratowałeś Silph Co.! Proszę, oto Lapras w podziękowaniu.', 'Uratowałaś Silph Co.! Proszę, oto Lapras w podziękowaniu.'),
 

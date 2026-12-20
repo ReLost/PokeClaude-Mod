@@ -81,8 +81,12 @@ export function storyBeats(starter) {
       key: 'marowak', kind: 'ghost', at: 'Pokémon Tower', badges: 4, after: 'hideout', trainers: [],
       spirit: {
         mon: 'marowak', level: 30,
+        blocks: 'The ghost of {name} (Lv. {level}) blocks the way!',
         about: "The Silph Scope shows it: Cubone's mother, who can't rest. Wear it out, and it may find its rest.",
+        uncaught: "The ghost can't be caught. Wear it out, and it may find its rest.",
         rests: "Marowak's ghost is at peace, and fades away.",
+        fades: 'The ghost of {name} faded away.',
+        noted: 'Laid the ghost of {name} to rest at the {place}',
       },
       reward: { mon: 'cubone', level: 25, from: 'Channeler', thanks: 'Marowak can rest now. Its little Cubone wants to go with you.' },
     },
@@ -138,6 +142,21 @@ export function storyBeats(starter) {
     {
       key: 'mandarin', kind: 'rocket', orange: true, at: 'Mandarin Island North', badges: 8, after: null, reward: { items: ['Max Revive', 'Rare Candy'], from: "Mandarin Island's Pokémon Center" },
       trainers: [{ ...GRUNT, leader: 'Butch & Cassidy', key: 'mandarin-bc', team: [['raticate', 56], ['hitmonchan', 56], ['drowzee', 57]], says: "We're Butch and Cassidy! Our Drowzee's hypnosis has every Pokémon on this island answering to Team Rocket!", beaten: "It's Butch! ...Never mind. Team Rocket is out of here!", wins: 'Ha! Hypnosis never fails.' }],
+    },
+    // Sunburst Island's Crystal Onix, from 1.5.2: met once, on the island's day or a trip back, an
+    // Onix of glass out of the rocks, which no ball holds; worn out, it slips back into them, and a
+    // glass figurine of it stands on Oak's bookshelf
+    {
+      key: CRYSTAL_BEAT, kind: 'crystal', orange: true, at: 'Sunburst Island', badges: 8, after: null, trainers: [],
+      spirit: {
+        mon: 'onix', level: 50, look: 'glass',
+        blocks: 'A Crystal Onix (Lv. {level}) rises out of the rocks, glittering!',
+        about: 'Its body is glass, and no ball holds it. Wear it out, and it slips back into the rocks.',
+        uncaught: 'A ball would only bounce off its glass body! No ball holds the Crystal Onix.',
+        rests: 'Worn out, the Crystal Onix slips back into the rocks, glittering as it goes.',
+        fades: 'The Crystal Onix sank back into the rocks before you could wear it out. It may show itself again.',
+        noted: 'Met the Crystal Onix on {place}',
+      },
     },
     // Johto: Team Rocket at the Slowpoke Well, the way to Bugsy, and under Mahogany Town, the way
     // to Pryce; the Kimono Girls' dance in Ecruteak City, the way to Chuck
@@ -248,6 +267,12 @@ export function storyOf(saved) {
 
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
+// The Crystal Onix's beat, by its key
+export const CRYSTAL_BEAT = 'crystal'
+
+// A spirit's beat's spirit, a ghost's or the Crystal Onix's: the mon met, its words and look, by the beat's key
+export const spiritOf = (key) => S.storyBeats.find((beat) => beat.key === key)?.spirit ?? null
+
 // Whether a beat is open to you: not won, the beat before it won, its badges won, what else it
 // needs held, as the S.S. Anne its ticket, for Team Rocket's return, the Hall of Fame reached, and
 // for the Orange Islands', the islands set sail for, a trip there meeting a beat missed; badges are Kanto's, and a Johto beat counts Johto's, once you set off for it
@@ -257,7 +282,7 @@ export const beatOpen = (story, beat, badges) =>
 // The beats of Kanto's story as it is before the Hall of Fame, Team Rocket's return and Johto aside
 export const inMainStory = (beat) => !beat.fame && !beat.johto && !beat.orange
 
-// The ghost's beat to meet now, if any: open, and at one of today's places, places their names
+// A spirit's beat to meet now, a ghost's or the Crystal Onix's, if any: open, and at one of today's places, places their names
 export const spiritDue = (story, beats, { places, badges }) => beats.find((beat) => beat.spirit && beatOpen(story, beat, badges) && places.includes(beat.at)) ?? null
 
 // The beats due now, in the story's order, each with its trainer to face: open, and begun or
@@ -310,6 +335,7 @@ export const SIDES = {
   },
   rocket: { icon: '🚀', who: 'Team Rocket', short: 'Team Rocket', is: 'are' },
   ghost: { icon: '👻', who: 'A restless ghost', short: 'The ghost', is: 'is' },
+  crystal: { icon: '💎', who: 'Something glittering', short: 'The glitter', is: 'is', waits: true },
   kimono: { icon: '👘', who: 'A Kimono Girl', short: 'The Kimono Girls', is: 'is' },
 }
 

@@ -16,6 +16,7 @@ import { bigNpcArt } from './npc-art.js'
 import { KANTO_ROUTES } from './routes.js'
 import { block, kept, lift, lightSvg, MONITOR, ROOM, ROOM_INKS, ROOM_SIZE, shrunk, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
+import { glassColors } from './glass.js'
 
 export const LAB_SIZE = ROOM_SIZE
 const [W, H] = LAB_SIZE
@@ -93,11 +94,25 @@ function rackStamps() {
     stamp(x, y + RACK_BALL.length, RACK, RACK_INKS),
   ]
 }
+// From 1.5.2, once you've worn out the Crystal Onix, a glass figurine of it atop his bookshelf
+const FIGURINE_MOST = 9
+const FIGURINE_X = SHELF_AT[0] + 15
+function figurine() {
+  const { rows, colors } = shrunk('onix', 'default', FIGURINE_MOST)
+  const shown = rows.slice(0, rows.length - lift(rows))
+  return { at: [FIGURINE_X, SHELF_AT[1] - shown.length], rows: shown, colors: glassColors(colors) }
+}
+const figureBox = () => {
+  const { at, rows } = figurine()
+  return [...at, rows[0].length, rows.length]
+}
 function trophyStamps(trophies) {
   if (!trophies) return []
-  const { posters, research, researched, rack } = trophies
+  const { posters, research, researched, rack, crystal } = trophies
+  const glass = crystal ? figurine() : null
   return [
     ...(rack ? rackStamps() : []),
+    ...(glass ? [stamp(...glass.at, glass.rows, glass.colors)] : []),
     stamp(48, 6, researchMap(researched), INKS),
     ...posters.flatMap((up, i) => (up ? [stamp(49 + (i % 2) * 8, 18 + Math.floor(i / 2) * 7, POSTER('r'), { ...INKS, p: POSTER_INKS[i] })] : [])),
     ...(research ? [stamp(57, 25, POSTER('y'), { ...INKS, p: INKS.n })] : []),
@@ -327,6 +342,7 @@ export function labSpots(scene) {
     ...(scene.growth.terrarium ? [{ thing: 'terrarium', box: tank(TERRARIUM_AT) }] : []),
     { thing: 'desk', box: [DESK_AT[0], DESK_AT[1] - 12, TABLE[0].length, TABLE.length + 12] },
     { thing: 'balls', box: [BALL_TABLE_AT[0], BALL_TABLE_AT[1] - BALL.length, TABLE[0].length, TABLE.length + BALL.length] },
+    ...(scene.trophies?.crystal ? [{ thing: 'crystal', box: figureBox() }] : []),
     { thing: 'shelf', box: [...SHELF_AT, BOOKSHELF[0].length, BOOKSHELF.length] },
     ...(scene.trophies?.rack ? [{ thing: 'rack', box: [...RACK_AT, RACK[0].length, RACK_BALL.length + RACK.length] }] : []),
     ...(scene.trophies ? [{ thing: 'wall', box: [48, 6, MAP_SIZE[0], 26] }] : []),

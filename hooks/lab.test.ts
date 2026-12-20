@@ -5,6 +5,7 @@ import { cellsOf } from './cells.js'
 import { LAB_SIZE, labLook, labSpots, STATIONS } from './lab-art.js'
 import { roomColumns } from './play/panes.js'
 import { NOTHING_GROWN, roomOf, SCENE } from '../tests/labscene.ts'
+import { glassColors, glinted } from './glass.js'
 import { OAK_TIPS, tipOfDay } from './oaktips.js'
 import { quizShelfOf } from './play/quiz.js'
 import { weekOf } from './weekly.js'
@@ -589,4 +590,16 @@ test("the 🧪's words move right to fit the pane rather than being cut, ending 
   expect(propsOf(over).right).toBe(40 - 2 - words.length - 17)
   // As wide as the room left of their end, so the pane's left edge cuts none of them
   expect(propsOf(over).width).toBe(40 - 2 - (40 - 2 - words.length))
+})
+
+test("once you've met the Crystal Onix, its glass figurine stands atop the bookshelf, told under the pointer", () => {
+  const trophies = { ...SCENE.trophies, crystal: true }
+  expect(labSpots({ ...SCENE, trophies }).map((spot) => spot.thing)).toContain('crystal')
+  expect(labSpots(SCENE).map((spot) => spot.thing)).not.toContain('crystal')
+  expect(roomOf({ trophies }).back).not.toBe(roomOf().back)
+  // Its glass: black the deepest blue, white still white, the edge never lit by a glint
+  const glass = glassColors({ a: 0x000000, b: 0xffffff })
+  expect(glass).toEqual({ a: 0x2c5c7c, b: 0xffffff })
+  for (let tick = 0; tick < 100; tick++) expect(glinted(0x2c5c7c, 3, 4, tick)).toBe(0x2c5c7c)
+  expect(Array.from({ length: 100 }, (_, tick) => glinted(0x94d4ec, 3, 4, tick))).toContain(0xffffff)
 })

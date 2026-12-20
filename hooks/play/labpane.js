@@ -27,6 +27,7 @@ import { dexKey } from '../dex.js'
 import { cellsOf, wrapLines } from '../cells.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
+import { CRYSTAL_BEAT, isWon } from '../story.js'
 import { roleFold, tabFold, tabFolds } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
@@ -133,7 +134,7 @@ export async function labData($) {
     now,
     assignment: await assignmentView($),
     advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get(BAG_KEY)), now }),
-    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), rack: registry.rack },
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), rack: registry.rack, crystal: isWon(S.story, CRYSTAL_BEAT) },
     registry,
     growth: labGrowth(S.researchedCount, dex, day),
     studied,
@@ -290,6 +291,7 @@ const SPOT_CARDS = {
   },
   board: (data) => [data.studied.length > 0 ? t('📌 His corkboard: the mons he studied, {n} so far.', { n: data.studied.length }) : t('📌 His corkboard waits for the mons he studies.')],
   rack: () => ['🏆 ' + t("Every ball of Kurt's in your Box! Professor Oak hangs a ball rack on his wall.")],
+  crystal: () => ['💎 ' + t("A glass figurine of the Crystal Onix you met, made by Sunburst Island's glassblowers.")],
   wall: (data) => [t('🗺️ His map of Kanto: a pin for every {n} kinds researched.', { n: RESEARCH_PER_PIN }), ...ratingLines(data).map((line) => '📕 ' + line)],
   desk: (data) => ['🖥️ ' + t('His research desk'), ...assignmentLines(data).map((line) => '📋 ' + line), ...data.research],
   balls: (data) => ['🎯 ' + t('What to catch next'), ...data.advice],

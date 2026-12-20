@@ -47,6 +47,7 @@ export const PL_LAB = {
   '{n} mons in your Box rest in {kinds} kinds of balls.': (v) => v.n + ' ' + plural(v.n, 'mon siedzi', 'mony siedzą', 'monów siedzi') + ' w Twoim Boxie w ' + v.kinds + ' rodzajach piłek.',
   "Kurt's balls in your Box: {n} of {all}": 'Piłki Kurta w Twoim Boxie: {n} z {all}',
   "Every ball of Kurt's in your Box! Professor Oak hangs a ball rack on his wall.": 'Wszystkie piłki Kurta w Twoim Boxie! Profesor Oak zawiesza na ścianie półkę na piłki.',
+  "A glass figurine of the Crystal Onix you met, made by Sunburst Island's glassblowers.": 'Szklana figurka spotkanego Kryształowego Onixa, dzieło dmuchaczy szkła z Sunburst Island.',
   'Old mons, caught before their ball was noted, count as Poké Balls.': 'Stare mony, złapane, zanim zapisywano ich piłkę, liczą się jako Pokéballe.',
   'RESEARCH DESK': 'BIURKO BADAŃ',
   "WHO'S THAT POKÉMON?": 'CO TO ZA POKÉMON?',

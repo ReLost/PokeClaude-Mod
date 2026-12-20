@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.5.2
+  'Something glitters': 'Coś lśni',
+  '💎 Something glitters out at sea.': '💎 Coś lśni na morzu.',
   // 1.5.1
   'Trials of their own': 'Próby na swój sposób',
   "🎯 What waits at sea asks more than a battle now, some of it done as you work, told in the Gyms tab once you're there.":

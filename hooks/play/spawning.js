@@ -183,7 +183,7 @@ export async function maybeSpawn($) {
   }
   const event = activeEvent(now)
   const seenDex = dexOf(await $.store.get(DEX_KEY))
-  // The story's ghost at its place comes before any wild mon, then the mon a courier was sent to find
+  // The story's spirit at its place, a ghost or the Crystal Onix, comes before any wild mon, then the mon a courier was sent to find
   const plain = beforeFirstCatch()
   let spirit = spiritPick()
   let scouted = spirit || plain || !scouting ? null : scoutedPick(seenDex)
