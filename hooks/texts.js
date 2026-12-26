@@ -501,6 +501,7 @@ export const HELP = [
   ['Your story', [
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
     ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too"],
+    ['diary', "The mon's diary: the newest page, a day of work as the mon most on show that day tells it. On the desktop it also opens its tab, with the drawings and the pages before"],
     ['rumours', "Lenny's notebook: the rumours Lenny the legend fan brought, each stamped as you look into it, with Professor Oak's notes. On the desktop it also opens its tab"],
     ['lab', "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk. On the desktop it also opens the Lab tab, with his quiz mons and notes"],
     ['room', 'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Your room tab'],

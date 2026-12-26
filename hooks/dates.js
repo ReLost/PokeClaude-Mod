@@ -13,6 +13,12 @@ export const monthWord = (month) => t(MONTHS[month - 1])
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
 export const weekdayWord = (day) => t(WEEKDAYS[day])
 export const shortDate = ([month, day]) => t('{month} {day}', { month: monthWord(month), day })
+// A day's key in words, like "Friday, Dec 25"
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+export function longDay(day) {
+  const [year, month, date] = day.split('-').map(Number)
+  return t(DAYS[new Date(year, month - 1, date).getDay()]) + ', ' + shortDate([month, date])
+}
 // Like "Oct 24, 2026", for a Date, or nothing for one that isn't a day: every date on screen
 export const fullDate = (at) => (Number.isFinite(at.getTime()) ? t('{date}, {year}', { date: shortDate([at.getMonth() + 1, at.getDate()]), year: at.getFullYear() }) : '')
 

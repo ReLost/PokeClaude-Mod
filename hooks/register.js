@@ -77,6 +77,7 @@ import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
 import { registerRumours } from './play/rumourpane.js'
+import { registerDiary } from './play/diarypane.js'
 import { nightTurn, pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
 import { steps, tick } from './play/ticking.js'
 import { sawYou, yourPrompt } from './play/awaycatch.js'
@@ -282,8 +283,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
     return
   }
   const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
-  // The turn, its time, its project, and the tools it called, for the year in review, and
-  // each mon's time with you, for the week's
+  // The turn, its time, its project, and the tools it called, for the year in review, each mon's
+  // time with you, for the week's, and the mon on show, for its diary
   const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, workMs])
@@ -292,7 +293,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   // week, by its number from Sunday, as the Date has it
   const answeredAt = new Date(await $.clock.now())
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
-  await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
+  await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ['moments', 'lead:' + S.mon, 1], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
   // The day's island known, a step of its trial's first part, Cissy's targets or Danny's climb
   await trialTurn($).catch((err) => logOnce($, err))
@@ -639,6 +640,7 @@ export function register(on) {
   registerTabs(on)
   registerRanch(on)
   registerRumours(on)
+  registerDiary(on)
 
   // The desktop app joins the session after it starts, so the year in review and What's new
   // open then

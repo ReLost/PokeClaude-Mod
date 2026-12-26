@@ -317,7 +317,7 @@ export async function gainXp($, durationMs) {
   return [mon, ...earning]
 }
 
-// A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, the
+// A turn spent with you, on show or as a buddy, in the mon's time with you: how long, the turn, the
 // day, once a day, and the time at today's place. A ribbon its hours earn is told, but not
 // in Cozy mode.
 function spendTogether($, name, turnMs) {

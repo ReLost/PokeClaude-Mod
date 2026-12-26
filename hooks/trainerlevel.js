@@ -53,7 +53,7 @@ export const allOpen = () => S.showAll && !S.trainerMode
 
 // The commands of each feature the trainer's level opens, by their first word
 export const OPENED_BY = {
-  box: 'collection', dex: 'collection', research: 'research', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  box: 'collection', dex: 'collection', research: 'research', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', diary: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'card', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower', call: 'phone', courier: 'phone', joy: 'collection', dojo: 'gyms', icecream: 'bag', kurt: 'bag', forge: 'bag', lab: 'lab', specimen: 'specimen', incubator: 'incubator',
 }

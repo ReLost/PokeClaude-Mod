@@ -125,6 +125,11 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.6.0
+  '📔 Your mon keeps a diary now: a page for each day of work, in its own voice and with a drawing. Some kinds have habits all their own.':
+    '📔 Twój mon prowadzi teraz pamiętnik: strona na każdy dzień pracy, własnym głosem i z rysunkiem. Niektóre gatunki mają też własne zwyczaje.',
+  "The first page comes with your next day of work, from the Journal's 📔 button or /pokemon diary. Cozy mode sets it aside.":
+    'Pierwsza strona pojawi się w następnym dniu pracy, pod przyciskiem 📔 w Dzienniku albo pod /pokemon diary. Tryb Cozy go odkłada.',
   // 1.5.3
   'A sketchbook at the lab': 'Szkicownik w laboratorium',
   "✏️ Once the islands are behind you, someone new keeps a sketchbook at Oak's Lab.": '✏️ Gdy wyspy będą już za Tobą, ktoś nowy zacznie prowadzić szkicownik w Laboratorium Oaka.',

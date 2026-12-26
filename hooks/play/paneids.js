@@ -47,3 +47,5 @@ export const JOHTO_PANE_ID = 'johtointro'
 export const ELM_PANE_ID = 'elm'
 // Lenny's notebook of rumours, opened from the Journal
 export const RUMOURS_PANE_ID = 'rumours'
+// The mon's diary, opened from the Journal
+export const DIARY_PANE_ID = 'diary'

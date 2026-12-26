@@ -130,6 +130,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/courierwork.js`, `hooks/play/courierwork.js`, `hooks/courier-art.js`, `hooks/play/roomfolds.js` | The couriers in your room: their register and what the one flying brings, Mom's parcel, an errand's step, the day's scouting, and postcards, a Sky courier's scouting for a mon you name, the couriers as saved and settled, their perch and flight, the room's folds, their presses and `/pokemon courier` |
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
 | `hooks/trainer-art.js`, `hooks/trainerwalk.js`, `hooks/trainer-poses.js` | Your trainer in pixels, put together from parts, its walks onto the strip: a coffee, a torch, a high five, a ball raised, a hop, a cheer, a bicycle ride, a berry brought, and a fishing rod, with an umbrella in the rain, a bobble hat in Winter, a pączek on Fat Thursday, and Dyngus Day's splashes and bucket, and its gestures on the Trainer Card |
+| `hooks/diary.js`, `hooks/diarywords.js`, `hooks/diary-art.js`, `hooks/play/diarypane.js` | The mon's diary, from 1.6.0: who writes a day's page and what it tells, the voices and each kind's own lines, the crayon drawings and the prints they sign with, and its tab |
 | `hooks/rumours.js`, `hooks/play/rumourpane.js` | Lenny's rumours and their stamps, and his notebook's tab |
 | `hooks/truck.js`, `hooks/truck-art.js` | The truck at Vermilion Harbor, its looks and Mew, and its picture |
 | `hooks/binder.js`, `hooks/sandwich.js`, `hooks/dawn.js`, `hooks/play/dawn.js` | Mom's card binder, her night sandwich, and Professor Oak at dawn |
@@ -137,7 +138,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/gardenguests.js`, `hooks/herbarium.js` | The garden's wild visitors and the Spearow, and the herbarium |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
 | `hooks/i18n.js` | The language picked: `t(text, vars)` puts a text in it, the English text the key, and `typeName` and `itemName` do so for the types and the few items Polish names |
-| `hooks/lang/` | The Polish: `pl.js` joining the dictionaries by part (`pl-tabs`, `pl-replies`, `pl-toasts`, `pl-rest`, `pl-oak`, `pl-errands`, `pl-story`, `pl-help`, `pl-news`, `pl-lab`, `pl-calls`, `pl-contacts`, `pl-lore`, `pl-research`), and the words that change form, a trainer's title and name (`cases.js`), the types, the holidays, the items, and a count (`plural.js`) |
+| `hooks/lang/` | The Polish: `pl.js` joining the dictionaries by part (`pl-tabs`, `pl-replies`, `pl-toasts`, `pl-rest`, `pl-oak`, `pl-errands`, `pl-story`, `pl-help`, `pl-news`, `pl-lab`, `pl-calls`, `pl-contacts`, `pl-lore`, `pl-diary`, `pl-research`), and the words that change form, a trainer's title and name (`cases.js`), the types, the holidays, the items, and a count (`plural.js`) |
 | `types/state.d.ts` | The mod's named values in `$.state`: the scene's frame count |
 | `docs/*.svg` | The pictures in the README's Gameplay section, drawn from the mod's own pixel art |
 | `docs/HOW-IT-WORKS.md`, `docs/HACKING.md` | What the mon reacts to and every command in detail, and this page |

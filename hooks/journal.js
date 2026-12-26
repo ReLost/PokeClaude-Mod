@@ -2,7 +2,7 @@ import { DEX, isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { placeOfKey } from './routes.js'
-import { MAP_FIELDS, MAX_FIELDS } from './periods.js'
+import { DAY_MAPS, MAP_FIELDS, MAX_FIELDS } from './periods.js'
 import { t } from './i18n.js'
 import { dayKey, pad2, shortDate } from './dates.js'
 
@@ -71,13 +71,14 @@ export function journalDays(entries, now) {
 // evolved, levels: { mon: levels grown } } and for the year in review, as yearly.js folds
 // it, workMs, shiny, rains, bugsFixed, and maps of tools, projects, and specials counted by
 // name, and for the week's, together: { mon: ms spent with you }, and places: { index of a
-// route's place: turns there }. Day like 2026-10-28 in local time.
+// route's place: turns there }, and for the mon's diary, moments: { what: times }. Day like
+// 2026-10-28 in local time.
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
 export const withTally = (tally, field, name, count) =>
   MAX_FIELDS.includes(field)
     ? { ...tally, [field]: Math.max(Number(tally[field]) || 0, Number(count) || 0) }
-    : MAP_FIELDS.includes(field)
+    : MAP_FIELDS.includes(field) || DAY_MAPS.includes(field)
       ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
       : { ...tally, [field]: (tally[field] ?? 0) + count }
 

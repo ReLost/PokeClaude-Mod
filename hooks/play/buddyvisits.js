@@ -13,7 +13,8 @@ import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { sparXp } from './growth.js'
-import { note } from './journaling.js'
+import { GAMES } from '../diarywords.js'
+import { dayMoment, note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
@@ -145,6 +146,8 @@ async function metVisit($, { kind, game, name, second, item, winner, lead }) {
   const what = kind === 'play' ? game : kind
   const words = NOTES[what]
   if (!words) return
+  // Every one for the diary, by the mon on show, as another's game earlier isn't its own
+  if (Object.hasOwn(GAMES, what)) dayMoment($, 'play', what + ':' + name + ':' + S.mon)
   const today = dayKey(S.nowMs)
   const saved = await $.store.get(BUDDY_NOTED_KEY)
   const noted = saved?.day === today && Array.isArray(saved.kinds) ? saved.kinds : []

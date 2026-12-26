@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.6.0',
+    icon: '📔',
+    title: "The mon's diary",
+    rank: 2,
+    items: [
+      '📔 Your mon keeps a diary now: a page for each day of work, in its own voice and with a drawing. Some kinds have habits all their own.',
+      "The first page comes with your next day of work, from the Journal's 📔 button or /pokemon diary. Cozy mode sets it aside.",
+    ],
+  },
+  {
     version: '1.5.3',
     icon: '✏️',
     title: 'A sketchbook at the lab',

@@ -106,7 +106,7 @@ import { hasItemIcon, itemSvg } from '../item-icons.js'
 import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../research.js'
 import { dexMovePicture } from './dexmove.js'
 import { SIGNATURE_MOVES } from '../moves.js'
-import { cellsOf } from '../cells.js'
+import { buttonCells, cellsOf, wrapLines } from '../cells.js'
 import { dayKey, fullDate } from '../dates.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
 import { gardenData, gardenPane, gardenText } from './gardenpane.js'
@@ -1287,10 +1287,14 @@ export function registerTabs(on) {
       radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: t(name) })), 'journal-filter-' + S.journalFilter),
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
-    // Lenny's notebook a button away once he has brought a rumour, its frame making the count's line taller
-    // Lenny's notebook beside it, set aside in Cozy mode as its tab is
-    const notebookShown = !S.cozy && givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0
-    const page = journalPage(journal, roomUnderIntro(e) - (notebookShown ? FRAME_ROWS : 0), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
+    // Lenny's notebook a button away once he has brought a rumour, and the mon's diary, after the
+    // count, on lines of their own where the tab is too narrow, each line a frame taller
+    const filtered = S.journalFilter !== 'All'
+    const count = filtered ? t('Showing {n} of {total} entries.', { n: journal.length, total: all.length }) : t('{n} entries in your journal.', { n: all.length })
+    const notebookShown = givenRumours(rumoursOf(await $.store.get(RUMOURS_KEY))).length > 0
+    const books = [...(notebookShown ? [{ key: 'open-rumours', label: t("📓 Lenny's rumours"), frame: FRAME_GREY }] : []), { key: 'diary-open', label: t("📔 The mon's diary"), frame: FRAME_GREY }]
+    const countLines = wrapLines([cellsOf(count), ...books.map((b) => buttonCells(b.label) + 2)], (cells) => cells + 2, e.props.bodyColumns).length
+    const page = journalPage(journal, roomUnderIntro(e) - countLines * FRAME_ROWS - (countLines - 1), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
     S.journalPage = page.page
     const row = (entry) => {
       const svg = picture(entry)
@@ -1315,12 +1319,9 @@ export function registerTabs(on) {
           Text({ children: [t('Page {n} of {total}, newest first', { n: page.page + 1, total: page.pages })] }),
         ] })]
       : []
-    const filtered = S.journalFilter !== 'All'
     const none = t(filtered ? 'No entries of this kind yet. All shows every one.' : 'Nothing here yet.')
     const shown = journal.length === 0 ? [Text({ dimColor: true, children: [none] })] : [...days, ...pager]
-    const count = filtered ? t('Showing {n} of {total} entries.', { n: journal.length, total: all.length }) : t('{n} entries in your journal.', { n: all.length })
-    const notebook = notebookShown ? [buttonsClient(elements, 'open-rumours', [{ key: 'open-rumours', label: t("📓 Lenny's rumours"), frame: FRAME_GREY }])] : []
-    const countRow = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [count] }), ...notebook] })
+    const countRow = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, alignItems: 'center', children: [Text({ children: [count] }), ...books.map((b) => buttonsClient(elements, b.key, [b]))] })
     return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, countRow, ...shown] }))
   })
 }

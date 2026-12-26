@@ -71,7 +71,7 @@ import { dexKey } from '../dex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { journalMark, openMapPane, openNewsPane, openRanchPane, openRumoursPane } from './panes.js'
+import { journalMark, openDiaryPane, openMapPane, openNewsPane, openRanchPane, openRumoursPane } from './panes.js'
 import { isIncubatorPress, LAB_PHOTO, LAB_SPOT, labFolds, pressIncubatorTab } from './labpane.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
@@ -583,6 +583,10 @@ export async function pressButton($, key) {
   if (key === 'open-ranch') return ranchOpen() ? openRanchPane($, true) : replyToast($, ranchLockedWords())
   if (key === 'open-news') return openNewsPane($, true)
   if (key === 'open-rumours') return openRumoursPane($, true)
+  if (key === 'diary-open') {
+    S.diaryPage = 0
+    return openDiaryPane($, true)
+  }
   if (key === 'truck-look') return pressTruck($)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
@@ -634,7 +638,7 @@ export async function pressButton($, key) {
   if (key.startsWith('johto-')) return pressJohto($, key)
   if (key === 'johtobar-close') return closeJohtoBar($)
   if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
-  if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
+  if (key.startsWith('dex-') || key.startsWith('journal-') || key.startsWith('diary-')) return pressPages($, key)
   if (key.startsWith('welcome-') || key.startsWith('starter-pick-') || key === 'starter-secret') return pressWelcome($, key)
   // Waking the foe toasts it; only a flute that wakes nothing says so
   if (key === 'play-flute') {
@@ -1159,6 +1163,7 @@ async function pressPages($, key) {
     S.journalFilter = key.slice('journal-filter-'.length)
     S.journalPage = 0
   } else if (key === 'journal-prev' || key === 'journal-next') S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
+  else if (key === 'diary-prev' || key === 'diary-next') S.diaryPage = Math.max(0, S.diaryPage + (key === 'diary-next' ? 1 : -1))
   else return
   $.ui.invalidate('ui.render')
 }

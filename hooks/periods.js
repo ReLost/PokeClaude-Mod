@@ -21,6 +21,9 @@ export const monthOfDay = (day) => day.slice(0, 7)
 // entries of.
 // Shared with journal.js, whose withTally adds into these as maps rather than counts
 export const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places', 'hours', 'weekdays', 'calls', 'ends', 'models', 'efforts', 'kinds']
+// A day's moments, by name, like { 'new:haunter': 1 }, are the day's alone, for the mon's diary: no
+// period folds them in
+export const DAY_MAPS = ['moments']
 const COUNT_FIELDS = ['turns', 'workMs', 'tokensIn', 'tokensOut', 'tokensCache', 'tokensCacheWrite', 'caught', 'shiny', 'hatched', 'evolved', 'rains', 'bugsFixed', 'battlesWon', 'battlesLost']
 // The bests of a run, which a day keeps as the highest it reached and a period as the highest of
 // its days, never added up: the longest work without a failed call, the most calls in a row that

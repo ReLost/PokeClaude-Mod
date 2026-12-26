@@ -35,7 +35,7 @@ import { battleToResume, dropBattle, keepBattle, resumeLater } from './battlesav
 import { claimed } from './saving.js'
 import { badgeNews, oakTells } from './guide.js'
 import { learnMove } from './growth.js'
-import { note, tally } from './journaling.js'
+import { dayMoment, note, tally } from './journaling.js'
 import { endRun, isJohtoChampion, loadLeague, loadRoster, nextMember, rosterIn, runLine, runRegion, teamShortfall, winMember } from './league.js'
 import { loadRed, redDue, redLine, winRed } from './red.js'
 import { changeOrange, doublePartner, firstPartWords, loadOrange, orangeLines, trialFoe } from './islands.js'
@@ -297,6 +297,7 @@ async function winOrange($, gym) {
     toast($, t("You passed {leader}'s trial and earned the {badge} Badge!", { leader: gym.leader, badge: gym.badge }) + ' 🏅')
     note($, 'gym', t("Passed {leader}'s trial with {name}: the {badge} Badge", { leader: gym.leader, name: nameOf(S.mon), badge: gym.badge }), S.mon)
   }
+  dayMoment($, gym.trophy ? 'title' : 'badge', gym.leader)
   await giveItem($, 'Rare Candy', t('from {leader}', { leader: gym.leader }))
   // Oak's word first, so it comes even if Lapras joining fails
   if (gym.trophy) {
@@ -347,6 +348,7 @@ async function winGym($, gym) {
   callBuddy('cheer')
   note($, 'gym', t('Beat Leader {leader} with {name}: the {badge} Badge', { leader: gym.leader, name: nameOf(S.mon), badge: gym.badge }), S.mon)
   tally($, 'badges')
+  dayMoment($, 'badge', gym.leader)
   await giveItem($, dropFor('gym', 'common', Math.random), t('from Leader {leader}', { leader: gym.leader }))
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -410,6 +412,7 @@ export async function loseGym($, name) {
   panesChanged()
   toast($, t("{name} can't fight on! {trainer} wins this time", { name: nameOf(name), trainer: titled(gym) }) + againWords(gym, t('. Rest up, then challenge the gym again.')))
   note($, 'gym', t('Lost to {trainer} with {name}', { trainer: titled(gym), name: nameOf(name) }), name)
+  if (gym.badge || gym.trophy || isLeague(gym)) dayMoment($, 'lost', gym.leader)
   S.stats[name] = withHp(name, 1)
   await saveRecords($, [name])
   await closeLost($, gym, true)

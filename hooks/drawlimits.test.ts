@@ -2,6 +2,7 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { run } from '../tests/helpers.ts'
 import { textOf } from '../tests/desktop.ts'
 import { DEX } from './dex.js'
+import { DIARY_MAX, diaryOf, withPage } from './diary.js'
 import { stillSvg } from './paint.js'
 import { CARD_KEYS } from './card.js'
 import { NEWS } from './news.js'
@@ -224,6 +225,22 @@ test("Professor Oak's Lab stays under the limit at its fullest, each fold open i
   expect(sizes).toHaveLength(SIZES.length * (FOLDS.length + 1))
   console.log("Professor Oak's Lab: " + sizes.join(', '))
   for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+})
+
+test("the mon's diary stays under the limit, its widest mons drawn on a page of every topic, in Polish", { timeoutMs: 60000 }, async ($, on) => {
+  const moments = { 'lead:hooh': 900, 'badge:Misty': 1, 'shiny:lugia': 1, 'new:steelix': 1 }
+  const page = withPage(diaryOf(null), { day: '2026-12-22', turns: 900, caught: 65, hours: { '01': 900 }, places: { '3': 900 }, moments })!.pages[0]
+  const pages = Array.from({ length: DIARY_MAX }, (_, i) => ({ ...page, day: new Date(Date.UTC(2026, 8, 24 + i)).toISOString().slice(0, 10) }))
+  const { clock } = await startedAt($, on, everyMonCaught({ diary: { written: DIARY_MAX, pages } }), new Date(2026, 11, 23, 12).getTime())
+  for (const size of SIZES) {
+    const view = await mountTab($, 'diary', size)
+    await clock.advance(200)
+    const tree = await view.drawn()
+    expect(textOf(tree)).toContain('Strona 1 z ' + DIARY_MAX)
+    console.log("The mon's diary: " + sizeOf(tree))
+    expect(sizeOf(tree)).toBeLessThan(LIMIT - MARGIN)
+    await view.unmount()
+  }
 })
 
 test("your room stays under the limit at its fullest, each fold open in turn as they open one at a time: every decoration, the couriers' register of every kind with a Sky courier picked by hand, its scouting's buttons, in Polish", { timeoutMs: 120000 }, async ($, on) => {

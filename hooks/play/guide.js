@@ -40,7 +40,7 @@ import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { busyTabRows, buttonsClient, FRAME_GREY, FRAME_ROWS, withBusyLine } from '../clients.js'
-import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, RANCH_PANE_ID, ROOM_PANE_ID, RUMOURS_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, DIARY_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, RANCH_PANE_ID, ROOM_PANE_ID, RUMOURS_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 import { OAK_NEWS_KEY, OAK_NOTES_KEY } from '../storekeys.js'
 
 // The Lab's work as it came to a save past Lv. 4, the specimen and the incubator as its level opens them
@@ -496,6 +496,7 @@ const INTROS = {
   [RANCH_PANE_ID]: 'The Ranch: mons of your box live on its meadow a few at a time, taking turns. While this tab is open, time here, berries, and pets make them fonder of you, and ⓘ says what earns its points.',
   [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
   [RUMOURS_PANE_ID]: "Lenny's rumours: what Lenny the legend fan heard about Pokémon. Look into each one, and he stamps it TRUE, MYTH, or UNSETTLED, with Professor Oak's note on what really happened.",
+  [DIARY_PANE_ID]: "The mon's diary: a page for each day of work, written and drawn by the mon most on show that day. A day's page comes as the next day's work begins.",
 }
 
 // The same in a terminal's session, said ahead of the first reply of the tab's command, where
@@ -511,7 +512,7 @@ const TERM_INTROS = {
 // The tab each command's first reply tells of in a terminal, as its tab's first look does
 export const COMMAND_TABS = {
   dex: DEX_PANE_ID, box: BOX_PANE_ID, party: PARTY_PANE_ID, bag: BAG_PANE_ID, garden: GARDEN_PANE_ID, gyms: GYMS_PANE_ID,
-  journal: JOURNAL_PANE_ID, rumours: RUMOURS_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID, incubator: LAB_PANE_ID, room: ROOM_PANE_ID, courier: ROOM_PANE_ID, joy: PARTY_PANE_ID, dojo: GYMS_PANE_ID,
+  journal: JOURNAL_PANE_ID, rumours: RUMOURS_PANE_ID, diary: DIARY_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID, incubator: LAB_PANE_ID, room: ROOM_PANE_ID, courier: ROOM_PANE_ID, joy: PARTY_PANE_ID, dojo: GYMS_PANE_ID,
 }
 
 // What a tab is for, while its first look waits in a save the guide started, or in this

@@ -22,7 +22,7 @@ import { SPRITES } from '../frames.js'
 import { giveItem } from './bag.js'
 import { oakTells } from './guide.js'
 import { showMoment } from './gyms.js'
-import { note, tally } from './journaling.js'
+import { dayMoment, note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { storyBeats } from '../story.js'
 import { toast } from './toasts.js'
@@ -111,6 +111,7 @@ export async function winMember($, member) {
   if (champion) S.celebrateUntil = S.tick + CHAMPION_MOMENT_TICKS
   const run = [...league.run, S.mon]
   note($, 'gym', t('Beat {trainer} with {name}', { trainer: titled(member), name: nameOf(S.mon) }), S.mon)
+  dayMoment($, 'beat', member.leader)
   if (!champion) {
     await saveLeague($, region, { ...league, next: league.next + 1, run })
     const coming = roster[league.next + 1]

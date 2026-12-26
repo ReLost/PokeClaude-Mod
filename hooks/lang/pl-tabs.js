@@ -412,6 +412,7 @@ export const PL_TABS = {
   'Photo of the truck at Vermilion Harbor': 'Zdjęcie ciężarówki z Vermilion Harbor',
   'Look under the truck at Vermilion Harbor': 'Zajrzyj pod ciężarówkę w Vermilion Harbor',
   'A photo of an old truck? With a pink glimmer under it... I framed it for your wall anyway!': 'Zdjęcie starej ciężarówki? Z różowym błyskiem pod spodem… I tak oprawiłam je w ramkę na Twoją ścianę!',
+  "The mon's diary: a page for each day of work, written and drawn by the mon most on show that day. A day's page comes as the next day's work begins.": 'Pamiętnik mona: strona na każdy dzień pracy. Pisze ją i rysuje mon, który był wtedy z Tobą najdłużej. Strona pojawia się, gdy zaczynasz pracę następnego dnia.',
   "Lenny's rumours: what Lenny the legend fan heard about Pokémon. Look into each one, and he stamps it TRUE, MYTH, or UNSETTLED, with Professor Oak's note on what really happened.": 'Plotki Lenny’ego: co Lenny, fan legend, słyszał o Pokémonach. Sprawdź każdą, a Lenny ją ostempluje: PRAWDA, MIT albo NIEROZSTRZYGNIĘTE, z notką Profesora Oaka o tym, jak było naprawdę.',
   '🏡 Ranch': '🏡 Ranczo',
   '🌷 a flower bed and 5 mons out at once': '🌷 rabata kwiatowa i 5 monów naraz',

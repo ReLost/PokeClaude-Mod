@@ -502,9 +502,10 @@ test("/pokemon restore keeps the researchers' notebook, but brings the backup's 
   expect(saved.alphNotebook).toEqual(year)
 })
 
-test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the truck, Mom's binder, Porygon's TV and Oak's slips over ones begun anew, and keeps those further along", async ($, on) => {
+test("/pokemon restore brings back Lenny's notebook, the mon's diary, the lore quiz's shelf, the truck, Mom's binder, Porygon's TV and Oak's slips over ones begun anew, and keeps those further along", async ($, on) => {
   const further = {
     rumours: { given: { magikarp: NOON - 9 * HOUR, gorochu: NOON - 8 * HOUR }, checked: { magikarp: NOON - 7 * HOUR }, at: NOON - 8 * HOUR },
+    diary: { written: 2, pages: [] },
     loreQuizShelf: [{ week: '2026-W48', question: 'rhydon', right: true }],
     truck: { looked: NOON - 9 * HOUR, from: 100, found: null },
     kadabraBinder: { sent: NOON - 9 * HOUR, card: null, told: false },
@@ -515,7 +516,7 @@ test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the 
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 }, mew: { xp: 27000 } }, turnsTotal: 200, ...further }
   const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
   // Begun anew after the save was lost
-  Object.assign(saved, { rumours: { given: { magikarp: NOON - HOUR }, checked: {}, at: NOON - HOUR }, loreQuizShelf: [], kadabraBinder: null, oakSlips: { pikablu: 'slip' } })
+  Object.assign(saved, { diary: { written: 1, pages: [] }, rumours: { given: { magikarp: NOON - HOUR }, checked: {}, at: NOON - HOUR }, loreQuizShelf: [], kadabraBinder: null, oakSlips: { pikablu: 'slip' } })
   delete saved.truck
   delete saved.porygonTv
   await run($, 'restore recent-0')
@@ -523,8 +524,10 @@ test("/pokemon restore brings back Lenny's notebook, the lore quiz's shelf, the 
   // Further along than the backup, kept
   const ahead = { ...further.truck, found: NOON - HOUR }
   saved.truck = ahead
+  saved.diary = { written: 30, pages: [] }
   await run($, 'restore recent-1')
   expect(saved.truck).toEqual(ahead)
+  expect(saved.diary).toEqual({ written: 30, pages: [] })
 })
 
 test('/pokemon restore of a box with no Mew of yours brings back the truck as the backup had it, so Mew can be found again', async ($, on) => {

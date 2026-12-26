@@ -1,6 +1,7 @@
 // Writing the journal: its entries one at a time, and the day's tally, folded into the
 // year's and the week's as a day ends.
 
+import { diaryOf, MOMENT_KINDS, withPage } from '../diary.js'
 import { daySummary, journalOf, seededJournal, tallyFor, withEntry, withTally } from '../journal.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
@@ -10,12 +11,12 @@ import { foldMonth, keepYear } from './archiving.js'
 import { withDayFolded } from '../periods.js'
 import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
-import { openJournalPane, tabsChanged, wroteDrawn } from './panes.js'
+import { openJournalPane, setDrawn, tabsChanged } from './panes.js'
 import { keepWorkDay } from './labwork.js'
 import { farAhead } from '../workdays.js'
 import { dayKey } from '../dates.js'
-import { JOURNAL_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { DAY_KEY, DEX_KEY, JOURNAL_KEY, LAST_YEAR_KEY, WEEK_KEY, YEAR_KEY } from '../storekeys.js'
+import { DIARY_PANE_ID, JOURNAL_PANE_ID, YEAR_PANE_ID } from './paneids.js'
+import { DAY_KEY, DEX_KEY, DIARY_KEY, JOURNAL_KEY, LAST_YEAR_KEY, WEEK_KEY, YEAR_KEY } from '../storekeys.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the
 // journal's tab until the tab is shown. kind picks its icon, and mon the one pictured.
@@ -24,10 +25,14 @@ async function logEvent($, kind, text, mon) {
 }
 async function logEntry($, entry) {
   const journal = withEntry(journalOf(await $.store.get(JOURNAL_KEY)), entry)
-  await $.store.set(JOURNAL_KEY, journal)
-  wroteDrawn(JOURNAL_KEY, journal)
+  await setDrawn($, JOURNAL_KEY, journal)
+  countUnread($, [JOURNAL_PANE_ID, YEAR_PANE_ID])
+}
+// One more new thing in the Journal, counted on its tab till it is shown, the tabs showing it drawn
+// again
+function countUnread($, tabs) {
   S.journalUnread += 1
-  tabsChanged([JOURNAL_PANE_ID, YEAR_PANE_ID])
+  tabsChanged(tabs)
   // Opened beside the entries' queue: a desktop slow to answer holds none of the entries after it
   if (S.journalOpen) openJournalPane($).catch((err) => logOnce($, err))
 }
@@ -49,7 +54,15 @@ export function note($, kind, text, mon = null) {
   // Counted beside the journal's own writes, never inside them: a tally may fold the day before,
   // and the fold waits for those writes, so waiting for the tally from within would wait on itself.
   tallyLater($, 'kinds', kind, 1)
+  if (mon && MOMENT_KINDS.includes(kind)) dayMoment($, kind, mon)
   return journalWrites
+}
+
+// Something of the day for the mon's diary, what it was and who it was with, like 'new' and
+// 'haunter', counted in the day's tally: the journal's own last entries may not reach back a whole
+// day of much work. Counted at once, so one just before midnight stays in its own day.
+export function dayMoment($, what, who) {
+  tally($, 'moments', what + ':' + who)
 }
 
 // One more of field in the day's tally, as last saved by any session, a map's field by
@@ -149,16 +162,27 @@ async function addTally($, changes) {
 async function foldPending($, day, today) {
   const { unfolded, foldBy, foldAt, ...done } = day
   if (unfolded) await foldPending($, unfolded, done.day)
-  // Each period by its own mark: a fold another session took over, cut short after the year,
-  // still has its week and month to fold
+  // Each period by its own mark, and the diary by its pages: a fold another session took over, cut
+  // short after the year, still has its page to write and its week and month to fold
   if (!(await foldedAlready($, done.day, today))) {
     await foldDay($, done, today)
     const summary = daySummary(done, nameOf)
     if (summary) await logSummary($, summary)
   }
+  await writeDiary($, done).catch((err) => logOnce($, err))
   await foldWeek($, done, today)
   await foldMonth($, done, today)
   await keepWorkDay($, done)
+}
+
+// The mon's page of a finished day in its diary, counted on the Journal's tab as an entry is, never
+// in Cozy mode, which sets the diary aside
+async function writeDiary($, day) {
+  if (S.cozy) return
+  const diary = withPage(diaryOf(await $.store.get(DIARY_KEY)), day)
+  if (!diary) return
+  await setDrawn($, DIARY_KEY, diary)
+  countUnread($, [DIARY_PANE_ID])
 }
 
 // Whether a day is in the year's tally already, as its lastDay, or the last year's, says

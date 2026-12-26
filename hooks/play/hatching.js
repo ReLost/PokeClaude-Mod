@@ -24,7 +24,7 @@ import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { loreTold, oakExplains } from './lore.js'
 import { trainerIdOf } from './gifting.js'
-import { note, tally } from './journaling.js'
+import { dayMoment, note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp, restoreSettled } from './saving.js'
 import { markId } from './sessions.js'
@@ -269,6 +269,7 @@ export async function hatchTold($, egg, kept, headline) {
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
   toast($, headline(name) + ' ' + joined)
   note($, 'hatch', t(firstBaby ? 'A {name} hatched from the Egg, your first baby Pokémon' : 'A {name} hatched from the Egg', { name }) + warmedWords(egg), egg.mon)
+  if (egg.variant === 'shiny') dayMoment($, 'shiny', egg.mon)
   tally($, 'hatched')
   if (firstBaby) oakExplains($, FIRST_BABY).catch((err) => logOnce($, err))
 }

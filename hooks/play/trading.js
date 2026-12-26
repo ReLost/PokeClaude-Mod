@@ -23,7 +23,7 @@ import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { evolveCommand } from './evolving.js'
 import { trainerIdOf } from './gifting.js'
-import { note } from './journaling.js'
+import { dayMoment, note } from './journaling.js'
 import { oakExplains, PORYGON_LORE } from './lore.js'
 import { panesChanged } from './panes.js'
 import { freshen, markDex, saveRecords } from './saving.js'
@@ -216,6 +216,7 @@ async function importNow($, words) {
   if (mon === 'porygon') oakExplains($, PORYGON_LORE).catch((err) => logOnce($, err))
   await $.store.set(TRADES_IN_KEY, [traded.code, ...comeIn].slice(0, KEPT_IN))
   await markDay($, 'tradeIn')
+  dayMoment($, 'new', mon)
   note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)
   panesChanged()
   const arrived = t('🔁 {name} arrived from {from}!', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') })

@@ -10,6 +10,7 @@ import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
 import { LOOK_PARTS } from './trainer-art.js'
 import { TRAINER_LEVELS } from './trainerlevel.js'
 import { ALL_TYPES } from './types.js'
+import { GAMES, OWN_WORDS, VOICES } from './diarywords.js'
 import { MON_PET_LINES, PET_LINES, PET_SLEEP_LINES, TYPE_PET_LINES } from './petlines.js'
 import { SLOWPOKE_LINES, STUDY_LINES } from './play/apricorns.js'
 import { ACHIEVEMENTS, MEDAL_TIERS, RIBBONS, unlockName } from './card.js'
@@ -122,6 +123,16 @@ test("the band's, the buddies', and the errands' tips have their Polish", () => 
   try {
     expect(t('{task}. In return: {reward}.', { task: 'Kop', reward: 'Hitmonlee' })).toBe('Kop. W zamian: Hitmonlee.')
     expect(t('The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.', { name: 'Pidgey', buddy: 'Squirtle' })).toBe('Dziki Pidgey odszedł, bo Squirtle wychodzi tylko w panelu Pokémon.')
+  } finally {
+    S.language = 'en'
+  }
+})
+
+test("every line of the mon's diary says itself in Polish too", () => {
+  S.language = 'pl'
+  try {
+    const lines = [...Object.values(VOICES), ...Object.values(OWN_WORDS)].flatMap((topics) => Object.values(topics).flat())
+    for (const line of [...lines, ...Object.values(GAMES)]) if (line !== '{name}.txt') expect(t(line)).not.toBe(line)
   } finally {
     S.language = 'en'
   }

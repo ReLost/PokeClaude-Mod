@@ -28,7 +28,7 @@ import { chainCaught, chainFled, chainHoldsWild, markNewKind, plainWild } from '
 import { legendLore, oakExplains, PORYGON_LORE, specialLore, wornOutFled } from './lore.js'
 import { legendCame } from './legends.js'
 import { SPECIAL_HOW } from '../events.js'
-import { note, tally } from './journaling.js'
+import { dayMoment, note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { questEvent } from './quests.js'
 import { countUp, freshen, markDex, saveRecords, withBallKept } from './saving.js'
@@ -237,6 +237,7 @@ export async function keepCaught($, caught) {
   await saveRecords($, [species])
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)
+  dayMoment($, 'new', species)
   return 'joined'
 }
 
