@@ -150,6 +150,9 @@ export const S = {
   islandRideUntil: 0,
   // The tick of the last shot at Cissy's targets, for Water Gun's arc a moment after it
   trialShotAt: null,
+  // The day Tracey's sketch was last seen made, in this session, so a turn on a day sketched
+  // already reads nothing
+  sketchedDay: null,
   // Your side in Drake's six against six, fixed as it starts, and those of it fallen so far
   partyRoster: [],
   partyFallen: [],

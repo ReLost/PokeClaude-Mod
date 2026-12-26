@@ -125,6 +125,9 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.5.3
+  'A sketchbook at the lab': 'Szkicownik w laboratorium',
+  "✏️ Once the islands are behind you, someone new keeps a sketchbook at Oak's Lab.": '✏️ Gdy wyspy będą już za Tobą, ktoś nowy zacznie prowadzić szkicownik w Laboratorium Oaka.',
   // 1.5.2
   'Something glitters': 'Coś lśni',
   '💎 Something glitters out at sea.': '💎 Coś lśni na morzu.',

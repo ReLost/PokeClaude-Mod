@@ -17,6 +17,7 @@ import { KANTO_ROUTES } from './routes.js'
 import { block, kept, lift, lightSvg, MONITOR, ROOM, ROOM_INKS, ROOM_SIZE, shrunk, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 import { glassColors } from './glass.js'
+import { PAPER, SKETCH_INKS, sketchRows } from './sketch-art.js'
 
 export const LAB_SIZE = ROOM_SIZE
 const [W, H] = LAB_SIZE
@@ -286,6 +287,38 @@ function personStamps(who, { frame, shiny }) {
 // The front layer: what moves, and what stands on the floor among it, nearest first, so it's drawn
 // over what's behind it
 const HELPERS_Y = INCUBATOR_AT[1] + INCUBATOR_SIZE[1] - 4
+// From 1.5.3, Tracey at his easel by the back wall's right once he's at the lab, his latest
+// sketch on it, shrunk to its board, or the board bare before his first
+const EASEL_AT = [119, 58]
+const EASEL_BOARD = [16, 13]
+const EASEL_LEGS = ['.w............w.', '.w............w.', '.w.....w......w.', 'w......w.......w', 'w......w.......w', 'w......w.......w', 'w......w.......w']
+const EASEL_INKS = { w: 0x8a5a30, P: PAPER }
+const EASEL_SKETCH_MOST = 11
+const TRACEY_X = EASEL_AT[0] + EASEL_BOARD[0] + 1
+const easelTop = () => EASEL_AT[1] - EASEL_LEGS.length - EASEL_BOARD[1]
+function easelSketch(name) {
+  const rows = sketchRows(name)
+  const by = Math.max(1, Math.ceil(Math.max(rows.length, rows[0].length) / EASEL_SKETCH_MOST))
+  const shown = rows.filter((_, y) => y % by === 0).map((row) => [...row].filter((_, x) => x % by === 0).join(''))
+  const x = EASEL_AT[0] + Math.floor((EASEL_BOARD[0] - shown[0].length) / 2)
+  return stamp(x, easelTop() + Math.floor((EASEL_BOARD[1] - shown.length) / 2), shown, SKETCH_INKS)
+}
+function traceyStamps({ sketch }) {
+  const tracey = bigNpcArt('tracey')
+  const board = Array.from({ length: EASEL_BOARD[1] }, () => 'P'.repeat(EASEL_BOARD[0]))
+  return [
+    stamp(TRACEY_X, EASEL_AT[1] - tracey.rows.length, tracey.rows, tracey.colors),
+    ...(sketch && SPRITES[sketch] ? [easelSketch(sketch)] : []),
+    stamp(EASEL_AT[0], easelTop(), board, EASEL_INKS),
+    stamp(EASEL_AT[0], EASEL_AT[1] - EASEL_LEGS.length, EASEL_LEGS, EASEL_INKS),
+  ]
+}
+// The easel and Tracey as a box, for the pointer
+function traceyBox() {
+  const { rows } = bigNpcArt('tracey')
+  return [EASEL_AT[0], EASEL_AT[1] - rows.length, TRACEY_X + rows[0].length - EASEL_AT[0], rows.length]
+}
+
 function frontStamps(scene) {
   const { frame } = scene
   const look = labLook(frame)
@@ -295,6 +328,7 @@ function frontStamps(scene) {
     // The helpers beside the incubator, behind Oak at it and a visitor passing
     ...(scene.incubator ? (scene.helpers ?? []).map((helper) => ({ y: HELPERS_Y, stamps: helperStamps(helper, frame) })) : []),
     ...(scene.specimen ? [{ y: EXAM_AT[1] + EXAM_TABLE.length, stamps: specimenStamps(scene.specimen, frame) }] : []),
+    ...(scene.tracey ? [{ y: EASEL_AT[1], stamps: traceyStamps(scene.tracey) }] : []),
     ...tankPlaces(scene),
   ].toSorted((a, b) => b.y - a.y)
   return [
@@ -316,14 +350,14 @@ const fronts = new Map()
 export function labRoom(scene) {
   const backKey = JSON.stringify([scene.sky, scene.rain, scene.board, scene.shiny, scene.trophies, scene.growth.telescope])
   const frame = scene.growth.aquarium?.length ? scene.frame : scene.frame % LOOKS_EVERY
-  const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.helpers, scene.specimen, scene.growth, scene.shiny, scene.sky, scene.rain])
+  const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.helpers, scene.specimen, scene.tracey, scene.growth, scene.shiny, scene.sky, scene.rain])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: lightSvg(scene.sky) }
 }
 
 // What a pointer may rest on in the scene, each as a box, x, y, width and height, those in front
 // first, as the first box the pointer is in takes it: each photo on the corkboard by its place, the
 // telescope, the incubator, the mon on the examination table, the tanks, the desk, the table of Poké
-// Balls, the bookshelf, the ball rack once it hangs, his map and posters, and the rest of the corkboard
+// Balls, the Crystal Onix's figurine, Tracey at his easel, the bookshelf, the ball rack once it hangs, his map and posters, and the rest of the corkboard
 export function labSpots(scene) {
   // Oak and a visitor first, as they stand in front of the stations
   const people = [['oak', scene.oak], ['visitor', scene.visitor]].filter(([, who]) => who && (!who.mon || SPRITES[who.mon])).map(([thing, who]) => {
@@ -343,6 +377,7 @@ export function labSpots(scene) {
     { thing: 'desk', box: [DESK_AT[0], DESK_AT[1] - 12, TABLE[0].length, TABLE.length + 12] },
     { thing: 'balls', box: [BALL_TABLE_AT[0], BALL_TABLE_AT[1] - BALL.length, TABLE[0].length, TABLE.length + BALL.length] },
     ...(scene.trophies?.crystal ? [{ thing: 'crystal', box: figureBox() }] : []),
+    ...(scene.tracey ? [{ thing: 'tracey', box: traceyBox() }] : []),
     { thing: 'shelf', box: [...SHELF_AT, BOOKSHELF[0].length, BOOKSHELF.length] },
     ...(scene.trophies?.rack ? [{ thing: 'rack', box: [...RACK_AT, RACK[0].length, RACK_BALL.length + RACK.length] }] : []),
     ...(scene.trophies ? [{ thing: 'wall', box: [48, 6, MAP_SIZE[0], 26] }] : []),

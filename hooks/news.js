@@ -10,6 +10,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.5.3',
+    icon: '✏️',
+    title: 'A sketchbook at the lab',
+    rank: 1,
+    items: ["✏️ Once the islands are behind you, someone new keeps a sketchbook at Oak's Lab."],
+  },
+  {
     version: '1.5.2',
     icon: '💎',
     title: 'Something glitters',

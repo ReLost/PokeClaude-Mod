@@ -25,6 +25,7 @@ import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
 import { trialTurn } from './play/orange.js'
+import { sketchTurn } from './play/sketching.js'
 import { ringIn } from './play/calling.js'
 import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { digTurn } from './play/ruinsdig.js'
@@ -295,6 +296,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await stepRoute($).catch((err) => logOnce($, err))
   // The day's island known, a step of its trial's first part, Cissy's targets or Danny's climb
   await trialTurn($).catch((err) => logOnce($, err))
+  // Tracey's sketch of the day, once he's at Oak's lab
+  await sketchTurn($).catch((err) => logOnce($, err))
   // The day's place known, its Apricorn tree picked, and Kurt's ball of the day before given
   await apricornTurn($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null

@@ -47,9 +47,9 @@ export const sailing = () => islandsKnown() && !orangeChampion()
 // Whether an island holds the journey on it, its trial still to win
 export const trialHolds = (place) => Boolean(place?.trial) && !crewWon(place.trial)
 
-// The young Lapras saved from Team Rocket on Tangelo Island carries you from Mikan Island on, waiting
-// at the shore of each island. Reaching a new island, for ISLAND_RIDE_MS your mon rides over its
-// back on the open sea, lifted ISLAND_RIDE_LIFT pixels, the band growing to hold them, as
+// The young Lapras saved from Team Rocket on Tangelo Island carries you from Mikan Island on, shown
+// only while it does. Reaching a new island, for ISLAND_RIDE_MS your mon rides over its back on the
+// open sea, lifted ISLAND_RIDE_LIFT pixels, the band growing to hold them, as
 // play/orange.js starts it in a session.
 const FERRY_FROM = 'Mikan Island'
 export const laprasFerries = () => sailing() && S.orange.arrived.includes(FERRY_FROM)

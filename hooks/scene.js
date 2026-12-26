@@ -1040,12 +1040,12 @@ export function placeStamps(columns, pixels, margin, role) {
   const tree = lead && place && kurtOpen() ? treeAt(place.name) : null
   // Riding Lapras to an island, the open sea instead of its beach
   const kind = rideLift(place) > 0 || (role === 'backdrop' && place?.kind === 'beach') ? 'water' : place?.kind
-  const ferry = lead && place?.orange && laprasFerries() ? laprasStamps(columns, pixels) : []
+  const ferry = lead && place?.orange && laprasFerries() && onLapras() ? laprasStamps(columns, pixels) : []
   const trial = lead && place?.trial && kind === 'beach' ? trialStamps(place.trial, columns, pixels) : []
   return [...mood, ...trial, ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
 }
 
-// A trial's props on its island till it's won, in front of Lapras waiting, in the strip's columns:
+// A trial's props on its island till it's won, in the strip's columns:
 // Cissy's buoys just off the shore, a splash for each one hit, and Water Gun's arc a moment after a
 // shot; Danny's peak on the sand with its path lit up its flank as far as you've climbed, and its
 // flag; and Luana's next mon waiting left of the one she has out, in the room layout.js keeps for it
@@ -1077,9 +1077,9 @@ function targetStamps(columns, pixels) {
   const shot = S.trialShotAt !== null && S.tick - S.trialShotAt < SHOT_TICKS && shots > 0 && spots.length > 0
   return [...props, ...(shot ? [stamp(Math.max(0, spots[0] - WATER_GUN[0].length), pixels - 18, WATER_GUN, inks)] : [])]
 }
-// The peak as tall as the band allows, and narrow enough to end before Lapras waiting at the shore
+// The peak as tall as the band allows, and narrow enough to end before where your mon rests
 function peakStamps(columns, pixels) {
-  const room = Math.min(columns, homeXOf(S.mon) - SPRITES.lapras.width - SHORE_LAPRAS_GAP) - PEAK_LEFT - 1
+  const room = Math.min(columns, homeXOf(S.mon)) - PEAK_LEFT - 1
   const tall = Math.min(pixels - 6, 24, Math.floor(room / 3))
   if (tall < 8) return []
   const flank = (y) => Math.floor(tall * 1.5) - Math.floor(y * 1.5)
@@ -1106,17 +1106,12 @@ function partnerStamps(pixels) {
   return x < 0 ? [] : [stamp(x, pixels - sprite.height, sprite.variants.default.idle[0].rows, COLORS[partner].default)]
 }
 
-// Lapras, your ferry while you sail the Orange Islands, up to its shell: carrying your mon, under
-// it and within the strip, reaching an island or in Rudy's trial on the water, or waiting left of where your mon rests, only where it fits whole
-// there, beside your mon and under the band's top
+// Lapras, your ferry while you sail the Orange Islands, up to its shell, only while it carries your
+// mon: under it and within the strip, reaching an island or in Rudy's trial on the water
 const LAPRAS_SHOWN_ROWS = 19
-const SHORE_LAPRAS_GAP = 2
 function laprasStamps(columns, pixels) {
   const { width, variants } = SPRITES.lapras
-  const shore = homeXOf(S.mon) - width - SHORE_LAPRAS_GAP
-  // Waiting at the shore, it keeps out of the way of a foe that comes to your mon
-  if (!onLapras() && (shore < 0 || pixels < LAPRAS_SHOWN_ROWS || isOnStage(leadWild()))) return []
-  const x = onLapras() ? Math.max(0, Math.min(columns - width, S.x + Math.floor((SPRITES[S.mon].width - width) / 2))) : shore
+  const x = Math.max(0, Math.min(columns - width, S.x + Math.floor((SPRITES[S.mon].width - width) / 2)))
   return [stamp(x, pixels - LAPRAS_SHOWN_ROWS, variants.default.idle[0].rows.slice(0, LAPRAS_SHOWN_ROWS), COLORS.lapras.default)]
 }
 

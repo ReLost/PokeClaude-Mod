@@ -28,6 +28,8 @@ import { cellsOf, wrapLines } from '../cells.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { CRYSTAL_BEAT, isWon } from '../story.js'
+import { sketchable, sketchesOf, traceyHere } from '../sketch.js'
+import { sketchCard } from '../sketch-art.js'
 import { roleFold, tabFold, tabFolds } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
@@ -39,7 +41,8 @@ import { freshRoom, stepRoom, visitorLine } from './labroom.js'
 import { isChampion } from './league.js'
 import { variantOf } from '../ranch.js'
 import { RATED_AT, ratingWords } from './oakreports.js'
-import { boxSpot, frameUndrawn, roomColumns, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, pictureGrid, roomColumns, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
+import { dexGrid } from '../pokedex.js'
 import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
 import { loreShelfLine, loreShelfOf } from './lorequiz.js'
@@ -48,7 +51,7 @@ import { itemName, t, typeName } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GOLD } from '../clients.js'
 import { LAB_PANE_ID } from './paneids.js'
-import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, LORE_QUIZ_SHELF_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
+import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, LORE_QUIZ_SHELF_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SKETCHES_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
 
 // The room moves on a frame every LAB_FRAME_TICKS while the tab is open, its people a step, its
 // looks, as Oak's blink and the steam, a frame
@@ -113,6 +116,7 @@ function labScene(data) {
     incubator: data.incubator && { egg: data.incubator.egg, share: data.incubator.share ?? 0, level: data.incubator.level },
     helpers: data.incubator ? INCUBATOR_ROLES.flatMap((role) => (S.incubatorWorking[role] ? [{ role, name: S.incubatorWorking[role], variant: variantOf(S.incubatorWorking[role]) }] : [])) : [],
     specimen: specimen && { name: specimen.name, variant: variantOf(specimen.name) },
+    tracey: data.sketches && { sketch: data.sketches[0]?.key ?? null },
   }
 }
 
@@ -152,6 +156,9 @@ export async function labData($) {
     loreShelf: loreShelfOf(await $.store.get(LORE_QUIZ_SHELF_KEY)).toReversed(),
     waiting: quiz?.asked && !quiz.tried && !quiz.answered && !quiz.revealed && Object.hasOwn(SPRITES, quiz.mon) ? quiz.mon : null,
     notes: oakNotesOf(await $.store.get(OAK_NOTES_KEY)),
+    // Tracey's sketchbook, newest first, while he's at the lab, and the kinds he can sketch
+    sketches: traceyHere() ? sketchesOf(await $.store.get(SKETCHES_KEY)).toReversed() : null,
+    sketchable: sketchable(dex).length,
   }
 }
 // The same kept between the picture's frames, read again only once the tab is drawn for another
@@ -291,6 +298,7 @@ const SPOT_CARDS = {
   },
   board: (data) => [data.studied.length > 0 ? t('📌 His corkboard: the mons he studied, {n} so far.', { n: data.studied.length }) : t('📌 His corkboard waits for the mons he studies.')],
   rack: () => ['🏆 ' + t("Every ball of Kurt's in your Box! Professor Oak hangs a ball rack on his wall.")],
+  tracey: (data) => ['✏️ ' + t("Tracey, Professor Oak's assistant"), data.sketches[0] ? t('His latest sketch: {mon}.', { mon: displayName(data.sketches[0].key) }) : t('His sketchbook waits for your Pokémon.')],
   crystal: () => ['💎 ' + t("A glass figurine of the Crystal Onix you met, made by Sunburst Island's glassblowers.")],
   wall: (data) => [t('🗺️ His map of Kanto: a pin for every {n} kinds researched.', { n: RESEARCH_PER_PIN }), ...ratingLines(data).map((line) => '📕 ' + line)],
   desk: (data) => ['🖥️ ' + t('His research desk'), ...assignmentLines(data).map((line) => '📋 ' + line), ...data.research],
@@ -331,11 +339,37 @@ export function labText(data) {
     ...(isOpen('specimen') && data.specimen?.until === null ? [t('/pokemon specimen send sends it.')] : []),
     ...(data.incubator ? incubatorLines(data) : []),
     ...data.incubatorRoles.flatMap((view) => roleWords(INCUBATOR_BOARD, view)),
+    ...(data.sketches ? ['✏️ ' + sketchbookLine(data)] : []),
     t("Who's that Pokémon? shelf: {n} so far.", { n: data.shelf.length }),
     ...(data.typeShelf.length > 0 ? [rightSoFar(data)] : []),
     ...(data.loreShelf.length > 0 ? [loreRightSoFar(data)] : []),
     t('/pokemon oak lists his notes.'),
   ].join('\n')
+}
+
+// Tracey's sketchbook in words: how many of your kinds he has sketched
+const sketchbookLine = (data) => t('{n} of the {total} kinds you have caught sketched, one a day of work.', { n: data.sketches.length, total: data.sketchable })
+
+// His sketchbook, newest first, SKETCHES_SHOWN of it: each sketch on its card, its mon and its day
+// under it, a wide one's card smaller, to fit the narrowest cell of the grid
+const SKETCHES_SHOWN = 12
+const SKETCH_PX = 2
+const SKETCH_WIDEST = 72
+function sketchbookRows(elements, data, columns) {
+  const { Text } = elements
+  if (data.sketches.length === 0) return [Text({ dimColor: true, children: [t('Nothing sketched yet. Tracey draws one of your kinds a day of work.')] })]
+  const shown = data.sketches.slice(0, SKETCHES_SHOWN)
+  const card = (one) => {
+    const { svg, size } = sketchCard(one.key)
+    const px = Math.min(SKETCH_PX, SKETCH_WIDEST / size[0])
+    return { key: one.key, alt: t("Tracey's sketch of {mon}", { mon: displayName(one.key) }), svg, size: size.map((n) => Math.round(n * px)), off: true, lines: [displayName(one.key), studiedDay(one)] }
+  }
+  const more = data.sketches.length - shown.length
+  return [
+    Text({ children: [sketchbookLine(data)] }),
+    pictureGrid(elements, shown.map(card), Math.min(shown.length, dexGrid(columns, 0).across), 'lab-sketch'),
+    ...(more > 0 ? [Text({ dimColor: true, children: [t('And {n} more on earlier pages.', { n: more })] })] : []),
+  ]
 }
 
 // The shelf: each mon shown, with ✓ for a right guess, and this week's while it waits as a shadow
@@ -434,6 +468,7 @@ export function labScreen(elements, data, columns) {
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
       ...(data.registry.counts.length === 0 ? [] : [tabFold(elements, { name: 'lab-balls', title: '⚪ ' + t('BALL REGISTRY'), framed: true, frame: data.registry.rack ? FRAME_GOLD : undefined }, whenOpen('lab-balls', () => registryRows(elements, data.registry)))]),
+      ...(data.sketches ? [tabFold(elements, { name: 'lab-sketches', title: '✏️ ' + t("TRACEY'S SKETCHBOOK"), framed: true }, whenOpen('lab-sketches', () => sketchbookRows(elements, data, columns - 4)))] : []),
       ...deskRows(elements, data, columns),
       ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary', frame: FRAME_GOLD }])] : [] }) : []),
       ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns, after: helperRows(elements, data) }) : []),
@@ -457,5 +492,5 @@ export function labScreen(elements, data, columns) {
 
 // The Lab's folds, its sections and the incubator's registers, one open at a time
 export function labFolds() {
-  return { ...tabFolds(['lab-balls', 'lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes']), ...Object.fromEntries(INCUBATOR_ROLES.map((role) => [role, roleFold('incubatorRegisterOpen', role)])) }
+  return { ...tabFolds(['lab-balls', 'lab-sketches', 'lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes']), ...Object.fromEntries(INCUBATOR_ROLES.map((role) => [role, roleFold('incubatorRegisterOpen', role)])) }
 }

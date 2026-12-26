@@ -198,7 +198,8 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎯 Each trial is more than a battle: your best Water mon shoots Cissy's five targets as you work, each hit wearing her team; Danny's battle waits atop Navel's peak, a step up with each answer; Rudy's is fought on Lapras's back out at sea, where Electric and Grass mons do better and Fire ones worse; Luana's is a double battle, your buddy joining every move; and against Drake your Party fights by turns, six at most and buddies aside, the next stepping in when one can't go on.
 - 🌊 Each island has its beach, its word the first day there, and gen 1 mons, some of the sea; Team Rocket turns up twice.
 - 💎 Something glitters among Sunburst Island's rocks.
-- 🐚 A young Lapras carries you island to island, and the GS Ball from Ivy goes with you to Kurt in Johto.
+- ✏️ Once you're the Orange League's Champion, Tracey stays on at Oak's Lab and sketches one of your kinds a day of work in pencil, newly caught ones first, his sketchbook in the Lab tab.
+- 🐚 A young Lapras carries you island to island, shown only while your mon rides it, and the GS Ball from Ivy goes with you to Kurt in Johto.
 - 🏆 Drake's Winner's Trophy brings the S.S. Aqua Ticket and the journey home; Lapras may stay with you.
 - 🛋️ Cozy mode sets the islands aside.
 

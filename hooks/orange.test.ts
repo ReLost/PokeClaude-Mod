@@ -4,6 +4,8 @@ import { ORANGE_CREW } from './gyms-orange.js'
 import { hasKey, KEY_ITEMS, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { xpAt } from './levels.js'
 import { mapSpots } from './map-art.js'
+import { placeStamps } from './scene.js'
+import { COLORS } from './sprites.js'
 import { orangeOf, rideLift, ticketKept } from './orange.js'
 import { foggedDetails } from './ahead.js'
 import { orangeLeader } from './gyms-orange.js'
@@ -275,6 +277,21 @@ test("Luana's double battle waits for a buddy, and Rudy's is fought on Lapras's 
       S.route = { index: island('Kumquat Island'), day: today }
       S.buddies = []
       expect(trialHow(orangeLeader('luana'))).toBe(" Luana's is a double battle: pick a buddy in the Party tab first.")
+    })
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test('Lapras shows only while it carries your mon: on the ride to an island, not at the shore after it', () => {
+  const kept = { route: S.route, nowMs: S.nowMs, islandRideUntil: S.islandRideUntil, wild: S.wild }
+  const shown = () => placeStamps(90, 40, 0, 'lead').filter((one: { colors: unknown }) => one.colors === COLORS.lapras.default).length
+  try {
+    withOrange({ ...SAILING, arrived: ['Valencia Island', 'Tangelo Island', 'Mikan Island'] }, () => {
+      Object.assign(S, { route: { index: island('Mikan Island'), day: today }, nowMs: NOON, islandRideUntil: NOON + 1000, wild: null })
+      expect(shown()).toBe(1)
+      S.islandRideUntil = NOON
+      expect(shown()).toBe(0)
     })
   } finally {
     Object.assign(S, kept)

@@ -45,6 +45,8 @@ const NPCS = {
   },
   // Bill: brown hair, a blue shirt over a white one, khaki trousers
   bill: { rowsOf: 'ace', colors: { h: 0x7a4a2a, s: 0xf0c8a0, A: 0x3a68c0, W: 0xf0f0f0, B: 0xa08a5a } },
+  // Tracey Sketchit, from 1.5.3: dark hair, an orange shirt over a cream one, green shorts
+  tracey: { rowsOf: 'ace', colors: { h: 0x2c2c34, s: 0xe9bb90, A: 0xe89a58, W: 0xf4e6c8, B: 0x4a7a46 } },
   // Mr. Psychic: black hair, a purple robe over a pale lilac one, dark purple trousers
   psychic: { rowsOf: 'ace', colors: { h: 0x1a1a24, s: 0xe7b98e, A: 0x6a3aa0, W: 0xd8c0f0, B: 0x3a2a5a } },
   officer: {

@@ -285,6 +285,9 @@ export function wildColors(colors, ms) {
   return recolored(colors, (c) => ((c & 0xffff) << 8) | (c >> 16), swapped)
 }
 
+// How light a color is, from 0 to 1
+export const lightOf = (c) => (((c >> 16) & 0xff) * 299 + ((c >> 8) & 0xff) * 587 + (c & 0xff) * 114) / 255000
+
 // A palette, a list or a map of colors, with each color turned, the rest as it was, kept in
 // cache for the next frame
 export function recolored(colors, turn, cache) {
