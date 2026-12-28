@@ -5,7 +5,7 @@ import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMN
 import { SPRITES } from './frames.js'
 import { CENTER_ROWS, centerSpan } from './joy.js'
 import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_HEAD_RIGHT } from './sprites.js'
-import { rideLift } from './orange.js'
+import { onSled, rideLift, sledLead } from './orange.js'
 import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
@@ -112,7 +112,12 @@ export const gapRightOf = (name) => Math.max(0, homeGap() - RIGHT_GAP[name][S.va
 // whatever empty space the sprite's frame leaves on its right
 export const homeXOf = (name) => Math.max(0, S.columns - SPRITES[name].width - gapRightOf(name))
 export const homeX = () => homeXOf(S.mon)
-export const isHome = () => S.x >= homeX()
+// Whether it is at home, or where its sled holds in the race with Danny, so it falls asleep there too
+export const isHome = () => S.x >= (sledSpot() ?? homeX())
+// Where the lead's sled holds in the race with Danny, or null with none on: at home while it leads or is
+// level with him, or on a strip too narrow to show his, and left of it by the room his takes while he does
+export const DANNY_ROOM = 22
+export const sledSpot = () => (!onSled(scenePlace()) ? null : sledLead() < 0 && homeX() >= DANNY_ROOM ? Math.max(leadFloor(), homeX() - DANNY_ROOM) : homeX())
 // The lead keeps to the strip right of the party mons' columns while a party mon, its ball, or a
 // friend's partner is there, and walks the whole strip otherwise, as a buddy does its row
 const sharesStrip = () => S.crew.length > 0 || S.party.length > 0 || Boolean(S.visitor && !S.visitor.buddy)

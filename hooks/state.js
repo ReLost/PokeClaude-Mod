@@ -144,12 +144,17 @@ export const S = {
   mapRegion: null,
   // The Orange Islands chapter, as orange.js keeps it under orange, and whether Professor Oak told
   // of Johto, as a Champion from before the islands was, the S.S. Aqua Ticket theirs since
-  orange: { set: null, ivy: null, arrived: [], crew: {}, stages: { cissy: { shots: 0, hits: 0 }, danny: { steps: 0 } } },
+  orange: { set: null, ivy: null, arrived: [], crew: {}, stages: { cissy: { shots: 0, hits: 0 }, danny: { steps: 0, ice: false, runs: 0, wins: 0 } }, bests: { cissy: 0, danny: 0 } },
   johtoTold: false,
   // Till when your mon rides Lapras to a new island, in this session
   islandRideUntil: 0,
   // The tick of the last shot at Cissy's targets, for Water Gun's arc a moment after it
   trialShotAt: null,
+  // The geyser on Danny's peak as it was frozen, { at, mon }, the tick and the mon that froze it, null
+  // for Lapras, and the last stretch of the sled race down, { at, from }, its tick and how far ahead you
+  // were before it, in this session
+  geyser: null,
+  sled: null,
   // The day Tracey's sketch was last seen made, in this session, so a turn on a day sketched
   // already reads nothing
   sketchedDay: null,

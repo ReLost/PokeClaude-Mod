@@ -5,8 +5,11 @@
 // orange as { set, ivy, arrived, crew, stages }: the day you set sail, when Ivy gave you the GS
 // Ball, the islands whose word was told, each of the Orange Crew beaten, { [key]: { at, mon } },
 // and, from 1.5.1, the first part of a trial done as you work: Cissy's target practice as
-// { shots, hits } and Danny's climb as { steps }.
+// { shots, hits } and Danny's climb as { steps }, with from 1.6.2 his geyser frozen and the sled race
+// down, as { ice, runs, wins }. From 1.6.2 also bests, the most targets hit and stretches won in a
+// rematch, by leader.
 
+import { TICK_MS } from './constants.js'
 import { S } from './state.js'
 
 // The chapter as saved, made sound
@@ -15,20 +18,33 @@ export function orangeOf(saved) {
   const crew = s.crew && typeof s.crew === 'object' && !Array.isArray(s.crew) ? s.crew : {}
   const kept = Object.fromEntries(Object.entries(crew).filter(([, won]) => Number.isFinite(won?.at) && typeof won.mon === 'string'))
   const arrived = Array.isArray(s.arrived) ? s.arrived.filter((name) => typeof name === 'string') : []
-  return { set: typeof s.set === 'string' ? s.set : null, ivy: Number.isFinite(s.ivy) ? s.ivy : null, arrived, crew: kept, stages: stagesOf(s.stages) }
+  return { set: typeof s.set === 'string' ? s.set : null, ivy: Number.isFinite(s.ivy) ? s.ivy : null, arrived, crew: kept, stages: stagesOf(s.stages), bests: { cissy: countIn(s.bests?.cissy, FIRST_TRIES), danny: countIn(s.bests?.danny, FIRST_TRIES) } }
 }
 // The trials' first parts as saved, made sound: counts from 0 to their most, none for a save from
-// before 1.5.1
-export const CISSY_SHOTS = 5
+// before 1.5.1, and for the race before 1.6.2. FIRST_TRIES is the shots at Cissy's targets, and the
+// stretches of the race with Danny.
+export const FIRST_TRIES = 5
 export const DANNY_STEPS = 10
 const countIn = (n, most) => (Number.isInteger(n) ? Math.min(most, Math.max(0, n)) : 0)
 function stagesOf(saved) {
   const s = saved && typeof saved === 'object' ? saved : {}
-  const shots = countIn(s.cissy?.shots, CISSY_SHOTS)
-  return { cissy: { shots, hits: Math.min(shots, countIn(s.cissy?.hits, CISSY_SHOTS)) }, danny: { steps: countIn(s.danny?.steps, DANNY_STEPS) } }
+  const shots = countIn(s.cissy?.shots, FIRST_TRIES)
+  // No geyser is frozen short of the top, nor any race run before it is
+  const steps = countIn(s.danny?.steps, DANNY_STEPS)
+  const ice = steps >= DANNY_STEPS && s.danny?.ice === true
+  const runs = ice ? countIn(s.danny?.runs, FIRST_TRIES) : 0
+  return { cissy: { shots, hits: Math.min(shots, countIn(s.cissy?.hits, FIRST_TRIES)) }, danny: { steps, ice, runs, wins: Math.min(runs, countIn(s.danny?.wins, FIRST_TRIES)) } }
 }
+// The tries of a trial's first part made so far and how many succeeded, or none for a trial without one
+export function orangeFirst(key) {
+  const { cissy, danny } = S.orange.stages
+  if (key === 'cissy') return { tries: cissy.shots, hits: cissy.hits }
+  return key === 'danny' ? { tries: danny.runs, hits: danny.wins } : { tries: 0, hits: 0 }
+}
+// The best a first part has come to, in the trial or a rematch
+export const orangeBest = (key) => Math.max(orangeFirst(key).hits, S.orange.bests[key] ?? 0)
 // Whether a trial's first part is done, or it has none
-export const stageDone = (key) => (key === 'cissy' ? S.orange.stages.cissy.shots >= CISSY_SHOTS : key === 'danny' ? S.orange.stages.danny.steps >= DANNY_STEPS : true)
+export const stageDone = (key) => !['cissy', 'danny'].includes(key) || orangeFirst(key).tries >= FIRST_TRIES
 
 // Whether you set sail for the islands: from then they're on the map, the Gyms tab, and the lists
 // of places
@@ -52,14 +68,32 @@ export const trialHolds = (place) => Boolean(place?.trial) && !crewWon(place.tri
 // open sea, lifted ISLAND_RIDE_LIFT pixels, the band growing to hold them, as
 // play/orange.js starts it in a session.
 const FERRY_FROM = 'Mikan Island'
-export const laprasFerries = () => sailing() && S.orange.arrived.includes(FERRY_FROM)
+const laprasFerries = () => sailing() && S.orange.arrived.includes(FERRY_FROM)
 export const ISLAND_RIDE_MS = 60 * 1000
 export const ISLAND_RIDE_LIFT = 18
 const islandRide = () => laprasFerries() && S.islandRideUntil > S.nowMs
-// Rudy's trial fought on the water, your mon on Lapras's back, while his mons are out
-const seaTrial = () => S.wild?.trainer?.key === 'rudy' && S.wild.phase !== 'fleeing'
-// Your mon on Lapras's back: reaching a new island, or in Rudy's trial
-export const onLapras = () => islandRide() || seaTrial()
-// The pixels the lead rides over the sea at a place the scene shows, an island while on Lapras,
-// or 0
-export const rideLift = (place) => (onLapras() && place?.orange ? ISLAND_RIDE_LIFT : 0)
+// Rudy's trial or, from 1.6.2, a rematch with him, fought on the water wherever you are, your mon on
+// Lapras's back, while his mons are out
+const seaTrial = () => ['rudy', 'rematch-rudy'].includes(S.wild?.trainer?.key) && S.wild.phase !== 'fleeing'
+// Your mon on Lapras's back at a place the scene shows: reaching a new island, or in Rudy's battle
+export const onLapras = (place) => (islandRide() && Boolean(place?.orange)) || seaTrial()
+
+// Danny's snowy slope, from 1.6.2, shown at his island while nothing fights there: for GEYSER_TICKS as
+// the geyser at the top is frozen, S.geyser telling when and by which mon, and through the sled race
+// down, till SLED_ENDS ticks after its last stretch
+const GEYSER_TICKS = 8000 / TICK_MS
+const SLED_ENDS = 12000 / TICK_MS
+const lately = (at, ticks) => Number.isFinite(at) && S.tick - at < ticks
+const onSlope = (place) => place?.trial === 'danny' && !crewWon('danny') && !S.wild && S.orange.stages.danny.ice
+export const geyserShows = (place) => onSlope(place) && lately(S.geyser?.at, GEYSER_TICKS)
+export const onSled = (place) => onSlope(place) && !geyserShows(place) && (!stageDone('danny') || lately(S.sled?.at, SLED_ENDS))
+// How far ahead of Danny you are in the race, stretches won less those lost, below 0 while he leads
+export function sledLead() {
+  const { runs, wins } = S.orange.stages.danny
+  return 2 * wins - runs
+}
+
+// The pixels the lead rides over the ground at a place the scene shows: over the sea on Lapras, over
+// the snow on its sled, or 0
+const SLED_LIFT = 4
+export const rideLift = (place) => (onLapras(place) ? ISLAND_RIDE_LIFT : onSled(place) ? SLED_LIFT : 0)

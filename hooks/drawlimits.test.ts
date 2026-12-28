@@ -200,7 +200,7 @@ test("Professor Oak's Lab stays under the limit at its fullest, each fold open i
   const oakNotes = Array.from({ length: 100 }, (_, i) => ({ at: CAUGHT_AT + i * WEEK, text: FLAVOR }))
   const roles = { fire: { helper: 'charizard', auto: false, helpers: {} }, electric: { helper: 'raichu', auto: false, helpers: {} } }
   // Tracey at the lab, every kind sketched
-  const orange = { set: '2026-11-01', ivy: 1, arrived: [], crew: { drake: { at: CAUGHT_AT, mon: 'lapras' } } }
+  const orange = { set: '2026-11-01', ivy: 1, arrived: [], crew: Object.fromEntries(['cissy', 'danny', 'rudy', 'luana', 'drake'].map((key) => [key, { at: CAUGHT_AT, mon: 'steelix', buddy: 'gyarados' }])) }
   const sketches = { drawn: DEX.map((key, i) => ({ key, day: week(i % 52) })) }
   const saved = everyMonCaught({ ...researched(), orange, sketches, partyPicks: [], specimen: { last: '2026-12-23' }, quizShelf, typeQuizShelf, loreQuizShelf, specimens, oakNotes, incubator: { egg: { mon: 'vulpix', key: 'vulpix', tier: 'common', variant: 'default', steps: 0, total: 300 }, worked: 0, empty: 0 }, incubatorWork: { roles }, tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-lorequiz', 'lab-notes'] })
   for (const kind of [...Object.keys(INCUBATOR_JOBS.fire.kinds), ...Object.keys(INCUBATOR_JOBS.electric.kinds)]) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }

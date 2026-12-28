@@ -58,7 +58,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/art.js` | Pixel art for hearts, berries, bubbles, and tool icons, and the theme inks |
 | `hooks/sprites.js` | Each mon's sprite measured, and its frames asleep, fainted, or resized |
 | `hooks/layout.js` | The band's rows, columns, and scale, and where the mon, crew, and foe stand |
-| `hooks/status.js` | Whether the mon is asleep, petted, fainted, gone, and so on |
+| `hooks/status.js`, `hooks/fallen.js` | Whether the mon is asleep, petted, fainted, gone, and so on, the last two in a file of their own that any module may read |
 | `hooks/ranch.js` | The Ranch's mons: who is out, their turns, berries and bonds, what each kind does there, the visitors, and the meadow and the band drawn with them |
 | `hooks/ranchlayout.js` | The Ranch's layout from the player's seed: the zones' ovals and how they grow, the path's bend, and the zone a point lies in |
 | `hooks/ranchmeadow.js` | The Ranch's meadow behind the mons: the barn, the fence, the trails, the things and where they stand, the statues, and the ground |
@@ -108,9 +108,12 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/gyms-orange.js` | The Orange Crew: four trials and Drake's Orange League |
 | `hooks/play/orange.js` | The chapter in play: Professor Ivy's call, each island's word on reaching it, and the trials' first parts as you work |
 | `hooks/play/islands.js` | The chapter as loaded and saved, today's trial, and the Orange Crew's lines, apart from `play/orange.js` to keep out of the import cycle |
+| `hooks/pairs.js` | The key a lead and its buddy's bond, or two Ranch friends', are kept under |
+| `hooks/trials.js` | What each trial brings its battle, or a rematch: the hits its leader's mons take, by the first part, the sea, or the bond with the buddy |
+| `hooks/play/trialpractice.js` | The tries of the trials' first parts, one a turn in the trial, all at once in a rematch |
 | `hooks/play/orangenews.js` | Professor Oak's words of the Orange Islands |
 | `hooks/sketch.js` | Tracey's sketchbook, from 1.5.3: whether he's at the lab, the sketches as saved, and the kind he sketches next |
-| `hooks/sketch-art.js` | Tracey's pencil sketches of a sprite, and each on its card of paper |
+| `hooks/sketch-art.js` | Tracey's pencil sketches of a sprite, each on its card of paper, and the scenes of the trials won |
 | `hooks/play/sketching.js` | Tracey's sketch of the day, at an answered turn's end |
 | `hooks/glass.js` | The Crystal Onix's glass: a sprite's colors turned to pale blues, and its glint |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |

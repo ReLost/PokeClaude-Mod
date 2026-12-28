@@ -195,12 +195,13 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 🍊 Once you're Kanto's Champion, Professor Ivy calls from Valencia Island, and the journey sails south through twelve islands before Johto, a day of work at each; they stay off the map until then.
 - 🏝️ Four trials of the Orange Crew wait on their islands, and Drake's Orange League on Pummelo Island; the journey stays on a trial's island till you win it, from the Gyms tab's Take the trial or Face Drake button.
-- 🎯 Each trial is more than a battle: your best Water mon shoots Cissy's five targets as you work, each hit wearing her team; Danny's battle waits atop Navel's peak, a step up with each answer; Rudy's is fought on Lapras's back out at sea, where Electric and Grass mons do better and Fire ones worse; Luana's is a double battle, your buddy joining every move; and against Drake your Party fights by turns, six at most and buddies aside, the next stepping in when one can't go on.
+- 🎯 Each trial is more than a battle: your best Water mon shoots Cissy's five targets as you work, each hit wearing her team; Danny's waits atop Navel's peak, a step up with each answer, then your best Ice mon freezes the geyser there and your mon races him down on a sled, the happier the faster, each stretch won wearing his team; Rudy's is fought on Lapras's back out at sea, where Electric and Grass mons do better and Fire ones worse; Luana's is a double battle, your buddy joining every move, their bond wearing her team sooner; and against Drake your Party fights by turns, six at most and buddies aside, the next stepping in when one can't go on.
 - 🌊 Each island has its beach, its word the first day there, and gen 1 mons, some of the sea; Team Rocket turns up twice.
 - 💎 Something glitters among Sunburst Island's rocks.
-- ✏️ Once you're the Orange League's Champion, Tracey stays on at Oak's Lab and sketches one of your kinds a day of work in pencil, newly caught ones first, his sketchbook in the Lab tab.
+- ✏️ Once you're the Orange League's Champion, Tracey stays on at Oak's Lab and sketches one of your kinds a day of work in pencil, newly caught ones first, his sketchbook in the Lab tab, a scene of each trial you won first.
 - 🐚 A young Lapras carries you island to island, shown only while your mon rides it, and the GS Ball from Ivy goes with you to Kurt in Johto.
 - 🏆 Drake's Winner's Trophy brings the S.S. Aqua Ticket and the journey home; Lapras may stay with you.
+- ⚔️ From then on the Orange Crew take rematches too, once a day each, every trial its own way.
 - 🛋️ Cozy mode sets the islands aside.
 
 ### On to Johto

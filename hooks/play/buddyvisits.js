@@ -3,7 +3,8 @@
 // each visit noted in the journal
 // once a day, and a buddy called over to greet you as a session starts.
 
-import { bondOf, BOND_DANCE, BOND_RIDE, BOND_TEACH, callBuddy, pairKey } from '../buddy.js'
+import { bondOf, BOND_DANCE, BOND_RIDE, BOND_TEACH, callBuddy } from '../buddy.js'
+import { pairKey } from '../pairs.js'
 import { TICK_MS } from '../constants.js'
 import { MOVE_FX } from '../moves.js'
 import { knownMoves, knowsMove, nameOf } from '../records.js'

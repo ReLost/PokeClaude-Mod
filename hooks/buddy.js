@@ -7,6 +7,7 @@ import { bandRows, homeX, leadFloor } from './layout.js'
 import { dropFor } from './items.js'
 import { FEED_FOOD, FEED_HAPPINESS, meterColumns } from './meters.js'
 import { berrySharers, berrySpan, berryTop, dropColumn, berryWorth, eatTicksOf, fedOwed, letGo, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
+import { pairKey } from './pairs.js'
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
@@ -897,7 +898,6 @@ function seekLead(v, stayed) {
 export const BOND_DANCE = 10
 export const BOND_RIDE = 25
 export const BOND_TEACH = 50
-export const pairKey = (a, b) => [a, b].sort().join('+')
 // A map of pairs, as { 'a+b': n }, with from renamed into, as a mon evolves: of two pairs that
 // become one, the higher kept
 export function renamedPairs(pairs, from, into) {

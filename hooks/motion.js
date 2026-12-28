@@ -6,7 +6,7 @@ import {
   YUM_TICKS,
 } from './constants.js'
 import { SPRITES } from './frames.js'
-import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadGround, leadWild, workTurnX } from './layout.js'
+import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadGround, leadWild, sledSpot, workTurnX } from './layout.js'
 import { activeEvent } from './events.js'
 import { DOZE_STAGE, isDozing, SLOW_STAGE, stepYawn } from './fatigue.js'
 import { IDLE_MOVE_TICKS, stepIdleMove } from './idlemoves.js'
@@ -62,13 +62,15 @@ function idleTarget() {
   // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
   // where there's room behind it
   if (S.visitor?.buddy && !leadWild()) return S.visitor.leadAt ?? homeX()
+  // In the race with Danny it rides its sled
+  if (sledSpot() !== null) return sledSpot()
   if (leadWild() || !S.wander || isTuckedIn() || isDrowsy() || S.tiredness >= DOZE_STAGE) return homeX()
   return S.wanderTarget ?? S.x
 }
 
 // It paces while Claude works, unless a foe is on its way or a buddy has come to play, when it
-// keeps home, or your trainer is over, when it stands where it is
-const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy && !trainerOver()
+// keeps home, or your trainer is over, when it stands where it is, or it rides its sled
+const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy && !trainerOver() && sledSpot() === null
 // Your trainer on its strip, stood beside it from where it was, so it stays there, never walking
 // over them to hide them behind it
 const trainerOver = () => Boolean(S.trainerWalk && !S.trainerWalk.buddy)

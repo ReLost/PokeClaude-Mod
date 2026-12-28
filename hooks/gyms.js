@@ -7,6 +7,7 @@
 import { dexKey } from './dex.js'
 import { JOHTO_GYMS, JOHTO_LEAGUE, RED } from './gyms-johto.js'
 import { S } from './state.js'
+import { trialTimes } from './trials.js'
 import { matchup, MON_TYPES, typesNow } from './types.js'
 import { t } from './i18n.js'
 
@@ -125,8 +126,8 @@ export function foeFor(trainer, index, { name, level: fighterLevel, scaled = fal
   return { mon, variant: 'default', key: mon, tier: 'common', level, hits: trainerHits(trainer, mon, level, { name, level: fighterLevel }), trainer: { key: trainer.key, index } }
 }
 // The hits a trainer's mon takes from the mon fighting it, as their trial has it for the Orange
-// Crew, its hitsTimes
-export const trainerHits = (trainer, mon, level, fighter) => foeHits(mon, level, fighter.name, fighter.level) * (trainer?.hitsTimes?.(fighter.name) ?? 1)
+// Crew
+export const trainerHits = (trainer, mon, level, fighter) => foeHits(mon, level, fighter.name, fighter.level) * trialTimes(trainer, fighter.name)
 
 // The hits a leader's mon at level takes from fighter at fighterLevel, Infinity when no
 // type of the fighter's can touch it

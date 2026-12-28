@@ -1,4 +1,5 @@
 import { FLINCH_TICKS, HOP_TICKS, SHAKE_TICKS, SLEEP_AFTER_MS, TICK_MS } from './constants.js'
+import { hasRunAway, isDead, isFainted, isGone } from './fallen.js'
 import { isHome } from './layout.js'
 import { ruinsOpen } from './ruins.js'
 import { S } from './state.js'
@@ -22,10 +23,7 @@ export const stripTaken = () => Boolean(S.wild || S.rocketMotto)
 // A mon that ran away keeps its record, marked ranAway, and a dead one keeps only its
 // dead mark, so the species stays locked until a new one is caught. A fainted one keeps
 // fainted until it's healed, with healing set while it's at the Pokémon Center.
-export const isDead = (name) => Boolean(S.stats[name]?.dead)
-export const hasRunAway = (name) => Boolean(S.stats[name]?.ranAway) && !isDead(name)
-export const isGone = (name) => isDead(name) || hasRunAway(name)
-export const isFainted = (name) => Boolean(S.stats[name]?.fainted) && !isGone(name)
+export { hasRunAway, isDead, isFainted, isGone }
 // A mon at the Pokémon Center, fainted or taken there to get its HP back
 export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healing?.until === 'number'
 // A mon away at Professor Oak's Lab for his study, as play/labwork.js sends one, but while Cozy mode

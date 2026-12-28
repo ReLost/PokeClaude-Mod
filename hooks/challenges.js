@@ -28,14 +28,16 @@ export const REMATCH_GAP = 5
 export const rematchLevel = (top) => Math.min(MAX_LEVEL, top + REMATCH_GAP)
 export const rematchKey = (key) => 'rematch-' + key
 // No badge to win, and words of their own after it, the gym's and the Plateau's being of the
-// first battle
+// first battle, and before it too for the Orange Crew, whose first ones tell of their trial
 const REMATCH_WORDS = { beaten: "You've grown even stronger. Well fought!", wins: 'Not this time. Come back for another rematch.' }
 export const rematchOf = (trainer, level) => ({
   ...trainer,
   ...REMATCH_WORDS,
+  says: trainer.again ?? trainer.says,
   key: rematchKey(trainer.key),
   rematch: trainer.key,
   badge: undefined,
+  trophy: undefined,
   portraits: trainer.portraits ?? [trainer.key],
   team: trainer.team.map(([mon]) => [finalForm(mon), level]),
 })

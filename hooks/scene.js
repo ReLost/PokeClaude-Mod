@@ -20,7 +20,7 @@ import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
 import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
-  bandRows, bandZoom, centerHelperName, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, helperFits, leadWild, sceneColumns, stripColumns, waitingX, wildAt,
+  bandRows, bandZoom, centerHelperName, crewFloor, DANNY_ROOM, foeBox, foeMiddle, foeName, homeXOf, isSmall, helperFits, homeX, leadWild, sceneColumns, stripColumns, waitingX, wildAt,
 } from './layout.js'
 import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
@@ -35,8 +35,9 @@ import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaki
 import { bobberStamps } from './fishing.js'
 import { walkStamps } from './trainerwalk.js'
 import { pastAt, pastStamps, scenePlace } from './past-art.js'
-import { moodStamps, placeSky, sceneryStamp, SHORE_AT } from './scenery.js'
-import { CISSY_SHOTS, crewWon, DANNY_STEPS, laprasFerries, onLapras, rideLift } from './orange.js'
+import { moodStamps, placeSky, sceneryStamp, SHORE_AT, snowTop } from './scenery.js'
+import { crewWon, DANNY_STEPS, FIRST_TRIES, geyserShows, onLapras, onSled, rideLift, sledLead } from './orange.js'
+import { leaderStamp, LEADER_SIZE } from './gym-art.js'
 import { waitingPartner } from './gyms-orange.js'
 import { kurtOpen, treeAt } from './apricorns.js'
 import { notedBall, ordinal } from './texts.js'
@@ -1029,26 +1030,29 @@ function buddyDrawn(m, rows, asleep) {
 
 // Today's place behind a scene columns wide and pixels tall, the margin left of it given: its
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
-// sky all day; the moon in it, and the Apricorn tree of a place with one once they are yours, only
-// in the lead's scene. The role says whose: 'lead', a buddy's 'row', or the desktop band's
+// sky all day; the moon in it, and the Apricorn tree of a place with one once they are yours, but
+// out at sea, only in the lead's scene. The role says whose: 'lead', a buddy's 'row', or the desktop band's
 // 'backdrop' left of the scene, which shows an island's open sea, so its beach isn't drawn twice.
 export function placeStamps(columns, pixels, margin, role) {
   const lead = role === 'lead'
   const place = scenePlace()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, lead, placeSky(S.nowMs))
-  const tree = lead && place && kurtOpen() ? treeAt(place.name) : null
-  // Riding Lapras to an island, the open sea instead of its beach
-  const kind = rideLift(place) > 0 || (role === 'backdrop' && place?.kind === 'beach') ? 'water' : place?.kind
-  const ferry = lead && place?.orange && laprasFerries() && onLapras() ? laprasStamps(columns, pixels) : []
+  // Riding Lapras, the open sea instead of the place's own scenery, and Danny's slope instead of his
+  // island's beach while the geyser freezes and the sleds race
+  const slope = onSled(place) || geyserShows(place)
+  const kind = slope ? (role === 'backdrop' ? 'snowtop' : 'snow') : onLapras(place) || (role === 'backdrop' && place?.kind === 'beach') ? 'water' : place?.kind
+  const ferry = lead && onLapras(place) ? laprasStamps(columns, pixels) : []
+  const tree = lead && place && !onLapras(place) && kurtOpen() ? treeAt(place.name) : null
   const trial = lead && place?.trial && kind === 'beach' ? trialStamps(place.trial, columns, pixels) : []
-  return [...mood, ...trial, ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
+  const race = !lead || !slope ? [] : onSled(place) ? raceStamps(columns, pixels) : geyserStamps(columns, pixels)
+  return [...mood, ...trial, ...race, ...(lead ? partnerStamps(pixels) : []), ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
 }
 
 // A trial's props on its island till it's won, in the strip's columns:
 // Cissy's buoys just off the shore, a splash for each one hit, and Water Gun's arc a moment after a
-// shot; Danny's peak on the sand with its path lit up its flank as far as you've climbed, and its
-// flag; and Luana's next mon waiting left of the one she has out, in the room layout.js keeps for it
+// shot; and Danny's peak on the sand with its path lit up its flank as far as you've climbed, and its
+// flag
 const TRIAL_INKS = {
   dark: { r: 0xd04040, w: 0xf0f0f0, b: 0x5a4030, s: 0xbfe6ff, m: 0x6a6258, n: 0xf2f2f2, d: 0xf0e070, e: 0x2e2a28, f: 0xe04848, p: 0xdddddd },
   light: { r: 0xd04040, w: 0x9a9a9a, b: 0x7a5a40, s: 0x4a8ad0, m: 0xa89c8c, n: 0xc8d0dc, d: 0xb08a30, e: 0x8a8078, f: 0xe04848, p: 0x707070 },
@@ -1065,13 +1069,12 @@ function trialStamps(key, columns, pixels) {
   if (crewWon(key)) return []
   if (key === 'cissy') return targetStamps(columns, pixels)
   if (key === 'danny') return peakStamps(columns, pixels)
-  if (key === 'luana') return partnerStamps(pixels)
   return []
 }
 function targetStamps(columns, pixels) {
   const { shots, hits } = S.orange.stages.cissy
   const from = Math.floor(columns * SHORE_AT) + 3
-  const spots = Array.from({ length: CISSY_SHOTS }, (_, k) => from + k * 6).filter((x) => x + 5 <= columns)
+  const spots = Array.from({ length: FIRST_TRIES }, (_, k) => from + k * 6).filter((x) => x + 5 <= columns)
   const inks = trialInks()
   const props = spots.map((x, k) => stamp(x, pixels - 6 - (k % 2) * 3, k < hits ? SPLASH : BUOY, inks))
   const shot = S.trialShotAt !== null && S.tick - S.trialShotAt < SHOT_TICKS && shots > 0 && spots.length > 0
@@ -1098,6 +1101,51 @@ function peakStamps(columns, pixels) {
     stamp(PEAK_LEFT, top, rows, inks),
   ]
 }
+// Danny's slope: the geyser at the top, steaming as the beam of the mon that froze it, left of it or your
+// mon on show itself, reaches it, then ice; and the race down, your mon on its sled and Danny on his, his
+// behind yours or ahead by the stretches won, gliding from one to the other as a stretch is run, and a
+// flag for each stretch, gold for one won, grey for one lost, and red for one still to run
+const SLED_INKS = { i: 0xbfe6ff, b: 0x7fb8e0, d: 0x4a86b8, w: 0xf2f6fa, g: 0xf2c94c, x: 0x7a7a86, r: 0xe04848, p: 0x9a9aa4 }
+const GEYSER = ['..iwi..', '.iwwwi.', 'iwwiwwi', '.iwwwi.', '..iwi..', '..iwi..', '..iwb..', '..iwi..', '..bwi..', '..iwi..', '..iwb..', '.iiwib.', '.iwwwi.', 'iiwwwib']
+const STEAM = { ...SLED_INKS, i: 0x8ab8d8, b: 0x5a90c0, w: 0xdfe8f2 }
+const BEAM_TICKS = 4000 / TICK_MS
+const RUN_TICKS = 2000 / TICK_MS
+const DANNY_SLED = 20
+const flagRows = (ink) => [ink + ink + '.', ink.repeat(3), ink + ink + '.', 'p..', 'p..']
+const sledRows = (width) => ['i'.repeat(width - 1) + 'b', 'b'.repeat(width - 1) + 'i', '.d' + '.'.repeat(width - 4) + 'd.', 'd'.repeat(width)]
+const sledStamp = (x, bottom, width) => stamp(x, bottom - 4, sledRows(width), SLED_INKS)
+function geyserStamps(columns, pixels) {
+  const { at, mon } = S.geyser
+  // In the middle, or on a narrow strip just left of your mon at home
+  const x = Math.max(0, Math.min(Math.floor(columns / 2), homeX() - GEYSER[0].length - 1))
+  const top = snowTop(x, columns, pixels) + 2 - GEYSER.length
+  const beaming = S.tick - at < BEAM_TICKS
+  const own = mon === S.mon
+  const name = mon ?? 'lapras'
+  const { width } = SPRITES[name]
+  // On a narrow strip the helper stands partly past its left edge, never over the geyser
+  const left = Math.min(x - width, Math.max(0, x - 24 - width))
+  const from = own ? x + GEYSER[0].length : left + width - 4
+  const length = own ? Math.max(0, S.x - from + 4) : x - from
+  const beam = ['iiw', 'wwi'].map((dash) => dash.repeat(Math.ceil(length / 3)).slice(0, length))
+  const helper = own ? [] : [stamp(left, pixels - 2 - SPRITES[name].height, SPRITES[name].variants.default.idle[0].rows, COLORS[name].default)]
+  return [...helper, ...(beaming && length > 0 ? [stamp(from, top + 4, beam, SLED_INKS)] : []), stamp(x, top, GEYSER, beaming ? STEAM : SLED_INKS)]
+}
+// Danny's column with you so far ahead of him
+const dannyAt = (ahead, columns) => (ahead < 0 ? columns - DANNY_SLED : Math.max(0, homeX() - DANNY_ROOM - 4 - 8 * Math.min(3, ahead)))
+function raceStamps(columns, pixels) {
+  const { runs, wins } = S.orange.stages.danny
+  const flags = Array.from({ length: FIRST_TRIES }, (_, k) => stamp(3 + k * 6, 2, flagRows(k < wins ? 'g' : k < runs ? 'x' : 'r'), SLED_INKS))
+  const age = S.sled ? S.tick - S.sled.at : RUN_TICKS
+  const x = Math.round(dannyAt(S.sled?.from ?? 0, columns) + (dannyAt(sledLead(), columns) - dannyAt(S.sled?.from ?? 0, columns)) * Math.min(1, age / RUN_TICKS))
+  const bottom = Math.min(pixels, snowTop(x + DANNY_SLED / 2, columns, pixels) + 4)
+  // Wind past both sleds while a stretch is run
+  const wind = age < RUN_TICKS ? Array.from({ length: 5 }, (_, k) => stamp((k * 29 + 200 - age * 2) % columns, pixels - 18 - (k % 3) * 4, ['iiiii'], SLED_INKS)) : []
+  const danny = homeX() < DANNY_ROOM ? [] : [leaderStamp('danny', false, x + 4, bottom - 4 - LEADER_SIZE[1]), sledStamp(x, bottom, DANNY_SLED)]
+  return [sledStamp(S.x - 2, pixels, SPRITES[S.mon].width + 4), ...danny, ...flags, ...wind]
+}
+// Luana's next mon waiting left of the one she has out, in her trial or a rematch, in the room layout.js
+// keeps for it
 function partnerStamps(pixels) {
   const partner = S.wild?.phase === 'battle' ? waitingPartner() : null
   const sprite = partner && SPRITES[partner]
@@ -1233,7 +1281,7 @@ export function frameNow(full = false) {
   const eyesShut = asleep || (isYawning() && !playing)
   // A swapped-in mon stands on the same ground and stays inside the strip. An evolving
   // mon at home keeps to the right edge in either shape.
-  const baseX = Math.max(0, Math.min(S.evolving && isHome() ? homeXOf(shown) : S.x, S.columns - sprite.width))
+  const baseX = Math.max(0, Math.min(S.evolving && S.x >= homeX() ? homeXOf(shown) : S.x, S.columns - sprite.width))
   // A fainted mon lies still in one frame with X eyes, in its fainted palette. Healing,
   // it's in its ball at the Pokémon Center, and once the heal is over it's back on its feet.
   const down = isDown()
@@ -1246,7 +1294,7 @@ export function frameNow(full = false) {
   const { frame, sideOn, flip, drop } = posedFrame(shown, S.variant, { attack: S.attack, age, pose, walking, facing: S.facing, asleep: eyesShut, knockedOut })
   const colors = knockedOut ? faintedColors(shown) : COLORS[shown][S.variant]
   const rows = bandRows()
-  // Riding Lapras to an island, the mon stands over its back, and so do its moves
+  // Riding Lapras, or a sled, the mon stands over its back, and so do its moves
   const baseTop = rows * 2 - SPRITES[shown].height + drop - rideLift(scenePlace())
   const pixel = framePixel(sprite, frame, colors, flip)
   let effect = NO_EFFECT

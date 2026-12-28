@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.6.2',
+    icon: '🛷',
+    title: 'Once more at sea',
+    rank: 1,
+    items: [
+      "🛷 What waits at sea has more to it now, and once it's behind you, it takes you on again, once a day.",
+      "✏️ The sketchbook at Oak's Lab remembers it too.",
+    ],
+  },
+  {
     version: '1.6.1',
     icon: '🖍️',
     title: 'Notes in the margin',

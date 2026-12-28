@@ -1,6 +1,7 @@
 // The scenery of today's place, at the back of the band behind everything else: tufts of
 // grass, the trees of a forest, a cave's rocks hanging from its roof, the waves of the sea, or an
 // island's beach, from 1.5.0: sand with a palm, shells, and a starfish, sloping into the waves.
+// From 1.6.2 also Danny's snowy slope, falling to the right, with peaks far behind.
 // It never moves, so it's made once for a band's size and kept as a single stamp.
 
 import { APRICORN_INKS } from './apricorns.js'
@@ -38,6 +39,7 @@ const COLORS = {
     haunted: { r: 0x6a4a8a },
     water: { w: 0x3a6ab0 },
     beach: { s: 0x6e6244, d: 0x5a5038, w: 0x3a6ab0, f: 0x6a8ac0, t: 0x6a4a30, p: 0x2c5a34, h: 0xa07a7a, a: 0xa8703a },
+    snow: { w: 0xdfe8f2, i: 0xa8c8e4, m: 0x4c4852, n: 0x8a8e9c },
   },
   light: {
     grass: { g: 0x8cc890 },
@@ -46,6 +48,7 @@ const COLORS = {
     haunted: { r: 0xb49ad4 },
     water: { w: 0x8ab0e0 },
     beach: { s: 0xe8d8a8, d: 0xd0bc88, w: 0x8ab0e0, f: 0xb0c8ea, t: 0xa08060, p: 0x7ab080, h: 0xe0b0b0, a: 0xe0a060 },
+    snow: { w: 0xd2e0ee, i: 0xa8c4e0, m: 0xd0c8cc, n: 0xe2e6ee },
   },
 }
 
@@ -71,6 +74,26 @@ function drawBeach(rows, margin, columns, pixels) {
   art(rows, margin + 4, pixels - 2 - PALM.length, PALM)
   art(rows, Math.max(margin + 12, margin + Math.floor(columns * 0.2)), pixels - 2 - SHELL.length, SHELL)
   art(rows, margin + Math.floor(columns * 0.45), pixels - 2 - STAR.length, STAR)
+}
+
+// Danny's slope: its snow falling a pixel every SNOW_EVERY columns to the right, SNOW_LOW pixels deep at
+// the right end, up to SNOW_RISE higher, and level left of there, as the backdrop left of the scene, its
+// whole width level, carries it on; behind it whole peaks, snow on their tops
+const SNOW_LOW = 3
+const SNOW_RISE = 9
+const SNOW_EVERY = 11
+const PEAK_HALF = 19
+const PEAK_EVERY = 44
+export const snowTop = (x, columns, pixels) => pixels - SNOW_LOW - Math.min(SNOW_RISE, Math.floor((columns - 1 - x) / SNOW_EVERY))
+function drawSlope(rows, margin, columns, pixels, level) {
+  const width = margin + columns
+  const topAt = (x) => (level ? pixels - SNOW_LOW - SNOW_RISE : snowTop(x - margin, columns, pixels))
+  for (let peak = width - PEAK_HALF - 6; peak - PEAK_HALF >= 0; peak -= PEAK_EVERY) {
+    const foot = topAt(peak + PEAK_HALF)
+    const top = foot - Math.min(PEAK_HALF, foot - 6)
+    for (let y = top; y < foot; y++) for (let x = peak - (y - top); x <= peak + (y - top); x++) put(rows, x, y, y < top + 4 ? 'n' : 'm')
+  }
+  for (let x = 0; x < width; x++) for (let y = topAt(x); y < pixels; y++) put(rows, x, y, (x * 7 + y * 5) % 23 === 0 ? 'i' : 'w')
 }
 
 // A place's mood in its sky, drawn over its scenery: snow drifting down at Seafoam, embers
@@ -142,6 +165,7 @@ function sceneryOf({ kind, tree: apricorn }, margin, columns, pixels, theme) {
     }
   }
   if (kind === 'beach') drawBeach(rows, margin, columns, pixels)
+  if (kind === 'snow' || kind === 'snowtop') drawSlope(rows, margin, columns, pixels, kind === 'snowtop')
   if (apricorn) {
     const x = margin + Math.floor(columns * APRICORN_TREE_AT)
     const top = pixels - APRICORN_TREE.length
@@ -150,5 +174,5 @@ function sceneryOf({ kind, tree: apricorn }, margin, columns, pixels, theme) {
     }))
   }
   const fruit = apricorn ? { ...APRICORN_TREE_INKS[theme], f: APRICORN_INKS[apricorn][0] } : {}
-  return stamp(-margin, 0, rows.map((row) => row.join('')), { ...(COLORS[theme][kind] ?? {}), ...fruit })
+  return stamp(-margin, 0, rows.map((row) => row.join('')), { ...(COLORS[theme][kind === 'snowtop' ? 'snow' : kind] ?? {}), ...fruit })
 }

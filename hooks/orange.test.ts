@@ -6,12 +6,19 @@ import { xpAt } from './levels.js'
 import { mapSpots } from './map-art.js'
 import { placeStamps } from './scene.js'
 import { COLORS } from './sprites.js'
-import { orangeOf, rideLift, ticketKept } from './orange.js'
+import { onSled, orangeOf, rideLift, ticketKept } from './orange.js'
+import { sledSpot, homeX } from './layout.js'
+import { isAsleep } from './status.js'
+import { APRICORN_INKS } from './apricorns.js'
+import { rematchOf } from './challenges.js'
+import { trialTimes } from './trials.js'
+import { waitingPartner } from './gyms-orange.js'
 import { foggedDetails } from './ahead.js'
 import { orangeLeader } from './gyms-orange.js'
 import { foeHits, trainerHits } from './gyms.js'
 import { startWords, trialHow } from './play/islands.js'
 import { ORANGE_ISLANDS } from './routes-orange.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
 import { daysBetween, KANTO_COUNT, placeAfter, placesOf, ROUTES, tourCountOf, tourPlaces } from './routes.js'
 import { S } from './state.js'
 import { dayKey } from './dates.js'
@@ -227,9 +234,18 @@ test("the call on a new day's first session waits for today's Kanto place, so th
 })
 
 test('the trials saved before 1.5.1 start their first parts at nothing, and counts out of range are kept to theirs', () => {
-  expect(orangeOf(SAILING).stages).toEqual({ cissy: { shots: 0, hits: 0 }, danny: { steps: 0 } })
-  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 9, hits: 7 }, danny: { steps: -3 } } }).stages).toEqual({ cissy: { shots: 5, hits: 5 }, danny: { steps: 0 } })
-  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 2, hits: 4 }, danny: { steps: 'x' } } }).stages).toEqual({ cissy: { shots: 2, hits: 2 }, danny: { steps: 0 } })
+  const foot = { steps: 0, ice: false, runs: 0, wins: 0 }
+  expect(orangeOf(SAILING).stages).toEqual({ cissy: { shots: 0, hits: 0 }, danny: foot })
+  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 9, hits: 7 }, danny: { steps: -3 } } }).stages).toEqual({ cissy: { shots: 5, hits: 5 }, danny: foot })
+  expect(orangeOf({ ...SAILING, stages: { cissy: { shots: 2, hits: 4 }, danny: { steps: 'x' } } }).stages).toEqual({ cissy: { shots: 2, hits: 2 }, danny: foot })
+  // A save at the top from before 1.6.2 finds the geyser next; no race is run before it freezes, nor short of the top
+  expect(orangeOf({ ...SAILING, stages: { danny: { steps: 10 } } }).stages.danny).toEqual({ ...foot, steps: 10 })
+  expect(orangeOf({ ...SAILING, stages: { danny: { steps: 10, runs: 3, wins: 2 } } }).stages.danny).toEqual({ ...foot, steps: 10 })
+  expect(orangeOf({ ...SAILING, stages: { danny: { steps: 4, ice: true, runs: 3, wins: 2 } } }).stages.danny).toEqual({ ...foot, steps: 4 })
+  expect(orangeOf({ ...SAILING, stages: { danny: { steps: 10, ice: true, runs: 3, wins: 9 } } }).stages.danny).toEqual({ steps: 10, ice: true, runs: 3, wins: 3 })
+  // The best of the rematches' first parts, none for a save without them
+  expect(orangeOf(SAILING).bests).toEqual({ cissy: 0, danny: 0 })
+  expect(orangeOf({ ...SAILING, bests: { cissy: 9, danny: 'x' } }).bests).toEqual({ cissy: 5, danny: 0 })
 })
 
 test("Cissy's mons take fewer hits for each target hit, and on the water Rudy's take fewer from Electric and Grass, more from Fire", () => {
@@ -263,6 +279,9 @@ test("a trial's battle starts with what its practice or the sea brings the mon o
     expect(words('rudy', 'charizard')).toBe(" 🌊 On the water Rudy's mons take 25% more hits from Charizard.")
     expect(words('rudy', 'mewtwo')).toBe('')
     expect(words('luana', 'pikachu')).toBe('')
+    const raced = (runs: number, wins: number) => ({ danny: { steps: 10, ice: true, runs, wins } })
+    expect(words('danny', 'mewtwo', raced(5, 3))).toBe(" 🛷 3 of 5 stretches of the race won: Danny's mons fall in 18% fewer hits.")
+    expect(words('danny', 'mewtwo', raced(5, 0))).toBe(" 🛷 No stretch of the race won, so Danny's mons are at full strength.")
   } finally {
     S.mon = was
   }
@@ -276,10 +295,20 @@ test("Danny's battle waits at the top of Navel Island's peak, a step up with eac
   await workUntil($, clock, () => saved.orange?.stages?.danny?.steps === 4, 10)
   expect(await run($, 'gyms')).toContain('40% of the way so far.')
   await workUntil($, clock, () => saved.orange?.stages?.danny?.steps === 10, 10)
-  expect(toasts).toContain("⛰️ You're at the top of Navel Island's peak! Danny waits for your battle. /pokemon gym takes it on.")
-  expect(await run($, 'gyms')).toContain("⛰️ You're at the top of Navel Island's peak.")
+  expect(toasts).toContain("⛰️ You're at the top of Navel Island's peak! A geyser steams there: your best Ice mon freezes it next, for a sled race down with Danny.")
+  expect(await run($, 'gym')).toBe("The geyser at the top of Navel Island's peak comes first: your best Ice mon freezes it with your next answer, for a sled race down.")
   expect(saved.journal.filter((e: any) => e.text === "Climbed Navel Island's peak for Danny's trial")).toHaveLength(1)
-  expect(await run($, 'gym')).toBe("You take Danny's trial on Navel Island! Mewtwo steps up. ⛰️ You're at the top of Navel Island's peak.")
+  // No Ice mon in the box, so Lapras freezes it
+  await workUntil($, clock, () => saved.orange?.stages?.danny?.ice === true, 3)
+  expect(toasts).toContain('❄️ Lapras freezes the geyser, and its ice makes two sleds. The race down with Danny is on!')
+  expect(await run($, 'gym')).toBe('The sled race down with Danny comes first, a stretch with each answer, the happier your mon the faster: 0 of 5 run, 0 won.')
+  await workUntil($, clock, () => saved.orange?.stages?.danny?.runs === 5, 10)
+  const { wins } = saved.orange.stages.danny
+  expect(toasts).toContain('🛷 The race is run: ' + wins + ' of 5 stretches won. Danny waits for your battle. /pokemon gym takes it on.')
+  expect(await run($, 'gyms')).toContain('🛷 Sled race: ' + wins + ' of 5 stretches won.')
+  expect(saved.journal.filter((e: any) => e.text === 'Sled race with Danny: ' + wins + ' of 5 stretches won')).toHaveLength(1)
+  const brings = wins > 0 ? wins + " of 5 stretches of the race won: Danny's mons fall in " + 6 * wins + '% fewer hits.' : "No stretch of the race won, so Danny's mons are at full strength."
+  expect(await run($, 'gym')).toBe("You take Danny's trial on Navel Island! Mewtwo steps up. 🛷 " + brings)
 })
 
 test("Luana's double battle waits for a buddy, and Rudy's is fought on Lapras's back", { timeoutMs: 120000 }, async ($, on) => {
@@ -305,6 +334,142 @@ test("Luana's double battle waits for a buddy, and Rudy's is fought on Lapras's 
       S.buddies = []
       expect(trialHow(orangeLeader('luana'))).toBe(" Luana's is a double battle: pick a buddy in the Party tab first.")
     })
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test("the more games your mon and its buddy played, the fewer hits Luana's mons take, up to 30% fewer, in her trial and a rematch", () => {
+  const kept = { buddies: S.buddies, pairBonds: S.pairBonds, stats: S.stats, mon: S.mon }
+  const luana = orangeLeader('luana')
+  const near = (bond: number, times: number) => {
+    S.pairBonds = { 'doduo+gengar': bond }
+    for (const foe of [luana, rematchOf(luana, 90)]) expect(Math.abs(trialTimes(foe, 'doduo') - times)).toBeLessThan(1e-9)
+  }
+  try {
+    Object.assign(S, { mon: 'doduo', stats: { doduo: {}, gengar: {} }, buddies: [{ name: 'gengar' }] })
+    near(0, 1)
+    near(19, 0.81)
+    near(400, 0.7)
+    S.pairBonds = { 'doduo+gengar': 19 }
+    expect(startWords(luana)).toBe(" 🤝 Doduo and Gengar have a bond of 19: Luana's mons fall in 19% fewer hits.")
+    // Another of your mons has no bond with it yet, and with no buddy fit there is none
+    expect(trialTimes(luana, 'pikachu')).toBe(1)
+    S.stats = { doduo: {}, gengar: { fainted: true } }
+    expect(trialTimes(luana, 'doduo')).toBe(1)
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test('in the race your mon rides a sled over the snow, giving way while Danny leads, and the slope goes with a foe on the strip', () => {
+  const kept = { route: S.route, nowMs: S.nowMs, wild: S.wild, sled: S.sled, geyser: S.geyser, tick: S.tick, mon: S.mon, columns: S.columns, x: S.x, working: S.working, lastActive: S.lastActive, stats: S.stats }
+  const navel = ROUTES[island('Navel Island')]
+  const at = (danny: Record<string, any>, crew = {}) => {
+    S.orange = orangeOf({ ...SAILING, crew, stages: { danny: { steps: 10, ice: true, ...danny } } })
+  }
+  try {
+    withOrange(SAILING, () => {
+      Object.assign(S, { route: { index: island('Navel Island'), day: today }, nowMs: NOON, wild: null, sled: null, geyser: null, tick: 5000, mon: 'doduo', columns: 120 })
+      at({ ice: false })
+      expect([onSled(navel), sledSpot()]).toEqual([false, null])
+      at({ runs: 2, wins: 2 })
+      expect([rideLift(navel), sledSpot()]).toEqual([4, homeX()])
+      expect(placeStamps(120, 50, 0, 'lead').length).toBeGreaterThan(5)
+      at({ runs: 2, wins: 0 })
+      expect(sledSpot()).toBe(homeX() - 22)
+      // Its sled is its home then, so it still falls asleep there
+      Object.assign(S, { x: sledSpot(), working: false, lastActive: -100000, stats: { doduo: {} } })
+      expect(isAsleep()).toBe(true)
+      // A battle on the strip, or another place, has no slope
+      S.wild = { phase: 'battle' }
+      expect(onSled(navel)).toBe(false)
+      S.wild = null
+      expect(onSled(ROUTES[island('Mikan Island')])).toBe(false)
+      // The geyser first, as it freezes; the race's end shows a moment
+      S.geyser = { at: 4990, mon: null }
+      expect(onSled(navel)).toBe(false)
+      expect(placeStamps(120, 50, 0, 'lead').some((one: { colors: unknown }) => one.colors === COLORS.lapras.default)).toBe(true)
+      // On the narrowest strip Lapras stands partly past its left edge, its beam still reaching the geyser
+      S.columns = 40
+      expect(placeStamps(40, 50, 0, 'lead').some((one: { colors: unknown }) => one.colors === COLORS.lapras.default)).toBe(true)
+      S.geyser = null
+      // No room there for Danny's sled, so your mon keeps its place while he leads
+      at({ runs: 2, wins: 0 })
+      expect(sledSpot()).toBe(homeX())
+      S.columns = 120
+      at({ runs: 5, wins: 3 })
+      S.sled = { at: 4990, from: 0 }
+      expect(onSled(navel)).toBe(true)
+      S.sled = { at: 1000, from: 0 }
+      expect(onSled(navel)).toBe(false)
+      at({ runs: 3, wins: 3 }, { danny: { at: 1, mon: 'mewtwo' } })
+      expect(onSled(navel)).toBe(false)
+    })
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test("once Drake is beaten the Orange Crew take rematches, Cissy's shots all at once, Rudy's on the water, the badges and the trophy as they were", { timeoutMs: 300000 }, async ($, on) => {
+  const drake = { drake: { at: 1, mon: 'mewtwo' } }
+  const orange = { ...SAILING, arrived: ORANGE_ISLANDS.map((p) => p.name), crew: { ...structuredClone(TRIALS_WON), ...drake }, stages: { cissy: { shots: 5, hits: 1 }, danny: { steps: 10 } } }
+  const saved = champion('mewtwo', 100, 3, { orange, trainerLevel: 10, showAll: false, trainerXp: 5000 })
+  const { toasts, clock } = await started($, on, saved)
+  expect(await run($, 'rematch')).toContain('Cissy')
+  expect(await run($, 'rematch luana')).toBe("Luana's is a double battle: /pokemon buddy <mon> picks one first.")
+  const said = await run($, 'rematch cissy')
+  expect(said).toContain('A rematch! ')
+  expect(said).toMatch(/🎯 (\d of 5 targets hit: Cissy's mons fall in \d+% fewer hits\.|No target hit)/)
+  const hits = Number(/🎯 (\d) of 5/.exec(said)?.[1] ?? 0)
+  expect(saved.orange.bests?.cissy ?? 0).toBe(hits > 1 ? hits : 0)
+  expect(said.includes('⭐ Your best yet!')).toBe(hits > 1)
+  await workUntil($, clock, () => saved.rematches?.cissy?.wins === 1, 120)
+  expect(saved.rematches.cissy.wins).toBe(1)
+  expect(saved.orange.crew.cissy).toEqual({ at: 1, mon: 'mewtwo' })
+  expect(toasts.some((x) => x.startsWith('You won the rematch with ') && x.includes('Cissy'))).toBe(true)
+  await clock.advance(10000)
+  expect(await run($, 'rematch cissy')).toContain('Come back tomorrow.')
+  expect(await run($, 'rematch rudy')).toContain('A rematch! ')
+})
+
+test("a rematch keeps its trial's way through a save, its own shots counted, and Drake's its party but no trophy", () => {
+  const cissy = JSON.parse(JSON.stringify({ ...rematchOf(orangeLeader('cissy'), 90), practice: 4 }))
+  withOrange({ ...SAILING, stages: { cissy: { shots: 5, hits: 1 } } }, () => {
+    expect(Math.abs(trialTimes(cissy, 'mewtwo') - 0.76)).toBeLessThan(1e-9)
+    expect(startWords(cissy)).toBe(" 🎯 4 of 5 targets hit: Cissy's mons fall in 24% fewer hits.")
+  })
+  const drake = rematchOf(orangeLeader('drake'), 90)
+  expect([drake.party, drake.trophy, drake.badge]).toEqual([true, undefined, undefined])
+  // Words of a rematch's own, not those of the trial first won
+  for (const leader of ORANGE_CREW) expect(rematchOf(leader, 90).says === leader.says).toBe(false)
+  const kept = { wild: S.wild, challenger: S.challenger }
+  try {
+    // Out on the water wherever you are, and Luana's next mon the one made for the rematch
+    S.wild = { trainer: { key: 'rematch-rudy', index: 0 }, phase: 'battle' }
+    expect(rideLift(ROUTES[3])).toBe(18)
+    S.challenger = rematchOf(orangeLeader('luana'), 90)
+    S.wild = { trainer: { key: 'rematch-luana', index: 0 }, phase: 'battle' }
+    expect(waitingPartner()).toBe(S.challenger.team[1][0])
+    expect(rideLift(ROUTES[3])).toBe(0)
+  } finally {
+    Object.assign(S, kept)
+  }
+})
+
+test("a rematch with Rudy at a place with an Apricorn tree has the open sea alone, the tree back after it", () => {
+  const kept = { wild: S.wild, regionMove: S.regionMove, placeTried: S.placeTried, johtoJourney: S.johtoJourney, trainerLevel: S.trainerLevel, nowMs: S.nowMs, mon: S.mon, cozy: S.cozy }
+  const at = (name: string) => JOHTO_ROUTES.findIndex((place: { name: string }) => place.name === name)
+  const treeShown = () => placeStamps(120, 50, 0, 'lead').some((one: { colors: Record<string, number> }) => one.colors.f === APRICORN_INKS.Green[0])
+  try {
+    Object.assign(S, {
+      wild: null, regionMove: { name: 'johto', day: dayKey(NOON - DAY), from: 'kanto' }, placeTried: at('Route 29'), trainerLevel: null, nowMs: NOON, mon: 'doduo', cozy: false,
+      johtoJourney: { ...S.johtoJourney, toured: new Set([at('Azalea Town')]) },
+    })
+    expect(treeShown()).toBe(true)
+    S.wild = { trainer: { key: 'rematch-rudy', index: 0 }, phase: 'walkin' }
+    expect(rideLift(null)).toBe(18)
+    expect(treeShown()).toBe(false)
   } finally {
     Object.assign(S, kept)
   }

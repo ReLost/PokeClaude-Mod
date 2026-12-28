@@ -14,13 +14,17 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
 import { bySurface } from '../surface.js'
+import { orangeBest, orangeChampion } from '../orange.js'
+import { ORANGE_CREW } from '../gyms-orange.js'
 import { giveItem } from './bag.js'
 import { cantBattle, loadGyms, sendOut, showMoment, topLevel } from './gyms.js'
+import { changeOrange, firstPartWords, loadOrange, startWords } from './islands.js'
 import { note } from './journaling.js'
 import { isJohtoChampion, loadLeague, loadRoster } from './league.js'
 import { JOHTO_LEAGUE } from '../gyms-johto.js'
 import { panesChanged } from './panes.js'
 import { toast } from './toasts.js'
+import { practiceNow } from './trialpractice.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
@@ -36,6 +40,7 @@ export async function challengeView($) {
   if (S.cozy || !isOpen('rematch')) return null
   S.nowMs = await $.clock.now()
   await loadRematches($)
+  await loadOrange($)
   const tower = await loadTower($)
   const all = rematchesAll()
   const open = rematchesToday()
@@ -70,16 +75,18 @@ export async function loadTower($) {
 // Why a challenge can't be had: Cozy mode setting it aside with the gyms, or its level not reached
 const shutNow = (feature) => (S.cozy ? cozyAside('Gyms') : !isOpen(feature) ? shutReply(feature) : null)
 
-// The trainers a rematch is had with, Kanto's and Johto's, and those of them open today, not won
-// against yet today
-export const rematchesAll = () => [...rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0), ...rematchable(S.johtoGyms, JOHTO_LEAGUE, isJohtoChampion(), 'johto')]
-const towerAt = (run, n) => towerTrainer(run, n, rematchesAll())
+// The leaders and Plateaus' trainers beaten, Kanto's and Johto's, the faces the Battle Tower knows
+const leadersBeaten = () => [...rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0), ...rematchable(S.johtoGyms, JOHTO_LEAGUE, isJohtoChampion(), 'johto')]
+// The trainers a rematch is had with, and those of them open today, not won against yet today: the
+// beaten, and from 1.6.2 the Orange Crew, once Drake is
+export const rematchesAll = () => [...leadersBeaten(), ...(orangeChampion() ? ORANGE_CREW : [])]
+const towerAt = (run, n) => towerTrainer(run, n, leadersBeaten())
 // The run with the face of its battle at hand written down, so winning a badge while it is on
 // cannot reach back and change who it gives, and the panes read the face rather than working
 // the whole chain out again on every draw
 // A run from before the face was written down keeps the one its chain was already giving, so
 // adopting it changes nothing the player was looking at
-const withFace = (run) => ({ ...run, face: run.face ?? faceOf(run, run.streak, rematchesAll()).key })
+const withFace = (run) => ({ ...run, face: run.face ?? faceOf(run, run.streak, leadersBeaten()).key })
 export const rematchesToday = () => rematchesAll().filter((g) => S.rematches[g.key]?.day !== dayKey(S.nowMs))
 
 // Whether a challenge waits for you: a Battle Tower run on. The rematches open today wait
@@ -95,6 +102,7 @@ export async function rematchCommand($, wanted) {
   await loadLeague($)
   await loadRoster($)
   await loadRematches($)
+  await loadOrange($)
   const all = rematchesAll()
   if (all.length === 0) return { text: t("No rematch yet: a gym's leader is open to one once you have their badge, and the Plateau's once you are Champion.") }
   const open = rematchesToday()
@@ -110,12 +118,27 @@ export async function rematchCommand($, wanted) {
   if (!trainer) return { text: t('No rematch with "{name}". /pokemon rematch lists the ones open today.', { name: wanted }) }
   if (!open.includes(trainer)) return { text: t('You won your rematch with {trainer} today. Come back tomorrow.', { trainer: titled(trainer) }) }
   const challenger = rematchOf(trainer, level)
+  // Luana's needs a buddy, as her trial did
+  const buddy = trainer.orange ? firstPartWords(challenger) : null
+  if (buddy) return { text: buddy }
   const why = cantBattle(challenger.team)
   if (why) return why
-  // The day it was taken on, so one won past midnight counts for that day
-  S.challenger = { ...challenger, day: dayKey(S.nowMs) }
+  // The day it was taken on, so one won past midnight counts for that day, and an Orange Crew trial's
+  // first part, all of it now
+  S.challenger = { ...challenger, day: dayKey(S.nowMs), ...(trainer.stage ? { practice: practiceNow(trainer.key) } : {}) }
   sendOut($, S.challenger)
-  return { text: t('A rematch! {trainer}: “{words}” Their mons are at Lv. {level}.', { trainer: titled(challenger), words: t(trainer.says), level }) }
+  const brings = startWords(S.challenger)
+  const best = trainer.stage ? await keepBest($, trainer.key, S.challenger.practice) : ''
+  return { text: t('A rematch! {trainer}: “{words}” Their mons are at Lv. {level}.', { trainer: titled(challenger), words: t(challenger.says), level }) + brings + best }
+}
+// A rematch's first part kept if it beats the best so far, and said so, after a space
+async function keepBest($, key, hits) {
+  let beaten = false
+  await changeOrange($, (orange) => {
+    beaten = hits > orangeBest(key)
+    return beaten ? { ...orange, bests: { ...orange.bests, [key]: hits } } : orange
+  })
+  return beaten ? ' ⭐ ' + t('Your best yet!') : ''
 }
 
 // A rematch won: the day's kept, so it's open again tomorrow, and an item
@@ -188,7 +211,7 @@ export async function winTower($, gym) {
   const best = streak > tower.best
   // The next battle's face settled now, by the chain as it stands, rather than as the badges
   // stand whenever the run is next looked at
-  const run = { ...tower.run, streak, face: faceKeyAt(tower.run, streak, rematchesAll(), tower.run.face ?? null) }
+  const run = { ...tower.run, streak, face: faceKeyAt(tower.run, streak, leadersBeaten(), tower.run.face ?? null) }
   S.tower = { ...tower, best: Math.max(tower.best, streak), run }
   await $.store.set(TOWER_KEY, S.tower)
   toast($, t('You beat {trainer}! Battle Tower: {n} wins in a row.', { trainer: titled(gym), n: streak }) + (best ? ' ' + t('A new best!') : '') + ' ' + t(bySurface('🗼 Next battle in the Gyms tab brings the next.', '/pokemon tower for the next.')))

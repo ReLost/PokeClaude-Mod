@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.6.2
+  'Once more at sea': 'Jeszcze raz na morze',
+  "🛷 What waits at sea has more to it now, and once it's behind you, it takes you on again, once a day.": '🛷 To, co czeka na morzu, ma teraz więcej do zaoferowania, a gdy będzie już za Tobą, można do tego wracać raz dziennie.',
+  "✏️ The sketchbook at Oak's Lab remembers it too.": '✏️ Pamięta o tym także szkicownik w Laboratorium Oaka.',
   // 1.6.1
   'Notes in the margin': 'Dopiski na marginesie',
   '🖍️ The diary remembers earlier pages, buddies add a word in the margin, and drawings get better the longer you work together.':

@@ -10,6 +10,7 @@ import { rematchesOf, towerOf } from './challenges.js'
 import { startedBefore } from './history.js'
 import { GYMS, leagueOf, leagueStateOf } from './gyms.js'
 import { JOHTO_GYMS, JOHTO_LEAGUE } from './gyms-johto.js'
+import { ORANGE_CREW } from './gyms-orange.js'
 import { isWon, storyOf } from './story.js'
 import { t } from './i18n.js'
 import { fullDate } from './dates.js'
@@ -60,8 +61,9 @@ export function withBattle(trophies, battle, won, day) {
 
 // A day as the card tells it, from a time or a YYYY-MM-DD
 const dayWords = (at) => fullDate(typeof at === 'string' ? new Date(at + 'T12:00:00') : new Date(at))
-// Every trainer's name by key, the gyms' and the Plateau's, Kanto's and Johto's, for the counts
-const NAMES = Object.fromEntries([...GYMS, ...leagueOf(null), ...JOHTO_GYMS, ...JOHTO_LEAGUE].map((g) => [g.key, g.leader]))
+// Every trainer's name by key, the gyms' and the Plateau's, Kanto's and Johto's, and the Orange Crew's,
+// for the counts
+const NAMES = Object.fromEntries([...GYMS, ...leagueOf(null), ...JOHTO_GYMS, ...JOHTO_LEAGUE, ...ORANGE_CREW].map((g) => [g.key, g.leader]))
 const counted = (entries) => entries.map(([key, n]) => (NAMES[key] ?? key) + ' × ' + n).join(' · ')
 
 // A Hall of Fame's line, its entries counted with the first day and the last

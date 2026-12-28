@@ -7,7 +7,7 @@
 // mons, and his notes, newest first. Your trophies and his study of your week are in your room. In a terminal, the same in words but
 // the picture, the shelf's mons, and the notes, which /pokemon oak lists.
 
-import { TICK_MS } from '../constants.js'
+import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { SPRITES } from '../frames.js'
 import { KURT_BALL_NAMES, workshopShown } from '../apricorns.js'
 import { bagOf } from '../items.js'
@@ -28,8 +28,8 @@ import { cellsOf, wrapLines } from '../cells.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { CRYSTAL_BEAT, isWon } from '../story.js'
-import { sketchable, sketchesOf, traceyHere } from '../sketch.js'
-import { sketchCard } from '../sketch-art.js'
+import { sketchable, sketchesOf, traceyHere, trialScenes } from '../sketch.js'
+import { sketchCard, trialCard } from '../sketch-art.js'
 import { roleFold, tabFold, tabFolds } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
@@ -48,7 +48,7 @@ import { typeShelfOf } from './typequiz.js'
 import { loreShelfLine, loreShelfOf } from './lorequiz.js'
 import { isOpen } from '../trainerlevel.js'
 import { itemName, t, typeName } from '../i18n.js'
-import { dayKey } from '../dates.js'
+import { dayKey, fullDate } from '../dates.js'
 import { buttonsClient, FRAME_GOLD } from '../clients.js'
 import { LAB_PANE_ID } from './paneids.js'
 import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, LORE_QUIZ_SHELF_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SKETCHES_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
@@ -159,6 +159,8 @@ export async function labData($) {
     // Tracey's sketchbook, newest first, while he's at the lab, and the kinds he can sketch
     sketches: traceyHere() ? sketchesOf(await $.store.get(SKETCHES_KEY)).toReversed() : null,
     sketchable: sketchable(dex).length,
+    // and the scenes of the trials won
+    trials: traceyHere() ? trialScenes() : [],
   }
 }
 // The same kept between the picture's frames, read again only once the tab is drawn for another
@@ -350,14 +352,31 @@ export function labText(data) {
 // Tracey's sketchbook in words: how many of your kinds he has sketched
 const sketchbookLine = (data) => t('{n} of the {total} kinds you have caught sketched, one a day of work.', { n: data.sketches.length, total: data.sketchable })
 
-// His sketchbook, newest first, SKETCHES_SHOWN of it: each sketch on its card, its mon and its day
+// The scenes of the Orange Crew's trials on their cards, each its trial and its day under it, as many
+// to a row as the pane has room for
+const TRIAL_PX = 2
+const TRIALS_ACROSS = 3
+const trialTitle = ({ key, raced }) =>
+  ({ cissy: t("Cissy's targets"), danny: raced ? t('The race with Danny') : t("Danny's peak"), rudy: t('On the waves with Rudy'), luana: t('Two by two with Luana'), drake: t('The final with Drake') })[key]
+function trialRows(elements, trials, columns) {
+  if (trials.length === 0) return []
+  const cards = trials.map((one) => {
+    const { svg, size } = trialCard(one)
+    return { key: 'trial-' + one.key, alt: trialTitle(one), svg, size: size.map((n) => n * TRIAL_PX), off: true, lines: [trialTitle(one), fullDate(new Date(one.at))] }
+  })
+  const room = Math.floor((columns * DESKTOP_CELL_PX) / (cards[0].size[0] + 2 * DESKTOP_CELL_PX))
+  return [elements.Text({ bold: true, children: [t('The trials at sea')] }), pictureGrid(elements, cards, Math.max(1, Math.min(TRIALS_ACROSS, room)), 'lab-trial')]
+}
+
+// His sketchbook, the trials' scenes first, then the kinds, newest first, SKETCHES_SHOWN of them: each sketch on its card, its mon and its day
 // under it, a wide one's card smaller, to fit the narrowest cell of the grid
 const SKETCHES_SHOWN = 12
 const SKETCH_PX = 2
 const SKETCH_WIDEST = 72
 function sketchbookRows(elements, data, columns) {
   const { Text } = elements
-  if (data.sketches.length === 0) return [Text({ dimColor: true, children: [t('Nothing sketched yet. Tracey draws one of your kinds a day of work.')] })]
+  const trials = trialRows(elements, data.trials, columns)
+  if (data.sketches.length === 0) return [...trials, Text({ dimColor: true, children: [t('Nothing sketched yet. Tracey draws one of your kinds a day of work.')] })]
   const shown = data.sketches.slice(0, SKETCHES_SHOWN)
   const card = (one) => {
     const { svg, size } = sketchCard(one.key)
@@ -366,6 +385,7 @@ function sketchbookRows(elements, data, columns) {
   }
   const more = data.sketches.length - shown.length
   return [
+    ...trials,
     Text({ children: [sketchbookLine(data)] }),
     pictureGrid(elements, shown.map(card), Math.min(shown.length, dexGrid(columns, 0).across), 'lab-sketch'),
     ...(more > 0 ? [Text({ dimColor: true, children: [t('And {n} more on earlier pages.', { n: more })] })] : []),

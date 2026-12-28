@@ -2,8 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { labSpots } from './lab-art.js'
 import { orangeOf } from './orange.js'
 import { sketchTurn } from './play/sketching.js'
-import { nextSketch, sketchesOf, traceyHere } from './sketch.js'
-import { sketchCard, sketchRows } from './sketch-art.js'
+import { nextSketch, sketchesOf, traceyHere, trialScenes } from './sketch.js'
+import { sketchCard, sketchRows, trialCard } from './sketch-art.js'
 import { SPRITES } from './frames.js'
 import { S } from './state.js'
 import { roomOf, SCENE } from '../tests/labscene.ts'
@@ -84,6 +84,23 @@ test('one sketch a day of work, saved, the day sketched read no more in the sess
     await sketchTurn({ ...$, store: { get: async (key: string) => none[key], set: async (key: string, value: unknown) => void (none[key] = value) } })
   })
   expect(none.sketches).toBeUndefined()
+})
+
+test("the trials won have a scene each, by the mon that won, Danny's race only once run, Luana's with the buddy known", async () => {
+  const won = (mon: string, more = {}) => ({ at: DRAKE_AT, mon, ...more })
+  const crew = { cissy: won('zapdos'), danny: won('doduo'), luana: won('doduo', { buddy: 'gengar' }), drake: won('hooh') }
+  await withTracey({ ...WON, crew }, () => {
+    expect(trialScenes().map((one: { key: string }) => one.key)).toEqual(['cissy', 'danny', 'luana', 'drake'])
+    expect(trialScenes()[1]).toMatchObject({ mon: 'doduo', raced: false, buddy: null })
+    expect(trialScenes()[2].buddy).toBe('gengar')
+    const cards = trialScenes().map((one: Record<string, any>) => trialCard(one))
+    expect(cards.every((card: { svg: string; size: number[] }) => card.svg.startsWith('<svg') && card.size[0] === 76)).toBe(true)
+  })
+  await withTracey({ ...WON, crew, stages: { danny: { steps: 10, ice: true, runs: 5, wins: 2 } } }, () => expect(trialScenes()[1].raced).toBe(true))
+  const danny = { key: 'danny', mon: 'doduo', buddy: null, raced: false }
+  expect(trialCard(danny).svg).not.toBe(trialCard({ ...danny, raced: true }).svg)
+  // A mon this session has no picture for leaves its place bare
+  expect(trialCard({ ...danny, key: 'rudy', mon: 'not-a-mon' }).svg).toContain('<svg')
 })
 
 test("a sketch is its sprite in pencil: as big, its outline a hard line, on a card of paper; Tracey stands at his easel", () => {
