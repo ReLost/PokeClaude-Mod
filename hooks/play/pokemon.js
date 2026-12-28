@@ -1102,6 +1102,7 @@ async function labCommand($) {
 // /pokemon diary: on the desktop the mon's diary's tab opened at the newest page, and that page said
 async function diaryCommand($) {
   S.diaryPage = 0
+  S.diaryKept = false
   if (S.bandSurface === 'desktop') await openDiaryPane($, true)
   return { text: diaryText(diaryOf(await $.store.get(DIARY_KEY))) }
 }

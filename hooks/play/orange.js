@@ -126,7 +126,10 @@ async function shoot($) {
   if (!took) return
   S.trialShotAt = S.tick
   smallToast($, '🎯 ' + (hit ? t("{name}'s Water Gun hits a target!", { name }) : t("{name}'s Water Gun misses.", { name })))
-  if (took.shots >= CISSY_SHOTS) toast($, '🎯 ' + t('Target practice over: {hits} of {shots} hit. Cissy waits for your battle.', { hits: took.hits, shots: CISSY_SHOTS }) + nextWords('cissy'))
+  if (took.shots >= CISSY_SHOTS) {
+    toast($, '🎯 ' + t('Target practice over: {hits} of {shots} hit. Cissy waits for your battle.', { hits: took.hits, shots: CISSY_SHOTS }) + nextWords('cissy'))
+    note($, 'gym', t("Target practice for Cissy's trial: {hits} of {shots} hit", { hits: took.hits, shots: CISSY_SHOTS }))
+  }
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -138,7 +141,10 @@ async function climb($) {
     top = was.steps + 1 >= DANNY_STEPS
     return { ...orange, stages: { ...orange.stages, danny: { steps: was.steps + 1 } } }
   })
-  if (top) toast($, '⛰️ ' + t("You're at the top of Navel Island's peak! Danny waits for your battle.") + nextWords('danny'))
+  if (top) {
+    toast($, '⛰️ ' + t("You're at the top of Navel Island's peak! Danny waits for your battle.") + nextWords('danny'))
+    note($, 'gym', t("Climbed Navel Island's peak for Danny's trial"))
+  }
   panesChanged()
   $.ui.invalidate('ui.render')
 }

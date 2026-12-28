@@ -109,6 +109,7 @@ import { DIG_MODES, pickHelper, setMode } from './ruinsdig.js'
 import { isReaderPress, pressReaderTab } from './ruinswork.js'
 import { isCenterPress, pressCenterTab } from './centerwork.js'
 import { isDojoPress, pressDojoTab } from './dojowork.js'
+import { starPage } from './journaling.js'
 import { isIcePress, pressIceStand } from './icework.js'
 import { isForgePress, pressForge } from './forgework.js'
 import { colorOfKurtKey, pickKurtColor } from './apricorns.js'
@@ -585,6 +586,7 @@ export async function pressButton($, key) {
   if (key === 'open-rumours') return openRumoursPane($, true)
   if (key === 'diary-open') {
     S.diaryPage = 0
+    S.diaryKept = false
     return openDiaryPane($, true)
   }
   if (key === 'truck-look') return pressTruck($)
@@ -1164,7 +1166,13 @@ async function pressPages($, key) {
     S.journalPage = 0
   } else if (key === 'journal-prev' || key === 'journal-next') S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
   else if (key === 'diary-prev' || key === 'diary-next') S.diaryPage = Math.max(0, S.diaryPage + (key === 'diary-next' ? 1 : -1))
-  else return
+  else if (key === 'diary-all' || key === 'diary-kept') {
+    S.diaryKept = key === 'diary-kept'
+    S.diaryPage = 0
+  } else if (key.startsWith('diary-star:')) {
+    const full = await starPage($, key.slice('diary-star:'.length))
+    if (full) replyToast($, full)
+  } else return
   $.ui.invalidate('ui.render')
 }
 

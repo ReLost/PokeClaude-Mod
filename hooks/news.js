@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.6.1',
+    icon: '🖍️',
+    title: 'Notes in the margin',
+    rank: 1,
+    items: [
+      '🖍️ The diary remembers earlier pages, buddies add a word in the margin, and drawings get better the longer you work together.',
+      '⭐ Star a page to keep it for good.',
+    ],
+  },
+  {
     version: '1.6.0',
     icon: '📔',
     title: "The mon's diary",

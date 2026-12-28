@@ -230,7 +230,7 @@ test("Professor Oak's Lab stays under the limit at its fullest, each fold open i
 test("the mon's diary stays under the limit, its widest mons drawn on a page of every topic, in Polish", { timeoutMs: 60000 }, async ($, on) => {
   const moments = { 'lead:hooh': 900, 'badge:Misty': 1, 'shiny:lugia': 1, 'new:steelix': 1 }
   const page = withPage(diaryOf(null), { day: '2026-12-22', turns: 900, caught: 65, hours: { '01': 900 }, places: { '3': 900 }, moments })!.pages[0]
-  const pages = Array.from({ length: DIARY_MAX }, (_, i) => ({ ...page, day: new Date(Date.UTC(2026, 8, 24 + i)).toISOString().slice(0, 10) }))
+  const pages = Array.from({ length: DIARY_MAX }, (_, i) => ({ ...page, day: new Date(Date.UTC(2026, 8, 24 + i)).toISOString().slice(0, 10), hand: 3, star: i === DIARY_MAX - 1, note: { mon: 'dragonite', line: page.lines[0] } }))
   const { clock } = await startedAt($, on, everyMonCaught({ diary: { written: DIARY_MAX, pages } }), new Date(2026, 11, 23, 12).getTime())
   for (const size of SIZES) {
     const view = await mountTab($, 'diary', size)

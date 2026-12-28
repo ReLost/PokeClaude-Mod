@@ -1,7 +1,8 @@
 // Writing the journal: its entries one at a time, and the day's tally, folded into the
 // year's and the week's as a day ends.
 
-import { diaryOf, MOMENT_KINDS, withPage } from '../diary.js'
+import { diaryOf, KEPT_MAX, MOMENT_KINDS, withPage, withStar } from '../diary.js'
+import { t } from '../i18n.js'
 import { daySummary, journalOf, seededJournal, tallyFor, withEntry, withTally } from '../journal.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
@@ -175,11 +176,25 @@ async function foldPending($, day, today) {
   await keepWorkDay($, done)
 }
 
+// The star of a day's page in the diary pressed, whatever page came since: kept, or let go again, an old
+// one then dropped only as the next page is written. Answers why not, for one more than it keeps. A
+// day's fold under way is waited for, so its page isn't lost to a diary read before it.
+export async function starPage($, day) {
+  await tallyWrites
+  const diary = diaryOf(await $.store.get(DIARY_KEY))
+  const starred = withStar(diary, day)
+  if (!starred) return diary.pages.some((page) => page.day === day) ? t('{n} pages are kept already, the most the diary holds. Take the star off one to keep this one.', { n: KEPT_MAX }) : null
+  await setDrawn($, DIARY_KEY, starred)
+  tabsChanged([DIARY_PANE_ID])
+  return null
+}
+
 // The mon's page of a finished day in its diary, counted on the Journal's tab as an entry is, never
 // in Cozy mode, which sets the diary aside
 async function writeDiary($, day) {
   if (S.cozy) return
-  const diary = withPage(diaryOf(await $.store.get(DIARY_KEY)), day)
+  const today = dayKey(await $.clock.now())
+  const diary = withPage(diaryOf(await $.store.get(DIARY_KEY)), day, today)
   if (!diary) return
   await setDrawn($, DIARY_KEY, diary)
   countUnread($, [DIARY_PANE_ID])

@@ -125,6 +125,11 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.6.1
+  'Notes in the margin': 'Dopiski na marginesie',
+  '🖍️ The diary remembers earlier pages, buddies add a word in the margin, and drawings get better the longer you work together.':
+    '🖍️ Pamiętnik wraca do dawnych stron, buddy dopisują coś na marginesie, a rysunki są coraz lepsze, im dłużej razem pracujecie.',
+  '⭐ Star a page to keep it for good.': '⭐ Strona z gwiazdką zostaje na zawsze.',
   // 1.6.0
   '📔 Your mon keeps a diary now: a page for each day of work, in its own voice and with a drawing. Some kinds have habits all their own.':
     '📔 Twój mon prowadzi teraz pamiętnik: strona na każdy dzień pracy, własnym głosem i z rysunkiem. Niektóre gatunki mają też własne zwyczaje.',

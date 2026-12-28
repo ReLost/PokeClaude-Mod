@@ -1,6 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, PANE, startedWith } from '../tests/helpers.ts'
-import { DIARY_MAX, diaryOf, diaryText, pageOf, withPage, writerOf } from './diary.js'
+import { sinceDay } from './dates.js'
+import { DIARY_MAX, diaryOf, diaryText, KEPT_MAX, pageOf, withPage, withStar, writerOf } from './diary.js'
 import { crayon, drawingOf, printSvg } from './diary-art.js'
 import { GAMES, OWN_WORDS, voiceOf, VOICES } from './diarywords.js'
 import { SPRITES } from './frames.js'
@@ -119,22 +120,165 @@ test('a day gets one page, the last ones kept, and a diary saved wrong is made s
   expect(diary.written).toBe(DIARY_MAX + 5)
   // Neither the same day again nor an older one, as a backup put back brings
   for (const i of [DIARY_MAX + 4, 2]) expect(withPage(diary, worked({ day: day(i) }))).toBe(null)
+  // Days a clock set a year ahead left stop no page after it, nor are looked back at
+  const ahead = diaryFrom([{ day: '2026-12-20' }, { day: '2027-12-20', moments: { 'lead:haunter': 9, 'lost:Misty': 1 } }])
+  const right = withPage(ahead, worked({ day: '2026-12-21', moments: { 'lead:haunter': 9, 'badge:Misty': 1 } }), '2026-12-22')!
+  expect(right.pages.map((page: any) => page.day)).toEqual(['2026-12-20', '2027-12-20', '2026-12-21'])
+  expect(right.pages[2].lines.join()).not.toContain(' ago')
+  expect(withPage(right, worked({ day: '2026-12-21' }), '2026-12-22')).toBe(null)
+  expect(withPage(right, worked({ day: '2026-12-22' }), '2026-12-23')!.pages).toHaveLength(4)
   const [page] = diary.pages
-  for (const wrong of [{ ...page, day: 'x' }, { ...page, place: 3 }, { ...page, place: undefined }]) expect(diaryOf({ written: 1, pages: [wrong] }).pages).toEqual([])
+  for (const wrong of [{ ...page, day: 'x' }, { ...page, day: '2026-99-99' }, { ...page, place: 3 }, { ...page, place: undefined }]) expect(diaryOf({ written: 1, pages: [wrong] }).pages).toEqual([])
   for (const wrong of [null, 'garbage', 7, [], { pages: 'garbage' }, { written: -1, pages: [null, 3, { day: 'a' }] }]) expect(diaryOf(wrong)).toEqual({ written: 0, pages: [] })
   expect(diaryText(diaryOf(null))).toContain('No pages yet')
 })
 
+// A diary of these days, one after another, each { day, ...the day's tally }
+const diaryFrom = (days: any[], written = 0) => days.reduce((diary, day) => withPage(diary, worked(day)) ?? diary, { written, pages: [] })
+const lastLines = (days: any[]) => diaryFrom(days).pages.at(-1).lines.join(' / ')
+
+test('how long ago a day was, by the calendar', () => {
+  const ago = (from: string, to: string) => sinceDay(from, to).words
+  expect(ago('2026-12-25', '2026-12-26')).toBe('yesterday')
+  expect(ago('2026-12-25', '2026-12-31')).toBe('6 days ago')
+  expect(ago('2026-12-25', '2027-01-01')).toBe('a week ago')
+  expect(ago('2026-12-25', '2027-01-10')).toBe('2 weeks ago')
+  expect(ago('2026-12-25', '2027-01-25')).toBe('a month ago')
+  expect(ago('2026-01-31', '2026-02-28')).toBe('4 weeks ago')
+  expect(ago('2025-12-25', '2026-12-25')).toBe('a year ago')
+  expect(ago('2024-06-01', '2026-12-25')).toBe('2 years ago')
+  inPolish(() => {
+    expect(ago('2026-12-25', '2027-01-10')).toBe('2 tygodnie temu')
+    expect(ago('2026-07-25', '2026-12-25')).toBe('5 miesięcy temu')
+  })
+})
+
+test('a page looks back at one thing before it at most: a loss made good, a day to the date, its writer back, or a run of pages', () => {
+  const lost = { day: '2026-12-10', moments: { 'lead:doduo': 9, 'lost:Misty': 1 } }
+  const won = { day: '2026-12-12', moments: { 'lead:haunter': 9, 'badge:Misty': 1 } }
+  expect(lastLines([lost, won])).toMatch(/Misty[^/]* 2 days ago/)
+  // Beaten since, lost to a day long gone, or someone else beaten: nothing made good
+  expect(lastLines([lost, won, { ...won, day: '2026-12-14', moments: { 'lead:haunter': 9, 'beat:Misty': 1 } }])).not.toContain(' ago')
+  expect(lastLines([lost, { ...won, moments: { 'lead:haunter': 9, 'badge:Brock': 1 } }])).not.toContain(' ago')
+  // A month to the day since an Egg, but not the writer's own
+  const egg = { day: '2026-11-25', moments: { 'lead:doduo': 9, 'hatch:togepi': 1 } }
+  expect(lastLines([egg, {}])).toMatch(/a month ago Togepi came out of an Egg/)
+  expect(lastLines([egg, { day: '2026-12-26' }])).not.toContain('Togepi')
+  expect(lastLines([egg, { moments: { 'lead:togepi': 9 } }])).not.toContain('came out')
+  // Its writer back after a week, with others' pages between, and not after a few days
+  const doduo = (day: string) => ({ day, moments: { 'lead:doduo': 9 } })
+  expect(lastLines([{ day: '2026-12-01' }, doduo('2026-12-02'), { day: '2026-12-09' }])).toContain('a week ago')
+  expect(lastLines([{ day: '2026-12-01' }, doduo('2026-12-02'), { day: '2026-12-05' }])).not.toContain(' ago')
+  // The 3rd, 5th and 10th page in a row, and none between
+  const run = (n: number) => Array.from({ length: n }, (_, i) => ({ day: '2026-12-' + String(i + 1).padStart(2, '0') }))
+  for (let n = 2; n <= 11; n++) expect(/\d+ pages in a row/.exec(lastLines([doduo('2026-11-30'), ...run(n)]))?.[0]).toBe([3, 5, 10].includes(n) ? n + ' pages in a row' : undefined)
+  // Nor its writer as it was before it evolved
+  expect(lastLines([egg, { moments: { 'lead:togetic': 9 } }])).not.toContain('came out')
+  // Pages from before 1.6.1 have no marks, and are looked back at only by their writer
+  const old = diaryFrom([{ ...lost, moments: { 'lead:haunter': 9, 'lost:Misty': 1 } }])
+  delete old.pages[0].marks
+  expect(withPage(old, worked(won))!.pages[1].lines.join()).not.toContain(' ago')
+})
+
+test('every other page has a word of the buddy out the longest, never of the writer, and every kind has one to say', () => {
+  const day = (together: Record<string, number>, more = {}) => worked({ together: { haunter: 90, ...together }, ...more })
+  expect(pageOf(day({ onix: 90, doduo: 20 }), 0).note.mon).toBe('onix')
+  expect(pageOf(day({ onix: 90, doduo: 20 }), 1).note).toBeUndefined()
+  expect(pageOf(day({}), 0).note).toBeUndefined()
+  // Two out as long take turns; the writer as it was before it evolved is no buddy, one that evolved is what it became
+  expect([0, 2, 4].map((written) => pageOf(day({ onix: 90, doduo: 90 }), written).note.mon)).toEqual(['onix', 'doduo', 'onix'])
+  expect(pageOf(day({ gastly: 95, onix: 5 }, { moments: { 'lead:haunter': 9, 'evolve:haunter': 1 } }), 0).note.mon).toBe('onix')
+  expect(pageOf(day({ onix: 90 }, { moments: { 'lead:haunter': 9, 'evolve:steelix': 1 } }), 0).note.mon).toBe('steelix')
+  // A battle is spoken to first, family and rivals in their turn
+  const word = (together: Record<string, number>, moments: Record<string, number>, written: number) => pageOf(day(together, { moments: { 'lead:haunter': 9, ...moments } }), written).note.line
+  for (const written of [0, 2, 4]) {
+    expect(word({ onix: 90 }, { 'badge:Brock': 1 }, written)).toBe(VOICES.sleepy.noteWin[0])
+    expect(word({ onix: 90 }, { 'lost:Brock': 1 }, written)).toBe(VOICES.sleepy.noteLost[0])
+  }
+  expect(word({ gengar: 90 }, {}, 0)).toBe('I know old stories about Haunter. Just ask.')
+  expect(word({ abra: 90 }, {}, 0)).toBe('Haunter wants a rematch. I want a blanket.')
+  const check = () => {
+    for (const mon of Object.keys(MON_TYPES))
+      for (let written = 0; written < 16; written += 2)
+        expect(pageOf({ ...worked({ together: { [mon]: 50 }, hours: { '01': 9 }, moments: { ['lead:' + (mon === 'onix' ? 'abra' : 'onix')]: 9, ['play:hide:' + mon + ':onix']: 1 } }) }, written).note.line).not.toMatch(/[{}]|undefined|null/)
+  }
+  check()
+  inPolish(check)
+})
+
+test('a page keeps the hand its writer had, better with each ribbon, one from before in crayon', () => {
+  const HOUR = 3600000
+  const was = S.stats
+  try {
+    for (const [hours, hand] of [[0, 0], [9.9, 0], [10, 1], [50, 2], [100, 3], [300, 3]]) {
+      S.stats = { haunter: { xp: xpAt(30), together: { ms: hours * HOUR, turns: 5, days: 1, day: null } } }
+      expect(pageOf(worked(), 0).hand).toBe(hand)
+    }
+  } finally {
+    S.stats = was
+  }
+  const drawings = [0, 1, 2, 3].map((hand) => drawingOf(['haunter', 'onix'], { night: false, kind: 'grass', hand }).svg)
+  expect(new Set(drawings).size).toBe(4)
+  expect(drawingOf(['haunter', 'onix'], { night: false, kind: 'grass' }).svg).toBe(drawings[1])
+})
+
+test('a star keeps a page past the last ones, up to so many, and taken off lets it go', () => {
+  const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)
+  let diary = diaryFrom([{ day: day(0) }, { day: day(1) }])
+  diary = withStar(diary, day(0))
+  expect(diary.pages.map((page: any) => page.star)).toEqual([true, undefined])
+  for (let i = 2; i < DIARY_MAX + 10; i++) diary = withPage(diary, worked({ day: day(i) }))
+  expect(diary.pages).toHaveLength(DIARY_MAX + 1)
+  expect(diary.pages[0].day).toBe(day(0))
+  expect(diaryOf(JSON.parse(JSON.stringify(diary)))).toEqual(diary)
+  // Pages kept from long ago are in no run of the last ones, nor the last their writer wrote or a trainer was met on
+  const dayOf = (i: number, mon: string, more = {}) => ({ day: day(i), moments: { ['lead:' + mon]: 9, ...more } })
+  let long = diaryFrom([dayOf(0, 'doduo', { 'lost:Misty': 1 })])
+  for (let i = 1; i < DIARY_MAX + 30; i++) {
+    if (i < 10) long = withStar(long, day(i - 1))
+    long = withPage(long, worked(dayOf(i, 'haunter')))
+  }
+  expect(long.pages).toHaveLength(DIARY_MAX + 9)
+  expect(long.pages.at(-1).lines.join()).not.toContain('in a row')
+  const met = withPage(long, worked(dayOf(DIARY_MAX + 30, 'doduo', { 'badge:Misty': 1 })))!.pages.at(-1)
+  expect(met.lines.join()).not.toContain(' ago')
+  // Off again, it stays till the next page is written
+  const off = withStar(diary, day(0))
+  expect(off.pages).toHaveLength(DIARY_MAX + 1)
+  expect(withPage(off, worked({ day: day(DIARY_MAX + 10) }))!.pages).toHaveLength(DIARY_MAX)
+  // Full, no other is kept, but one can still be let go; a day without a page has none
+  for (const page of diary.pages.slice(1, KEPT_MAX)) diary = withStar(diary, page.day)
+  expect(withStar(diary, diary.pages.at(-1).day)).toBe(null)
+  expect(withStar(diary, day(0))).not.toBe(null)
+  expect(withStar(diary, '2020-01-01')).toBe(null)
+  // What 1.6.1 added is left out where saved wrong, the page kept
+  const wrong = { ...diaryFrom([{}]).pages[0], marks: 'x', hand: 9, note: { mon: 3 }, star: 'yes' }
+  const { marks, hand, note, star, ...bare } = wrong
+  expect(diaryOf({ written: 1, pages: [wrong] }).pages).toEqual([bare])
+})
+
 test('every kind can be drawn in crayon and sign with a print', () => {
   for (const mon of Object.keys(SPRITES)) {
-    const { rows, width } = crayon(mon)
-    expect(rows).toHaveLength(SPRITES[mon].height)
-    expect(Math.max(...rows.map((row: string) => row.length))).toBeLessThanOrEqual(width)
+    for (const hand of [0, 1, 2, 3]) {
+      const { rows, width } = crayon(mon, hand)
+      expect(rows).toHaveLength(SPRITES[mon].height)
+      expect(Math.max(...rows.map((row: string) => row.length))).toBeLessThanOrEqual(width)
+    }
     expect(printSvg(mon)).toContain('<svg')
   }
   // The widest two side by side stay on the paper
-  for (const pair of [['hooh', 'lugia'], ['steelix', 'gyarados']]) expect(12 + crayon(pair[0]).width + 10 + crayon(pair[1]).width).toBeLessThan(148)
+  for (const pair of [['hooh', 'lugia'], ['steelix', 'gyarados']]) for (const hand of [0, 1, 2]) expect(12 + crayon(pair[0], hand).width + 10 + crayon(pair[1], hand).width).toBeLessThan(148)
   expect(drawingOf(['doduo', 'not-a-mon'], { night: true, kind: null }).svg).toContain('<svg')
+})
+
+test("a page a clock set a year ahead left stops none of the days after it", async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const ahead = diaryFrom([{ day: '2026-12-24' }, { day: '2027-12-20' }])
+  const saved: Record<string, any> = { mon: 'haunter', stats: { haunter: { xp: xpAt(30), food: { value: 100, at: 0 }, happiness: { value: 100, at: 0 }, caught: true } }, day: { ...worked(), day: '2026-12-25', levels: {} }, diary: ahead }
+  const { clock } = await startedWith($, on, saved, new Date(2026, 11, 26, 12).getTime())
+  await $.turn.complete(ANSWERED)
+  await clock.advance(1000)
+  expect(saved.diary.pages.map((page: any) => page.day)).toEqual(['2026-12-24', '2027-12-20', '2026-12-25'])
 })
 
 test("the day's page comes with the next day's first answer, on its tab from the Journal's button, and none in Cozy mode", { timeoutMs: 60000 }, async ($, on) => {
@@ -160,6 +304,19 @@ test("the day's page comes with the next day's first answer, on its tab from the
   const older = JSON.stringify(await tab.drawn())
   expect(older).toContain('Page 2 of 2, newest first')
   expect(older).toContain(before.pages[0].lines[0])
+  // Its star kept, shown alone when asked, and taken off, every page again
+  expect(older).not.toContain('Kept ones')
+  await tab.press({ key: 'diary-star:2026-12-24', in: 'diary-star' })
+  await clock.advance(200)
+  expect(saved.diary.pages.map((page) => page.star)).toEqual([true, undefined])
+  await tab.press({ key: 'diary-kept', in: 'diary-shows' })
+  const kept = JSON.stringify(await tab.drawn())
+  expect(kept).toContain(before.pages[0].lines[0])
+  expect(kept).not.toContain('newest first')
+  await tab.press({ key: 'diary-star:2026-12-24', in: 'diary-star' })
+  await clock.advance(200)
+  expect(saved.diary.pages.map((page) => page.star)).toEqual([undefined, undefined])
+  expect(JSON.stringify(await tab.drawn())).not.toContain('Kept ones')
   // The Journal's button opens it at the newest again
   const journal = await $.ui.mount({ ...PANE, requestId: 'journal', surface: 'desktop' })
   expect(JSON.stringify(await journal.drawn())).toContain("📔 The mon's diary")

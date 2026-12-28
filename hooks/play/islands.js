@@ -71,6 +71,20 @@ function trialWay(foe) {
   return []
 }
 
+// What a trial's first part, or the sea, brings your mon, in a word of its own as the battle starts,
+// after a space: Cissy's targets hit and how much sooner her mons fall for them, the climb done, or how
+// the water treats the mon on show, or nothing for a battle it changes nothing in
+export function startWords(foe) {
+  const less = Math.round((1 - (foe.hitsTimes?.(S.mon) ?? 1)) * 100)
+  if (foe.stage === 'targets') {
+    const { hits } = S.orange.stages.cissy
+    return ' 🎯 ' + (hits > 0 ? t("{hits} of {shots} targets hit: Cissy's mons fall in {pct}% fewer hits.", { hits, shots: CISSY_SHOTS, pct: less }) : t("No target hit, so Cissy's mons are at full strength."))
+  }
+  if (foe.stage === 'climb') return ' ⛰️ ' + t("You're at the top of Navel Island's peak.")
+  if (!foe.sea || less === 0) return ''
+  return ' 🌊 ' + t(less > 0 ? "On the water Rudy's mons fall to {name} in {pct}% fewer hits." : "On the water Rudy's mons take {pct}% more hits from {name}.", { name: nameOf(S.mon), pct: Math.abs(less) })
+}
+
 // The Orange Crew as the Gyms tab and /pokemon gyms tell them, by your best mon's level and the
 // region of a run of a Plateau under way if any: the trial today and how to take it on, or the
 // level it asks, or that the run comes first, or the next one, or the Orange League won, when and

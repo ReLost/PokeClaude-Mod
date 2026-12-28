@@ -6,7 +6,10 @@
 import { MON_TYPES } from './types.js'
 
 // The lines of each voice by topic. {place}, {caught} as "65 caught", {levels} as "14 levels",
-// {turns} as "120 turns", {mon} another mon, {into} what the writer became, {leader} a trainer.
+// {turns} as "120 turns", {mon} another mon, {into} what the writer became, {leader} a trainer. From
+// 1.6.1 what it remembers of earlier pages, again, ago, back, and streak, with {ago} as "a week ago", {what}
+// one of WHAT, and {pages} as "3 pages"; and a buddy's note in the margin, note and those like noteWin, {mon}
+// the writer it is about.
 export const VOICES = {
   merry: {
     open: ['What a day!', "I'm up before you today. All right, almost.", 'Today smells like an adventure.'],
@@ -27,6 +30,17 @@ export const VOICES = {
     night: ["It's past midnight, and we're still up. Like at a sleepover!", 'You yawn, I yawn. Nobody wants to go to bed first.'],
     bugs: ['We fix a Bug in your work. I help by cheering.', 'One Bug less! I count it as our win.'],
     close: ['The same tomorrow, please.', "{turns} together, and I'd go for one more.", 'I fall asleep with a smile.', 'I like it here. Just so you know.'],
+    again: ["{leader} laughed {ago}. Now we're the ones laughing!"],
+    ago: ['Guess what happened exactly {ago}: {what}!'],
+    back: ['I last wrote here {ago}. It still smells of crayons!'],
+    streak: ["{pages} in a row I'm the one writing. I think you like me!"],
+    note: ["I'm here too! Hi!", 'Everything {mon} says is true. Mostly.', "There was going to be a star here. It didn't fit."],
+    noteWin: ["A pity you can't hear me cheer!"],
+    noteLost: ['Next time I cheer twice as loud!'],
+    notePlay: ['That game is mine! All right, a draw.'],
+    noteKin: ["We're family! It shows, doesn't it?"],
+    noteRival: ["I'd win against {mon}! We can check!"],
+    noteNight: ['Why is nobody asleep? Great!'],
   },
   sleepy: {
     open: ['I wake up. Then I think about it for a while.', 'Morning comes too early again.', 'First breakfast, then the rest of the world.'],
@@ -52,6 +66,17 @@ export const VOICES = {
       "There's more to write, but the pillow is calling.",
       'I yawn. You yawn too now, I can see it.',
     ],
+    again: ['The nap {leader} cost me {ago}? Today I take it back.'],
+    ago: ['I dream of the old days: exactly {ago} {what}. A good dream.'],
+    back: ["I last wrote here {ago}. I've been resting up for it."],
+    streak: ["{pages} in a row it's me writing. When is my day off?"],
+    note: ["I agree. I'm asleep, but I agree.", "Too many letters. I'll read the rest tomorrow.", '{mon} writes. I guard the pillow.'],
+    noteWin: ["I see nothing. I'm asleep. But well done."],
+    noteLost: ["After a loss it's best to lie down. After a win too."],
+    notePlay: ["I let {mon} win. It's less work."],
+    noteKin: ['Family. We even snore alike.'],
+    noteRival: ['{mon} wants a rematch. I want a blanket.'],
+    noteNight: ["It's night. Some of us know what that's for."],
   },
   proud: {
     open: ['The day begins, as always, with me.', 'I look magnificent today. Someone has to write it down.', 'I stand guard over your work. Nothing slips past me.'],
@@ -77,6 +102,17 @@ export const VOICES = {
       'End of report. Applause is welcome.',
       'You did well today too. I notice such things.',
     ],
+    again: ["The matter with {leader} from {ago} is settled. I don't forget such things."],
+    ago: ['A date to remember: exactly {ago} {what}. It should be carved in stone.'],
+    back: ['I last wrote here {ago}. The diary had to manage without style.'],
+    streak: ['{pages} in a row, all mine. A wise choice.'],
+    note: ["I'd have put it better. But nicely done, {mon}.", 'One thing is missing here: me.', 'I approve this page.'],
+    noteWin: ['Not bad, {mon}. I need half the time.'],
+    noteLost: ["Next time it's my turn."],
+    notePlay: ['For the record: I win.'],
+    noteKin: ['It runs in the family. The better half of it is me.'],
+    noteRival: ["Don't believe everything {mon} writes. I'm the stronger one."],
+    noteNight: ['At night I keep watch. You may go on writing.'],
   },
   sly: {
     open: [
@@ -106,6 +142,17 @@ export const VOICES = {
       "{turns} together, and you still don't look behind you.",
       'This page tells the truth. Almost all of it.',
     ],
+    again: ['{leader} had a good laugh {ago}. Funny how quiet it is now.'],
+    ago: ["I'm reading the old pages. Exactly {ago} {what}. I know everything."],
+    back: ['I last wrote here {ago}. I read all the rest, just so you know.'],
+    streak: ['{pages} in a row, all by me. Nobody knows where I hide the pen.'],
+    note: ["{mon} leaves out the best part. I won't tell either.", "Don't mind me. I'm only reading.", "I've changed one word here. Guess which."],
+    noteWin: ["I know the trick behind it. I'm not writing it down."],
+    noteLost: ['{mon} calls it a loss. I call it a ruse.'],
+    notePlay: ["{mon} still doesn't know I cheat."],
+    noteKin: ['I know old stories about {mon}. Just ask.'],
+    noteRival: ["{mon} again? I'm keeping an eye on this."],
+    noteNight: ["At night the pages rustle. It isn't the wind."],
   },
   gentle: {
     open: ["You're here, so it's a good day.", "It's quiet at first. I listen to you type.", 'I wait for you by the screen. You come. You always do.'],
@@ -126,6 +173,21 @@ export const VOICES = {
     night: ["It's past midnight. I keep you company, so the night is smaller.", "Everyone's asleep, only your screen is on. I stay in its light."],
     bugs: ['You fix a Bug and sigh with relief. So do I.', "A Bug gives you no peace, then suddenly it's gone. I like that moment."],
     close: ['Thank you for today.', '{turns} together. I remember each of them a little.', "Sleep well. I'm right here.", 'I hold on to this day a little longer.'],
+    again: ['We lost to {leader} {ago}, and look at us today. I believe in us.'],
+    ago: ['I turn back the pages: exactly {ago} {what}. It still warms me.'],
+    back: ["I last wrote here {ago}. It's good to have a page again."],
+    streak: ['{pages} in a row by your side. I count every one.'],
+    note: [
+      '{mon} does all this and still finds time to write. I admire that.',
+      'A nice page. I leave a little warmth on it.',
+      'All day close to you both. A good place to be.',
+    ],
+    noteWin: ['My heart is dancing, {mon}. Well done.'],
+    noteLost: ['Head up, {mon}. Tomorrow is a new day.'],
+    notePlay: ['Playing with {mon} is the best part of my day.'],
+    noteKin: ["It's good to have family near, {mon}."],
+    noteRival: ["{mon} and I don't agree on everything. But the page is nice."],
+    noteNight: ['Go to bed soon, all right?'],
   },
   wise: {
     open: ['I observe the day from its beginning. It looks promising.', "Every day is a question. Today's is an easy one.", "I know how this day ends. I won't tell."],
@@ -151,6 +213,17 @@ export const VOICES = {
       'Some things I leave between the lines.',
       'I close the notebook. The day stays open a little longer.',
     ],
+    again: ["{leader} again, as {ago}, only the ending is different. That's what practice is for."],
+    ago: ['The diary is never wrong: exactly {ago} {what}. Time is an odd thing.'],
+    back: ['My last entry: {ago}. A lot of notes to catch up on.'],
+    streak: ['{pages} in a row in my handwriting. Worth noting down.'],
+    note: ['Read and confirmed.', '{mon} has the facts right. The handwriting, less so.', 'A footnote: I see it the same way.'],
+    noteWin: ['The plan was good. So was the luck.'],
+    noteLost: ['A loss is a lesson too, only with a lower grade.'],
+    notePlay: ['The rules of that game are still under discussion.'],
+    noteKin: ['We share ancestors, not handwriting.'],
+    noteRival: ['{mon} and I have argued for ages. Today, a truce.'],
+    noteNight: ["The clock says it's late. The clock is right."],
   },
 }
 
@@ -167,6 +240,7 @@ const OWN = [
     grew: ['I grow {levels}. Both heads are proud, each of itself.'],
     play: ['Two heads keep watch, and it still ends in a surprise.'],
     sign: ['{name} and {name}'],
+    note: ['The left head likes it. The right one is still reading.'],
   }],
   [['dodrio'], {
     open: ['Three heads vote on the plan for the day. Two against one, as always.'],
@@ -176,6 +250,7 @@ const OWN = [
     open: ["A chill on your neck? That's me saying good morning."],
     grew: ['I grow {levels}. From today on I scare with a diploma.'],
     sign: ['Guess who'],
+    note: ["I'm right behind {mon}. All day."],
   }],
   [['snorlax'], {
     open: ['Breakfast. Good.'],
@@ -184,6 +259,7 @@ const OWN = [
     lost: ['We lose to {leader}. We eat dinner anyway.'],
     close: ['Dinner. Also good. A successful day.'],
     sign: ['{name}, before a nap'],
+    note: ["I'm sitting on this page. Sorry."],
   }],
   [['magikarp'], {
     open: ['I splash.'],
@@ -192,11 +268,13 @@ const OWN = [
     badge: ['We beat {leader}. I splash for joy!'],
     lost: ['We lose to {leader}. I splash, but sadly.'],
     close: ['You type, I splash. We make a good team.'],
+    note: ['Splish!'],
   }],
   [['pikachu', 'raichu', 'pichu'], {
     open: ['A crackle and a spark. That means good morning.'],
     grew: ['I grow {levels}. My cheeks tingle with pride.'],
     night: ["It's past midnight. My cheeks light up the keyboard for you."],
+    note: ["This corner is a little singed. That's me."],
   }],
   [['charmander', 'charmeleon', 'charizard'], {
     lost: ['We lose to {leader}. You sit with me until my tail burns bright again.'],
@@ -212,16 +290,19 @@ const OWN = [
   [['meowth', 'persian'], {
     open: ['I count the coins. None missing. I can afford to be nice today.'],
     badge: ['{leader} gives us a badge. It shines. Can I keep it overnight?'],
+    note: ["A note costs one coin. I'm waiting."],
   }],
   [['psyduck'], {
     open: ['My head hurts. Or is that a thought?'],
     place: ["{place}? Strange. I could swear it's somewhere else."],
     close: ['There was one more thing to write. Which one?'],
+    note: ['I have something to add. My head hurts, I forget what.'],
   }],
   [['slowpoke', 'slowbro', 'slowking'], {
     open: ["Yesterday is lovely. Wait, that's today."],
     grew: ["I grow {levels}. I'll notice tomorrow."],
     close: ["Oh. It's evening already."],
+    note: ["I agree with yesterday's page."],
   }],
   [['cubone', 'marowak'], {
     open: ["I polish my bone. It's ready, so I am too."],
@@ -237,6 +318,7 @@ const OWN = [
   [['ditto'], {
     open: ["Today I'm a cup. You almost take a sip."],
     sign: ['{name}, probably'],
+    note: ["I'm {mon} too. Look closer."],
   }],
   [['lapras'], {
     open: ['I hum a song. After a while you hum it too.'],
@@ -252,6 +334,7 @@ const OWN = [
   }],
   [['mew'], {
     open: ['I fly behind you all morning, invisible. You look nice when you think.'],
+    note: ["I'm in the drawing too. You just can't see me."],
   }],
   [['chansey', 'blissey'], {
     open: ['I count the Egg, the bandages, and you. All present.'],
@@ -261,6 +344,7 @@ const OWN = [
     bugs: ['Bug found. Not in me. Relief: 100%.'],
     close: ['End of file.'],
     sign: ['{name}.txt'],
+    note: ['Page saved. No errors found.'],
   }],
   [['onix', 'steelix'], {
     open: ["The ground shakes a little. Sorry, I'm only stretching."],
@@ -276,6 +360,7 @@ const OWN = [
   }],
   [['kadabra', 'alakazam'], {
     open: ['I stir your tea by thought. The spoon is busy.'],
+    note: ["I know what {mon} will write before it's written."],
   }],
   [['farfetchd'], {
     open: ['My leek is with me. The day can begin.'],
@@ -297,6 +382,7 @@ const OWN = [
   }],
   [['togepi', 'togetic'], {
     open: ['I give you a little luck for the day. Spend it wisely.'],
+    note: ['Toge! That means: I like it.'],
   }],
   [['sudowoodo'], {
     open: ["I pretend to be a tree. You water me. I don't give myself away."],
@@ -306,6 +392,9 @@ const OWN = [
   }],
   [['hoothoot', 'noctowl'], {
     night: ["It's past midnight. My time of day. You look new here."],
+  }],
+  [['omanyte', 'omastar', 'kabuto', 'kabutops', 'aerodactyl'], {
+    note: ['In my day we wrote on stone.'],
   }],
 ]
 export const OWN_WORDS = Object.fromEntries(OWN.flatMap(([mons, words]) => mons.map((mon) => [mon, words])))
@@ -335,6 +424,14 @@ export const GAMES = {
   dance: 'I dance with {mon}.',
   ride: 'I give {mon} a piggyback ride.',
   spar: 'I have a friendly spar with {mon}.',
+}
+
+// What an earlier page tells of, by its mark, as a line on it says it
+export const WHAT = {
+  champion: 'we became Champions',
+  badge: '{leader} gave us a badge',
+  shiny: '{mon} sparkled before us, a shiny',
+  hatch: '{mon} came out of an Egg',
 }
 
 // A voice by the mon's first type, and the kinds whose way is another

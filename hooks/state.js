@@ -432,6 +432,8 @@ export const S = {
   journalPage: 0,
   // The page the mon's diary is turned to, 0 the newest
   diaryPage: 0,
+  // Whether it shows only the pages kept by their stars
+  diaryKept: false,
   // The kinds of entry the journal pane shows, a name in JOURNAL_FILTERS
   journalFilter: 'All',
   // The mon whose Pokédex entry is being read from PokéAPI, if any

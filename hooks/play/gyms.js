@@ -38,7 +38,7 @@ import { learnMove } from './growth.js'
 import { dayMoment, note, tally } from './journaling.js'
 import { endRun, isJohtoChampion, loadLeague, loadRoster, nextMember, rosterIn, runLine, runRegion, teamShortfall, winMember } from './league.js'
 import { loadRed, redDue, redLine, winRed } from './red.js'
-import { changeOrange, doublePartner, firstPartWords, loadOrange, orangeLines, trialFoe } from './islands.js'
+import { changeOrange, doublePartner, firstPartWords, loadOrange, orangeLines, startWords, trialFoe } from './islands.js'
 import { crewWon, islandsKnown, ticketKept } from '../orange.js'
 import { ORANGE_HOME_NEWS } from './orangenews.js'
 import { keepCaught } from './battling.js'
@@ -155,9 +155,9 @@ export async function startGym($, asked = null) {
   sendOut($, gym)
   if (gym.peak) return { text: t('You climb to the top of Mt. Silver. Red stands there, silent. {name} steps up.', { name: nameOf(S.mon) }) }
   if (gym.trophy) return { text: t('You face Drake at the Orange League on Pummelo Island! {name} steps up, your Party behind it.', { name: nameOf(S.mon) }) }
-  if (gym.sea) return { text: t("You take Rudy's trial out on the water, on Lapras's back! {name} steps up.", { name: nameOf(S.mon) }) }
+  if (gym.sea) return { text: t("You take Rudy's trial out on the water, on Lapras's back! {name} steps up.", { name: nameOf(S.mon) }) + startWords(gym) }
   if (gym.double) return { text: t("Luana's double battle! {name} and {buddy} step up together.", { name: nameOf(S.mon), buddy: nameOf(doublePartner()) }) }
-  if (gym.orange) return { text: t("You take {leader}'s trial on {place}! {name} steps up.", { leader: gym.leader, place: gym.island, name: nameOf(S.mon) }) }
+  if (gym.orange) return { text: t("You take {leader}'s trial on {place}! {name} steps up.", { leader: gym.leader, place: gym.island, name: nameOf(S.mon) }) + startWords(gym) }
   if (league) return { text: t('You face {trainer} at the Indigo Plateau! {name} steps up.', { trainer: titled(gym), name: nameOf(S.mon) }) }
   return { text: t('You challenge Leader {leader} of the {type}-type gym! {name} steps up.', { leader: gym.leader, type: gym.type, name: nameOf(S.mon) }) }
 }

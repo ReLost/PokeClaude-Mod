@@ -240,7 +240,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🔄 Traders swap a mon of theirs for one of yours, as in Red and Blue.
 - 📬 Some come to you: Lenny writing his book on legends, a postman who loses letters, and an elderly couple on Grandparents' Day.
 - 📓 Lenny brings rumours about the Pokémon world too. Look into them, and Lenny stamps each in his notebook in the Journal, TRUE, MYTH, or UNSETTLED, with Professor Oak's note on what really happened.
-- 📔 Your mon keeps a diary: a page for each day of work, in its own voice and with a crayon drawing, by whichever mon was most on show that day. Never a word about your projects or prompts.
+- 📔 Your mon keeps a diary: a page for each day of work, in its own voice and with a crayon drawing, by whichever mon was most on show that day. It looks back at earlier pages, buddies add a word in the margin, its drawings get better the longer you work together, and a star keeps a page for good. Never a word about your projects or prompts.
 - 🔵 Catch a Marill or a Raichu, and Professor Oak gets a little carried away.
 - 📒 Get a Kadabra, and Mom sends a card binder for your bookcase, with a story behind its empty pocket.
 - 📺 Catch a Porygon, and a gentle bit of Pokémon TV history follows, with nothing on screen ever flashing.

@@ -10,7 +10,7 @@ import { orangeOf, rideLift, ticketKept } from './orange.js'
 import { foggedDetails } from './ahead.js'
 import { orangeLeader } from './gyms-orange.js'
 import { foeHits, trainerHits } from './gyms.js'
-import { trialHow } from './play/islands.js'
+import { startWords, trialHow } from './play/islands.js'
 import { ORANGE_ISLANDS } from './routes-orange.js'
 import { daysBetween, KANTO_COUNT, placeAfter, placesOf, ROUTES, tourCountOf, tourPlaces } from './routes.js'
 import { S } from './state.js'
@@ -157,7 +157,11 @@ test("on Mikan Island /pokemon gym takes on Cissy's trial; won, it gives the Cor
   expect(saved.orange.stages.cissy.hits).toBeLessThanOrEqual(5)
   expect(toasts.some((x) => x.startsWith('🎯 Target practice over: '))).toBe(true)
   expect(await run($, 'gyms')).toContain('🎯 Target practice: ')
-  expect(await run($, 'gym')).toBe("You take Cissy's trial on Mikan Island! Mewtwo steps up.")
+  // The practice's end in the Journal, and what it brings said as the battle starts
+  const { hits } = saved.orange.stages.cissy
+  expect(saved.journal.filter((e: any) => e.text === "Target practice for Cissy's trial: " + hits + ' of 5 hit')).toHaveLength(1)
+  const brings = hits > 0 ? hits + " of 5 targets hit: Cissy's mons fall in " + 6 * hits + '% fewer hits.' : "No target hit, so Cissy's mons are at full strength."
+  expect(await run($, 'gym')).toBe("You take Cissy's trial on Mikan Island! Mewtwo steps up. 🎯 " + brings)
   await workUntil($, clock, () => Boolean(saved.orange?.crew?.cissy), 120)
   await clock.advance(1600)
   expect(saved.orange.crew.cissy).toMatchObject({ mon: 'mewtwo' })
@@ -242,6 +246,28 @@ test("Cissy's mons take fewer hits for each target hit, and on the water Rudy's 
   expect(trainerHits(rudy, 'starmie', 60, { name: 'mewtwo', level: 60 })).toBe(foeHits('starmie', 60, 'mewtwo', 60))
 })
 
+test("a trial's battle starts with what its practice or the sea brings the mon on show, and nothing where they bring none", () => {
+  const was = S.mon
+  const words = (key: string, mon: string, stages = {}) => {
+    let said = ''
+    withOrange({ ...SAILING, stages }, () => {
+      S.mon = mon
+      said = startWords(orangeLeader(key))
+    })
+    return said
+  }
+  try {
+    expect(words('cissy', 'mewtwo', { cissy: { shots: 5, hits: 5 } })).toBe(" 🎯 5 of 5 targets hit: Cissy's mons fall in 30% fewer hits.")
+    expect(words('cissy', 'mewtwo', { cissy: { shots: 5, hits: 0 } })).toBe(" 🎯 No target hit, so Cissy's mons are at full strength.")
+    expect(words('rudy', 'pikachu')).toBe(" 🌊 On the water Rudy's mons fall to Pikachu in 20% fewer hits.")
+    expect(words('rudy', 'charizard')).toBe(" 🌊 On the water Rudy's mons take 25% more hits from Charizard.")
+    expect(words('rudy', 'mewtwo')).toBe('')
+    expect(words('luana', 'pikachu')).toBe('')
+  } finally {
+    S.mon = was
+  }
+})
+
 test("Danny's battle waits at the top of Navel Island's peak, a step up with each answer", { timeoutMs: 120000 }, async ($, on) => {
   const arrived = [...SAILING.arrived, 'Mikan Island', 'Mandarin Island North', 'Sunburst Island', 'Pinkan Island', 'Grapefruit Islands', 'Navel Island']
   const saved = champion('mewtwo', 100, island('Navel Island'), { orange: { ...SAILING, arrived, crew: { cissy: { at: 1, mon: 'mewtwo' } } } })
@@ -252,7 +278,8 @@ test("Danny's battle waits at the top of Navel Island's peak, a step up with eac
   await workUntil($, clock, () => saved.orange?.stages?.danny?.steps === 10, 10)
   expect(toasts).toContain("⛰️ You're at the top of Navel Island's peak! Danny waits for your battle. /pokemon gym takes it on.")
   expect(await run($, 'gyms')).toContain("⛰️ You're at the top of Navel Island's peak.")
-  expect(await run($, 'gym')).toBe("You take Danny's trial on Navel Island! Mewtwo steps up.")
+  expect(saved.journal.filter((e: any) => e.text === "Climbed Navel Island's peak for Danny's trial")).toHaveLength(1)
+  expect(await run($, 'gym')).toBe("You take Danny's trial on Navel Island! Mewtwo steps up. ⛰️ You're at the top of Navel Island's peak.")
 })
 
 test("Luana's double battle waits for a buddy, and Rudy's is fought on Lapras's back", { timeoutMs: 120000 }, async ($, on) => {

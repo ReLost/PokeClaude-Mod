@@ -39,6 +39,19 @@ export const PL_DIARY = {
   "{turns} together, and I'd go for one more.": '{turns} razem, a ja chcę jeszcze jedną.',
   'I fall asleep with a smile.': 'Zasypiam z uśmiechem.',
   'I like it here. Just so you know.': 'Lubię tu być. Tak tylko mówię.',
+  "{leader} laughed {ago}. Now we're the ones laughing!": 'Jeszcze {ago} górą {leader}. Teraz górą my!',
+  'Guess what happened exactly {ago}: {what}!': 'Zgadnij, co było dokładnie {ago}: {what}!',
+  'I last wrote here {ago}. It still smells of crayons!': 'Poprzednia moja strona: {ago}. Dalej pachnie tu kredkami!',
+  "{pages} in a row I'm the one writing. I think you like me!": '{pages} z rzędu piszę ja. Chyba mnie lubisz!',
+  "I'm here too! Hi!": 'Też tu jestem! Cześć!',
+  'Everything {mon} says is true. Mostly.': 'Wszystko, co pisze {mon}, to prawda. Prawie.',
+  "There was going to be a star here. It didn't fit.": 'Tu miała być gwiazdka. Nie zmieściła się.',
+  "A pity you can't hear me cheer!": 'Szkoda, że nie słychać, jak kibicuję!',
+  'Next time I cheer twice as loud!': 'Następnym razem kibicuję dwa razy głośniej!',
+  'That game is mine! All right, a draw.': 'Ta zabawa jest moja! No dobrze, remis.',
+  "We're family! It shows, doesn't it?": 'Jesteśmy rodziną! Widać, prawda?',
+  "I'd win against {mon}! We can check!": 'Z {mon} wygrywam ja! Możemy sprawdzić!',
+  'Why is nobody asleep? Great!': 'Czemu nikt nie śpi? Super!',
   // sleepy
   'I wake up. Then I think about it for a while.': 'Budzę się. Potem chwilę się nad tym zastanawiam.',
   'Morning comes too early again.': 'Ranek znowu przychodzi za wcześnie.',
@@ -72,6 +85,19 @@ export const PL_DIARY = {
   'Good night. Or good afternoon. Sleep well, in any case.': 'Dobranoc. Albo miłego popołudnia. W każdym razie miłego snu.',
   "There's more to write, but the pillow is calling.": 'Można by pisać dalej, ale poduszka woła.',
   'I yawn. You yawn too now, I can see it.': 'Ziewam. Teraz ziewasz i Ty, widzę to.',
+  'The nap {leader} cost me {ago}? Today I take it back.': 'Drzemka, którą {ago} odbiera mi {leader}? Dziś ją odzyskuję.',
+  'I dream of the old days: exactly {ago} {what}. A good dream.': 'Śnią mi się dawne czasy: dokładnie {ago} {what}. Dobry sen.',
+  "I last wrote here {ago}. I've been resting up for it.": 'Poprzedni mój wpis: {ago}. Od tamtej pory zbieram siły.',
+  "{pages} in a row it's me writing. When is my day off?": '{pages} z rzędu piszę ja. Kiedy mam wolne?',
+  "I agree. I'm asleep, but I agree.": 'Zgadzam się. Śpię, ale się zgadzam.',
+  "Too many letters. I'll read the rest tomorrow.": 'Za dużo liter. Doczytam jutro.',
+  '{mon} writes. I guard the pillow.': '{mon} pisze. Ja pilnuję poduszki.',
+  "I see nothing. I'm asleep. But well done.": 'Nic nie widzę. Śpię. Ale brawo.',
+  "After a loss it's best to lie down. After a win too.": 'Po przegranej najlepiej się położyć. Po wygranej też.',
+  "I let {mon} win. It's less work.": 'Daję {mon} wygrać. Mniej z tym roboty.',
+  'Family. We even snore alike.': 'Rodzina. Nawet chrapiemy tak samo.',
+  '{mon} wants a rematch. I want a blanket.': '{mon} chce rewanżu. Ja chcę koca.',
+  "It's night. Some of us know what that's for.": 'Jest noc. Niektórzy wiedzą, do czego służy.',
   // proud
   'The day begins, as always, with me.': 'Dzień zaczyna się, jak zawsze, ode mnie.',
   'I look magnificent today. Someone has to write it down.': 'Dziś prezentuję się wspaniale. Ktoś musi to zapisać.',
@@ -105,6 +131,19 @@ export const PL_DIARY = {
   "Tomorrow will be even better. It's a habit of mine.": 'Jutro będzie jeszcze lepiej. Taki mam zwyczaj.',
   'End of report. Applause is welcome.': 'Koniec raportu. Brawa mile widziane.',
   'You did well today too. I notice such things.': 'Tobie też dobrze dziś poszło. Zauważam takie rzeczy.',
+  "The matter with {leader} from {ago} is settled. I don't forget such things.": '{leader}: {ago} przegrana, dziś sprawa załatwiona. Takich rzeczy nie zapominam.',
+  'A date to remember: exactly {ago} {what}. It should be carved in stone.': 'Data godna pamięci: dokładnie {ago} {what}. Trzeba to wyryć w kamieniu.',
+  'I last wrote here {ago}. The diary had to manage without style.': 'Ostatnia moja strona: {ago}. Od tamtej pory brakuje tu stylu.',
+  '{pages} in a row, all mine. A wise choice.': '{pages} z rzędu, wszystkie moje. Słuszny wybór.',
+  "I'd have put it better. But nicely done, {mon}.": 'U mnie brzmi to lepiej. Ale ładnie, {mon}.',
+  'One thing is missing here: me.': 'Brakuje tu jednego: mnie.',
+  'I approve this page.': 'Zatwierdzam tę stronę.',
+  'Not bad, {mon}. I need half the time.': 'Nieźle, {mon}. Mnie wystarcza połowa czasu.',
+  "Next time it's my turn.": 'Następnym razem moja kolej.',
+  'For the record: I win.': 'Dla porządku: wygrywam ja.',
+  'It runs in the family. The better half of it is me.': 'To u nas rodzinne. Lepsza połowa rodziny to ja.',
+  "Don't believe everything {mon} writes. I'm the stronger one.": 'Nie wierz we wszystko, co pisze {mon}. To ja mam więcej siły.',
+  'At night I keep watch. You may go on writing.': 'Nocą trzymam wartę. Można pisać dalej.',
   // sly
   "Hehe. You don't know that I read over your shoulder.": 'Hehe. Nie wiesz, że czytam Ci przez ramię.',
   "It's not me. Whatever you find, it's not me.": 'To nie ja. Cokolwiek znajdziesz, to nie ja.',
@@ -138,6 +177,19 @@ export const PL_DIARY = {
   'If something goes missing tomorrow, look under the keyboard.': 'Jeśli jutro coś zginie, zajrzyj pod klawiaturę.',
   "{turns} together, and you still don't look behind you.": '{turns} razem, a Ty dalej nie patrzysz za siebie.',
   'This page tells the truth. Almost all of it.': 'Na tej stronie jest sama prawda. Prawie sama.',
+  '{leader} had a good laugh {ago}. Funny how quiet it is now.': '{leader}: {ago} śmiech, dziś cisza. Lubię tę ciszę.',
+  "I'm reading the old pages. Exactly {ago} {what}. I know everything.": 'Podczytuję stare strony. Dokładnie {ago} {what}. Wiem wszystko.',
+  'I last wrote here {ago}. I read all the rest, just so you know.': 'Ostatnia strona ode mnie: {ago}. Resztę i tak czytam, żeby było jasne.',
+  '{pages} in a row, all by me. Nobody knows where I hide the pen.': '{pages} z rzędu ode mnie. Nikt nie wie, gdzie chowam długopis.',
+  "{mon} leaves out the best part. I won't tell either.": '{mon} pomija najlepsze. Ja też nie powiem.',
+  "Don't mind me. I'm only reading.": 'Proszę sobie nie przeszkadzać. Ja tylko czytam.',
+  "I've changed one word here. Guess which.": 'Jedno słowo jest tu ode mnie. Zgadnij które.',
+  "I know the trick behind it. I'm not writing it down.": 'Wiem, jaki jest na to sposób. Nie zapiszę go tutaj.',
+  '{mon} calls it a loss. I call it a ruse.': '{mon} pisze: przegrana. Ja mówię: zmyłka.',
+  "{mon} still doesn't know I cheat.": '{mon} dalej nie wie, że oszukuję.',
+  'I know old stories about {mon}. Just ask.': 'Znam o {mon} stare historie. Wystarczy spytać.',
+  "{mon} again? I'm keeping an eye on this.": 'Znowu {mon}? Mam to na oku.',
+  "At night the pages rustle. It isn't the wind.": 'Nocą kartki szeleszczą. To nie wiatr.',
   // gentle
   "You're here, so it's a good day.": 'Jesteś, więc to dobry dzień.',
   "It's quiet at first. I listen to you type.": 'Na początku jest cicho. Słucham, jak piszesz.',
@@ -171,6 +223,19 @@ export const PL_DIARY = {
   '{turns} together. I remember each of them a little.': '{turns} razem. Z każdej coś pamiętam.',
   "Sleep well. I'm right here.": 'Śpij dobrze. Jestem tuż obok.',
   'I hold on to this day a little longer.': 'Zatrzymuję ten dzień jeszcze na chwilę.',
+  'We lost to {leader} {ago}, and look at us today. I believe in us.': 'Przegrana z {leader} {ago}, a dziś popatrz na nas. Wierzę w nas.',
+  'I turn back the pages: exactly {ago} {what}. It still warms me.': 'Przewracam kartki wstecz: dokładnie {ago} {what}. Dalej robi mi się od tego ciepło.',
+  "I last wrote here {ago}. It's good to have a page again.": 'Mój ostatni wpis: {ago}. Dobrze znów mieć swoją stronę.',
+  '{pages} in a row by your side. I count every one.': '{pages} z rzędu u Twojego boku. Liczę każdą.',
+  '{mon} does all this and still finds time to write. I admire that.': '{mon} robi to wszystko i jeszcze ma czas pisać. Podziwiam.',
+  'A nice page. I leave a little warmth on it.': 'Ładna strona. Zostawiam na niej trochę ciepła.',
+  'All day close to you both. A good place to be.': 'Cały dzień blisko Was. Dobre miejsce.',
+  'My heart is dancing, {mon}. Well done.': 'Serce mi tańczy, {mon}. Brawo.',
+  'Head up, {mon}. Tomorrow is a new day.': 'Głowa do góry, {mon}. Jutro nowy dzień.',
+  'Playing with {mon} is the best part of my day.': 'Zabawa z {mon} to najlepsza część mojego dnia.',
+  "It's good to have family near, {mon}.": 'Dobrze mieć rodzinę blisko, {mon}.',
+  "{mon} and I don't agree on everything. But the page is nice.": 'Nie we wszystkim zgadzam się z {mon}. Ale strona ładna.',
+  'Go to bed soon, all right?': 'Idźcie niedługo spać, dobrze?',
   // wise
   'I observe the day from its beginning. It looks promising.': 'Obserwuję dzień od początku. Zapowiada się obiecująco.',
   "Every day is a question. Today's is an easy one.": 'Każdy dzień to pytanie. Dzisiejsze jest łatwe.',
@@ -204,6 +269,19 @@ export const PL_DIARY = {
   'Conclusion: worth repeating.': 'Wniosek: warto powtórzyć.',
   'Some things I leave between the lines.': 'Kilka rzeczy zostawiam między wierszami.',
   'I close the notebook. The day stays open a little longer.': 'Zamykam zeszyt. Dzień zostaje jeszcze chwilę otwarty.',
+  "{leader} again, as {ago}, only the ending is different. That's what practice is for.": 'Znów {leader}, jak {ago}, tylko koniec inny. Po to jest trening.',
+  'The diary is never wrong: exactly {ago} {what}. Time is an odd thing.': 'Pamiętnik się nie myli: dokładnie {ago} {what}. Dziwna rzecz, ten czas.',
+  'My last entry: {ago}. A lot of notes to catch up on.': 'Mój poprzedni wpis: {ago}. Dużo notatek do nadrobienia.',
+  '{pages} in a row in my handwriting. Worth noting down.': '{pages} z rzędu moim pismem. Warto to odnotować.',
+  'Read and confirmed.': 'Przeczytane. Potwierdzam.',
+  '{mon} has the facts right. The handwriting, less so.': 'Fakty się zgadzają. Z pismem, {mon}, bywa różnie.',
+  'A footnote: I see it the same way.': 'Przypis: widzę to tak samo.',
+  'The plan was good. So was the luck.': 'Plan dobry. Szczęście też.',
+  'A loss is a lesson too, only with a lower grade.': 'Przegrana to też lekcja, tylko z gorszą oceną.',
+  'The rules of that game are still under discussion.': 'Zasady tej zabawy wciąż są w dyskusji.',
+  'We share ancestors, not handwriting.': 'Łączą nas przodkowie, nie charakter pisma.',
+  '{mon} and I have argued for ages. Today, a truce.': 'Nasz spór z {mon} trwa od wieków. Dziś rozejm.',
+  "The clock says it's late. The clock is right.": 'Zegar mówi, że jest późno. Zegar ma rację.',
   // Some kinds' own
   // doduo
   "The left head says it's the best day ever. The right one says it said so first.": 'Lewa głowa mówi, że to najlepszy dzień na świecie. Prawa, że to ona mówi tak pierwsza.',
@@ -213,6 +291,7 @@ export const PL_DIARY = {
   'I grow {levels}. Both heads are proud, each of itself.': 'Rosnę o {levels}. Obie głowy są dumne, każda z siebie.',
   'Two heads keep watch, and it still ends in a surprise.': 'Dwie głowy pilnują, a i tak kończy się niespodzianką.',
   '{name} and {name}': '{name} i {name}',
+  'The left head likes it. The right one is still reading.': 'Lewej głowie się podoba. Prawa jeszcze czyta.',
   // dodrio
   'Three heads vote on the plan for the day. Two against one, as always.': 'Trzy głowy głosują nad planem dnia. Dwie przeciw jednej, jak zawsze.',
   '{name}, by a majority of votes': '{name}, większością głosów',
@@ -220,6 +299,7 @@ export const PL_DIARY = {
   "A chill on your neck? That's me saying good morning.": 'Czujesz chłód na karku? To ja mówię dzień dobry.',
   'I grow {levels}. From today on I scare with a diploma.': 'Rosnę o {levels}. Od dziś straszę z dyplomem.',
   'Guess who': 'Zgadnij kto',
+  "I'm right behind {mon}. All day.": 'Cały dzień jestem tuż za plecami {mon}.',
   // snorlax
   'Breakfast. Good.': 'Śniadanie. Dobre.',
   "{place}. I can't see much of it from behind my belly.": '{place}. Zza brzucha niewiele widać.',
@@ -227,6 +307,7 @@ export const PL_DIARY = {
   'We lose to {leader}. We eat dinner anyway.': 'Przegrywamy z {leader}. Kolację i tak jemy.',
   'Dinner. Also good. A successful day.': 'Kolacja. Też dobra. Udany dzień.',
   '{name}, before a nap': '{name}, przed drzemką',
+  "I'm sitting on this page. Sorry.": 'Siedzę na tej stronie. Przepraszam.',
   // magikarp
   'I splash.': 'Skaczę.',
   '{place}. I splash here too.': '{place}. Tu też skaczę.',
@@ -234,10 +315,12 @@ export const PL_DIARY = {
   'We beat {leader}. I splash for joy!': 'Wygrywamy z {leader}. Skaczę z radości!',
   'We lose to {leader}. I splash, but sadly.': 'Przegrywamy z {leader}. Skaczę, ale smutno.',
   'You type, I splash. We make a good team.': 'Ty piszesz, ja skaczę. Dobry z nas zespół.',
+  'Splish!': 'Chlup!',
   // pikachu raichu pichu
   'A crackle and a spark. That means good morning.': 'Trzask i iskra. To znaczy dzień dobry.',
   'I grow {levels}. My cheeks tingle with pride.': 'Rosnę o {levels}. Policzki mrowią mnie z dumy.',
   "It's past midnight. My cheeks light up the keyboard for you.": 'Już po północy. Podświetlam Ci klawiaturę policzkami.',
+  "This corner is a little singed. That's me.": 'Ten róg jest trochę przypalony. To ja.',
   // charmander charmeleon charizard
   'We lose to {leader}. You sit with me until my tail burns bright again.': 'Przegrywamy z {leader}. Siedzisz obok, aż ogon znowu pali się jak trzeba.',
   "It's past midnight. My tail is your night light.": 'Już po północy. Mój ogon to Twoja lampka nocna.',
@@ -249,14 +332,17 @@ export const PL_DIARY = {
   // meowth persian
   'I count the coins. None missing. I can afford to be nice today.': 'Liczę monety. Żadnej nie brakuje. Dziś stać mnie na uprzejmość.',
   '{leader} gives us a badge. It shines. Can I keep it overnight?': '{leader} daje nam odznakę. Błyszczy. Mogę ją zatrzymać na noc?',
+  "A note costs one coin. I'm waiting.": 'Dopisek kosztuje jedną monetę. Czekam.',
   // psyduck
   'My head hurts. Or is that a thought?': 'Boli mnie głowa. A może to myśl?',
   "{place}? Strange. I could swear it's somewhere else.": '{place}? Dziwne. Daję głowę, że to gdzie indziej.',
   'There was one more thing to write. Which one?': 'Miało tu być coś jeszcze. Tylko co?',
+  'I have something to add. My head hurts, I forget what.': 'Mam coś do dopisania. Boli mnie głowa, nie pamiętam co.',
   // slowpoke slowbro slowking
   "Yesterday is lovely. Wait, that's today.": 'Wczoraj jest pięknie. Chwila, to dzisiaj.',
   "I grow {levels}. I'll notice tomorrow.": 'Rosnę o {levels}. Zauważę jutro.',
   "Oh. It's evening already.": 'O. To już wieczór.',
+  "I agree with yesterday's page.": 'Zgadzam się z wczorajszą stroną.',
   // cubone marowak
   "I polish my bone. It's ready, so I am too.": 'Poleruję kość. Ona gotowa, więc ja też.',
   'The moon is up. I look at it for a while, and you let me.': 'Świeci księżyc. Patrzę na niego chwilę, a Ty mi pozwalasz.',
@@ -268,6 +354,7 @@ export const PL_DIARY = {
   // ditto
   "Today I'm a cup. You almost take a sip.": 'Dziś jestem kubkiem. Prawie pijesz.',
   '{name}, probably': '{name}, prawdopodobnie',
+  "I'm {mon} too. Look closer.": 'Ja też jestem {mon}. Przyjrzyj się.',
   // lapras
   'I hum a song. After a while you hum it too.': 'Nucę piosenkę. Po chwili Ty też ją nucisz.',
   // jigglypuff wigglytuff igglybuff
@@ -279,6 +366,7 @@ export const PL_DIARY = {
   '{name}. Do not read.': '{name}. Nie czytać.',
   // mew
   'I fly behind you all morning, invisible. You look nice when you think.': 'Cały ranek latam za Tobą, niewidzialnie. Ładnie wyglądasz, kiedy myślisz.',
+  "I'm in the drawing too. You just can't see me.": 'Na rysunku też jestem. Tylko mnie nie widać.',
   // chansey blissey
   'I count the Egg, the bandages, and you. All present.': 'Liczę jajko, bandaże i Ciebie. Wszystko na miejscu.',
   // porygon porygon2 porygonz
@@ -286,6 +374,7 @@ export const PL_DIARY = {
   'Bug found. Not in me. Relief: 100%.': 'Znaleziono Buga. Nie we mnie. Ulga: 100%.',
   'End of file.': 'Koniec pliku.',
   '{name}.txt': '{name}.txt',
+  'Page saved. No errors found.': 'Strona zapisana. Błędów nie znaleziono.',
   // onix steelix
   "The ground shakes a little. Sorry, I'm only stretching.": 'Ziemia lekko drży. Przepraszam, tylko się przeciągam.',
   // geodude graveler golem
@@ -296,6 +385,7 @@ export const PL_DIARY = {
   'I sleep eighteen hours a day. This is written in the other six.': 'Śpię osiemnaście godzin na dobę. To powstaje w pozostałych sześciu.',
   // kadabra alakazam
   'I stir your tea by thought. The spoon is busy.': 'Mieszam Ci herbatę myślą. Łyżeczka jest zajęta.',
+  "I know what {mon} will write before it's written.": 'Wiem, co {mon} napisze, zanim to napisze.',
   // farfetchd
   'My leek is with me. The day can begin.': 'Por jest przy mnie. Dzień może się zacząć.',
   // voltorb electrode
@@ -310,12 +400,15 @@ export const PL_DIARY = {
   "It's past midnight. If the moon is full, don't wait up for me.": 'Już po północy. Jeśli księżyc jest w pełni, nie czekaj na mnie.',
   // togepi togetic
   'I give you a little luck for the day. Spend it wisely.': 'Daję Ci na dziś trochę szczęścia. Wydaj je mądrze.',
+  'Toge! That means: I like it.': 'Toge! To znaczy: podoba mi się.',
   // sudowoodo
   "I pretend to be a tree. You water me. I don't give myself away.": 'Udaję drzewo. Podlewasz mnie. Nie zdradzam się.',
   // wobbuffet
   'Whatever {mon} does to me, I give back twice.': 'Cokolwiek robi {mon}, oddaję podwójnie.',
   // hoothoot noctowl
   "It's past midnight. My time of day. You look new here.": 'Już po północy. Moja pora. Ciebie widzę tu rzadziej.',
+  // omanyte omastar kabuto kabutops aerodactyl
+  'In my day we wrote on stone.': 'Za moich czasów pisało się na kamieniu.',
   // The games
   'I play tag with {mon}.': 'Bawię się z {mon} w berka.',
   'I dance in a ring with {mon}.': 'Tańczę z {mon} w kółku.',
@@ -339,6 +432,11 @@ export const PL_DIARY = {
   'I dance with {mon}.': 'Tańczę z {mon}.',
   'I give {mon} a piggyback ride.': 'Noszę {mon} na barana.',
   'I have a friendly spar with {mon}.': 'Toczymy z {mon} przyjacielski sparing.',
+  // What earlier pages tell of
+  'we became Champions': 'zdobywamy Mistrzostwo',
+  '{leader} gave us a badge': '{leader} daje nam odznakę',
+  '{mon} sparkled before us, a shiny': '{mon} skrzy się przed nami, prawdziwy shiny',
+  '{mon} came out of an Egg': '{mon} wychodzi z jajka',
   // The tab
   "📔 The mon's diary": '📔 Pamiętnik mona',
   "The mon's diary": 'Pamiętnik mona',
@@ -352,5 +450,19 @@ export const PL_DIARY = {
   Thursday: 'Czwartek',
   Friday: 'Piątek',
   Saturday: 'Sobota',
+  '☆ Keep this page': '☆ Zachowaj stronę',
+  '⭐ Kept': '⭐ Zachowana',
+  'All pages': 'Wszystkie',
+  '⭐ Kept ones': '⭐ Zachowane',
+  '{n} pages are kept already, the most the diary holds. Take the star off one to keep this one.': (v) => 'Pamiętnik mieści ' + v.n + ' ' + plural(v.n, 'zachowaną stronę', 'zachowane strony', 'zachowanych stron') + ' i już tyle ma. Zdejmij gwiazdkę z innej, żeby zachować tę.',
+  "{name}'s note: {line}": 'Dopisek, {name}: {line}',
+  '{n} pages': (v) => v.n + ' ' + plural(v.n, 'strona', 'strony', 'stron'),
+  yesterday: 'wczoraj',
+  'a week ago': 'tydzień temu',
+  '{n} weeks ago': (v) => v.n + ' ' + plural(v.n, 'tydzień', 'tygodnie', 'tygodni') + ' temu',
+  'a month ago': 'miesiąc temu',
+  '{n} months ago': (v) => v.n + ' ' + plural(v.n, 'miesiąc', 'miesiące', 'miesięcy') + ' temu',
+  'a year ago': 'rok temu',
+  '{n} years ago': (v) => v.n + ' ' + plural(v.n, 'rok', 'lata', 'lat') + ' temu',
   'A drawing by {name}': 'Rysunek mona {name}',
 }
