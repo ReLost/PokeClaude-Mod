@@ -14,6 +14,7 @@ import { bigNpcArt } from './npc-art.js'
 import { sleepingFrame } from './sprites.js'
 import { BIG_TRAINER_SIZE, shade, TYPE_COLORS, trainerStamps } from './trainer-art.js'
 import { ORNAMENTS } from './ruinsdig.js'
+import { necklaceStamps } from './island-art.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 import { TRUCK_PHOTO, TRUCK_PHOTO_INKS } from './truck-art.js'
@@ -169,6 +170,11 @@ const curtainStamps = (drawn) => (drawn ? [stamp(WINDOW_AT[0] - 1, WINDOW_AT[1] 
 // Do not disturb: a sign hung on the door's knob
 const SIGN = ['..K..', '.K.K.', 'xxxxx', 'xRRRx', 'xxxxx']
 const SIGN_AT = [29, 16]
+// The necklace of the islands' shells on the door, its cord's box, and the box a click on it takes
+const NECKLACE_AT = [15, 6, 20, 25]
+const NECKLACE_BOX = [14, 6, 22, 29]
+// The bare door inside its loop, whose click hangs the sign still
+const IN_NECKLACE = [20, 4, 11, 19]
 // The things of your journey about the room: the Bicycle by the bed, the rod, the S.S. Ticket and
 // the Safari Pass by the wardrobe, the Secret Key on the door, and on the bookcase the
 // Silph Scope, the Legend Radar, a Master Ball, and the Oval Charm
@@ -352,6 +358,7 @@ function backStamps(scene) {
     ...eventStamps(scene.event, scene.curtains, scene.sandwich),
     ...curtainStamps(scene.curtains),
     ...(scene.quiet ? [stamp(...SIGN_AT, SIGN, INKS)] : []),
+    ...necklaceStamps(scene.trophies.shells ?? [], NECKLACE_AT),
     ...itemStamps(scene.items, scene.rod),
     ...(scene.present ? [stamp(...PRESENT_AT, PRESENT, INKS)] : []),
     ...(decor.plant && scene.bush ? bushStamps(scene.bush) : []),
@@ -493,6 +500,9 @@ export function roomSpots(scene) {
     // items by it taking their clicks first
     ...(scene.perch ? perchBoxes(scene.courier).flatMap((at) => box('perch', at)) : []),
     ...box('window', [WINDOW_AT[0] - 2, WINDOW_AT[1] - 1, WINDOW_SIZE[0] + 4, WINDOW_SIZE[1] + 2]),
+    // The sign takes its click back from the necklace it hangs over
+    ...(scene.quiet ? box('door', [...SIGN_AT, SIGN[0].length, SIGN.length]) : []),
+    ...(trophies.shells?.length > 0 ? [...box('door', IN_NECKLACE), ...box('necklace', NECKLACE_BOX)] : []),
     ...box('door', [13, 3, DOOR[0].length, DOOR.length]),
     ...box('wardrobe', [130, 6, WARDROBE[0].length, WARDROBE.length]),
     ...box('rug', [58, 72, 40, 14]),

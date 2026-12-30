@@ -14,6 +14,8 @@ import { digIcon, digStamps } from './dig.js'
 import { isDozing, isYawning } from './fatigue.js'
 import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { glassColors, glinted } from './glass.js'
+import { pinkColors } from './pink.js'
+import { cutUnder, islandStamps } from './island-art.js'
 import { spiritOf } from './story.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
@@ -34,9 +36,9 @@ import { trailStamps } from './trail.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
 import { walkStamps } from './trainerwalk.js'
-import { pastAt, pastStamps, scenePlace } from './past-art.js'
+import { inPast, pastAt, pastStamps, scenePlace } from './past-art.js'
 import { moodStamps, placeSky, sceneryStamp, SHORE_AT, snowTop } from './scenery.js'
-import { crewWon, DANNY_STEPS, FIRST_TRIES, geyserShows, onLapras, onSled, rideLift, sledLead } from './orange.js'
+import { crewWon, DANNY_STEPS, FIRST_TRIES, geyserShows, onLapras, onSled, pinkAt, rideLift, sledLead } from './orange.js'
 import { leaderStamp, LEADER_SIZE } from './gym-art.js'
 import { waitingPartner } from './gyms-orange.js'
 import { kurtOpen, treeAt } from './apricorns.js'
@@ -274,6 +276,10 @@ const GHOST_SHADE = 0x7a6a9a
 const ghosted = new WeakMap()
 const ghostColors = (colors) => recolored(colors, () => GHOST_SHADE, ghosted)
 
+// Your mons' and your friends' colors as the scene shows them, all pink on Pinkan Island
+const tinted = (colors) => (pinkAt(scenePlace()) ? pinkColors(colors) : colors)
+const shownColors = (name, variant) => tinted(COLORS[name][variant])
+
 // The "!" beside a woken foe's head, on its side facing your mon
 const wokeStamp = (body, rows) => stamp(body.right + 2, body.top, rows, ALERT_ICON.colors)
 
@@ -289,7 +295,7 @@ function foePixel(rows, target, columns = stripColumns()) {
   const frame = frameAt(walking ? sheet.walk : sheet.idle, S.tick * TICK_MS)
   // The Crystal Onix in glass, glinting
   const glass = Boolean(S.wild.spirit) && spiritOf(S.wild.spirit)?.look === 'glass'
-  const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : glass ? glassColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
+  const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : glass ? glassColors(COLORS[foe][S.wild.variant]) : S.wild.pink ? pinkColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
   const flip = S.wild.phase === 'fleeing' && !teleporting
   const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0) + wakeHop(S.wild, S.tick)
   const left = foeX(S.wild, wildAt()) + foeJolt(S.wild, S.tick)
@@ -304,7 +310,7 @@ function foePixel(rows, target, columns = stripColumns()) {
   if (teleporting) return ringed(pixel, frame, colors, { x: left, top, flip, width: sprite.width }, { done: Math.min(1, (S.tick - S.wild.teleportAt) / TELEPORT_TICKS), coming: false })
   if (S.wild.attack && !held && !walking) return foeMovePixel(sprite, frame, colors, { left, top, rows, target, columns })
   if (held?.stage !== 'open') {
-    pixel.pupils = S.wild.ghost ? [] : pupilsAt(foe, S.wild.variant, walking ? 'walk' : 'idle', frame, { left, top, mirrored: flip })
+    pixel.pupils = S.wild.ghost ? [] : pupilsAt(foe, S.wild.variant, walking ? 'walk' : 'idle', frame, { left, top, mirrored: flip, colors })
     return pixel
   }
   const scale = 1 - (held.t + 1) / (THROW_TICKS.open + 1)
@@ -404,7 +410,7 @@ function mateDrawn(m, rows, { frameFor = (frame) => frame, drop = 0 } = {}) {
   const walking = crewWalking(m, S.tick, FLINCH_TICKS)
   const view = walking ? 'walk' : 'idle'
   const frame = frameFor(frameAt(sprite.variants[m.variant][view], S.tick * TICK_MS), view)
-  const colors = COLORS[m.mon][m.variant]
+  const colors = shownColors(m.mon, m.variant)
   const flip = walking && m.facing === 'left'
   const red = crewRed(m, S.tick)
   const hidden = crewHidden(m, S.tick)
@@ -427,7 +433,7 @@ function mateDrawn(m, rows, { frameFor = (frame) => frame, drop = 0 } = {}) {
   const [boxLeft, boxRight] = flip ? [sprite.width - 1 - box.right, sprite.width - 1 - box.left] : [box.left, box.right]
   const body = { left: left + boxLeft, right: left + boxRight, top: top + box.top, bottom: top + box.bottom }
   const head = headColumns(local, sprite.width, left)
-  const pupils = red === 0 && !hidden ? pupilsAt(m.mon, m.variant, view, frame, { left, top, mirrored: flip }) : []
+  const pupils = red === 0 && !hidden ? pupilsAt(m.mon, m.variant, view, frame, { left, top, mirrored: flip, colors }) : []
   return { m, pixel, pupils, head, body, side: walking ? m.facing : 'left', since, icon: crewIcon(m) }
 }
 
@@ -472,7 +478,7 @@ function walkerDrawn(mon, variant, at, visit, hop, rows) {
   const walking = (!at.staying && !at.still) || Boolean(visit?.running)
   const view = walking ? 'walk' : 'idle'
   const frame = frameAt(sprite.variants[variant][view], S.tick * TICK_MS)
-  const colors = COLORS[mon][variant]
+  const colors = shownColors(mon, variant)
   const flip = (visit?.facing ?? at.facing) === 'left'
   const x = at.x + (visit?.dx ?? 0)
   const top = rows * 2 - sprite.height + (walking ? WALK_DROP[mon][variant] : 0) - hop - (visit?.rise ?? 0)
@@ -976,7 +982,7 @@ function buddyMoveDrawn(m, attack, rows, columns) {
   const age = S.tick - attack.start
   const pose = attackPose(attack, age)
   const sprite = SPRITES[m.mon]
-  const colors = COLORS[m.mon][m.variant]
+  const colors = shownColors(m.mon, m.variant)
   const { frame, flip, drop } = posedFrame(m.mon, m.variant, { attack, age, pose, walking: false, facing: m.facing, asleep: pose.asleep })
   const baseTop = rows * 2 - sprite.height + drop
   const pixel = framePixel(sprite, frame, colors, flip)
@@ -1048,6 +1054,15 @@ export function placeStamps(columns, pixels, margin, role) {
   const race = !lead || !slope ? [] : onSled(place) ? raceStamps(columns, pixels) : geyserStamps(columns, pixels)
   return [...mood, ...trial, ...race, ...(lead ? partnerStamps(pixels) : []), ...ferry, ...(place ? [sceneryStamp({ kind, tree }, margin, columns, pixels)] : []), ...sky]
 }
+
+// What today's island has of its own, on its beach alone, cut away under the bubbles over it, its boxes
+// covers, so what a bubble says stays plain
+function islandUnder(pixels, covers) {
+  const place = scenePlace()
+  return onLapras(place) || inPast() ? [] : cutUnder(islandStamps(place, S.columns, pixels), covers)
+}
+// A stamp's box in the scene's pixels, one drawn over a shrunk scene as the pixels it covers there
+const coverOf = (s, scale = 1, margin = 0) => ({ left: Math.floor(s.x / scale) - margin, right: Math.ceil((s.x + s.rows[0].length) / scale) - margin, top: Math.floor(s.y / scale), base: Math.ceil((s.y + s.rows.length) / scale) })
 
 // A trial's props on its island till it's won, in the strip's columns:
 // Cissy's buoys just off the shore, a splash for each one hit, and Water Gun's arc a moment after a
@@ -1292,7 +1307,7 @@ export function frameNow(full = false) {
   // Taken to the Pokémon Center unfainted, it goes into its ball on its feet
   const knockedOut = isFainted(S.mon) && !(healing && S.tick >= heal.endTick)
   const { frame, sideOn, flip, drop } = posedFrame(shown, S.variant, { attack: S.attack, age, pose, walking, facing: S.facing, asleep: eyesShut, knockedOut })
-  const colors = knockedOut ? faintedColors(shown) : COLORS[shown][S.variant]
+  const colors = knockedOut ? tinted(faintedColors(shown)) : shownColors(shown, S.variant)
   const rows = bandRows()
   // Riding Lapras, or a sled, the mon stands over its back, and so do its moves
   const baseTop = rows * 2 - SPRITES[shown].height + drop - rideLift(scenePlace())
@@ -1344,6 +1359,12 @@ export function frameNow(full = false) {
   const zoom = (!full && bandZoom()) || { scale: 1, columns: scene, rows }
   const shrunk = zoom.scale < 1
   const bubble = icon && !shrunk ? bubbleStamps(icon, head, bubbleSide) : []
+  // The head's zoomed columns, from the first its left column covers to the last its right one does
+  const [headLeft, headRight] = head.map((c) => c + S.margin)
+  const zoomedHead = [zoomedAt(headLeft, zoom.scale), Math.max(zoomedAt(headRight, zoom.scale), zoomedAt(headRight + 1, zoom.scale) - 1)]
+  // It keeps clear of the meters drawn over the small band's right end
+  const bubbleRoom = [0, zoom.columns - (isSmall() ? Math.round(S.panel * zoom.scale) : 0)]
+  const zoomedBubble = shrunk && icon ? bubbleStamps(icon, zoomedHead, bubbleSide, bubbleRoom, shrunkBubble(icon)) : []
   const visitor = shrunk ? null : visitorDrawn(rows)
   // You walking in, the scene's own, not a buddy's row's, nor shrunk
   const youWalk = S.trainerWalk && !S.trainerWalk.buddy && S.look && !shrunk
@@ -1384,7 +1405,8 @@ export function frameNow(full = false) {
   // The trail of a mighty mon behind what lies on the ground and the balls, in front of the
   // scenery; on a shrunk band in blocks the shrink keeps, still behind the mon
   const trail = trailStamps(S.trail, (speck) => [speck.x, rows * 2 - 1 - speck.lift], shrunk ? 2 * Math.ceil(1 / zoom.scale) - 1 : 1)
-  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...pastStamps(rows * 2, crewFloor()), ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, 'lead'), ...celebrationStamps(S.columns, S.tick)]
+  const island = islandUnder(rows * 2, [...[...bubble, ...mateBubbles].map((s) => coverOf(s)), ...zoomedBubble.map((s) => coverOf(s, zoom.scale, S.margin))])
+  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...pastStamps(rows * 2, crewFloor()), ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...island, ...placeStamps(S.columns, rows * 2, S.margin, 'lead'), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
@@ -1435,15 +1457,9 @@ export function frameNow(full = false) {
   // The eyes kept through the shrink: the mon's, unless a move hides or reshapes it, and the foe's
   const reshaped = effect.hidden || effect.sx !== 1 || effect.sy !== 1 || effect.skew || effect.flipY
   // A fainted mon's eyes are Xs, with no pupils to keep
-  const own = shrunk && !reshaped && !knockedOut ? pupilsAt(shown, S.variant, sideOn ? 'walk' : 'idle', frame, { left, top, mirrored }) : []
+  const own = shrunk && !reshaped && !knockedOut ? pupilsAt(shown, S.variant, sideOn ? 'walk' : 'idle', frame, { left, top, mirrored, colors }) : []
   const pupils = [...own, ...(shrunk ? [...(foe?.pupils ?? []), ...mates.flatMap((m) => m.pupils)] : [])].map(([px, py, c, eye]) => [px + S.margin + shakeX, py + shakeY, c, eye && [eye[0] + S.margin + shakeX, eye[1] + shakeY, ...eye.slice(2)]])
   const zoomed = zoomedPixel(shaken, { columns: scene, pixels, scale: zoom.scale, pupils })
-  // The head's zoomed columns, from the first its left column covers to the last its right one does
-  const [headLeft, headRight] = head.map((c) => c + S.margin)
-  const zoomedHead = [zoomedAt(headLeft, zoom.scale), Math.max(zoomedAt(headRight, zoom.scale), zoomedAt(headRight + 1, zoom.scale) - 1)]
-  // It keeps clear of the meters drawn over the small band's right end
-  const bubbleRoom = [0, zoom.columns - (isSmall() ? Math.round(S.panel * zoom.scale) : 0)]
-  const zoomedBubble = shrunk && icon ? bubbleStamps(icon, zoomedHead, bubbleSide, bubbleRoom, shrunkBubble(icon)) : []
   const zoomedSpan = ([l, r]) => [zoomedAt(l + S.margin, zoom.scale), Math.max(zoomedAt(r + S.margin, zoom.scale), zoomedAt(r + S.margin + 1, zoom.scale) - 1)]
   const zoomedMates = shrunk
     ? mates.flatMap((m) => (m.icon ? bubbleStamps(m.icon, zoomedSpan(m.head), m.side, zoomedSpan(m.room), shrunkBubble(m.icon)) : []))

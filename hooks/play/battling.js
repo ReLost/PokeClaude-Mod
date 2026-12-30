@@ -89,6 +89,8 @@ export function wildGotAway($) {
 export function fleeWild($, quiet = false) {
   if (S.wild?.phase === 'throw' && S.wild.throw?.caught) return
   calledGone($).catch((err) => logOnce($, err))
+  // The grove's Snorlax ends its battle as it goes, or comes again if it never got here
+  if (S.wild?.grove && S.wild.phase !== 'fleeing') S.groveOver = S.wild.phase === 'calling' ? 'again' : 'basket'
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
   if (shown && !quiet) {
@@ -162,6 +164,7 @@ export function stepWildPhase($) {
     if (spirit) toast($, t(spirit.blocks, { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
     else if (legend && S.wild.flees) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared! It fled at once: it roams Johto, somewhere new each day.', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : ''))
     else if (legend) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared!', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : '') + facing + cheer + battleHint())
+    else if (S.wild.pink) toast($, '🌸 ' + t("A wild {name} (Lv. {level}) appeared, pink from Pinkan's berries! Officer Jenny protects them here: battle it, but any ball comes flying back.", { name: displayName(S.wild.mon), level: S.wild.level }) + facing + cheer)
     else {
       // A plain wild mon, which the scene shows walking in, is a small toast; one of note a full one
       const noted = S.wild.variant === 'shiny' || S.wild.daily || S.wild.story || S.wild.fished || S.wild.bug || S.wild.ghost || S.wild.asleep || S.wild.runaway || S.wild.place
@@ -176,7 +179,7 @@ export function stepWildPhase($) {
       cheering.length > 0 ? 'buddyHelp' : null,
     ]
     for (const id of lore.filter(Boolean)) oakExplains($, id).catch((err) => logOnce($, err))
-    if (!S.wild.ghost) tip($, 'wild', t(wildTip())).catch((err) => logOnce($, err))
+    if (!S.wild.ghost && !S.wild.pink) tip($, 'wild', t(wildTip())).catch((err) => logOnce($, err))
     note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? t('A Bug crawled out of a failed command: ') : S.wild.fished ? t('Fished up with the {rod}: ', { rod: itemName(S.wild.fished) }) : '') + t('a {wild} (Lv. {level}) appeared', { wild: wildName(), level: S.wild.level }), S.wild.ghost ? null : S.wild.mon)
     // A ghost unknown is no mon seen
     if (!S.wild.ghost) markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
@@ -287,6 +290,7 @@ async function caughtFoe($, caught) {
   // An Unown's letter goes in the Unown Report, a new one told in place of the Box knowing Unown
   const letters = caught.letter ? await reportLetter($, caught.letter, caught.variant === 'shiny' && !caught.runaway) : null
   callForCaught(caught, first)
+  if (caught.grove) S.groveOver = 'caught'
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
   else if (letters !== null && (kept === 'known' || letters > 1)) toast($, t('Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.', { name, n: letters, total: reportGlyphs(S.unown).length }))
@@ -388,10 +392,17 @@ function hitFoe($, power) {
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   // A ghost of the story worn out finds its rest
   if (hp === 0 && S.wild.spirit) return void calmSpirit($).catch((err) => logOnce($, err))
-  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (!isAuto('catch') ? ' ' + t(termWords({ says: 'Throw a ball with the Catch button.', term: 'Throw a ball with /pokemon catch.' })) : chainHoldsWild(S.wild) ? ' ' + t(termWords({ says: 'Auto catch skips it to keep your {name} chain ({n}). The Catch button still works, but ends the chain.', term: 'Auto catch skips it to keep your {name} chain ({n}). /pokemon catch still works, but ends the chain.' }), { n: S.catchChain.n, name: displayName(S.catchChain.key) }) : ''))
+  const pink = hp === 0 && S.wild.pink === true
+  if (pink) toast($, '🌸 ' + t('The pink {name} has had enough and trots back to its berries, waving. What a battle!', { name: displayName(S.wild.mon) }))
+  else if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (!isAuto('catch') ? ' ' + t(termWords({ says: 'Throw a ball with the Catch button.', term: 'Throw a ball with /pokemon catch.' })) : chainHoldsWild(S.wild) ? ' ' + t(termWords({ says: 'Auto catch skips it to keep your {name} chain ({n}). The Catch button still works, but ends the chain.', term: 'Auto catch skips it to keep your {name} chain ({n}). /pokemon catch still works, but ends the chain.' }), { n: S.catchChain.n, name: displayName(S.catchChain.key) }) : ''))
   if (hp === 0) questEvent($, 'wornOut')
   // Worn out with no hit taken, while wild mons hit back, is a clean win
   if (hp === 0 && S.foesFight && !S.wild.hurt) errandEvent($, 'cleanWin')
+  // Protected, a pink one goes home at once, counting for the day's quests as a catch would
+  if (pink) {
+    questEvent($, 'caught', S.wild.mon)
+    return fleeWild($, true)
+  }
   if (hp === 0 && S.wild.bug) {
     note($, 'bug', t('Bug fixed: wild {name} is worn out', { name: displayName(S.wild.mon) }), S.wild.mon)
     giveItem($, dropFor('bug', 'common', Math.random), t('where the Bug was')).catch((err) => logOnce($, err))

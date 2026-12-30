@@ -560,7 +560,7 @@ export const HELP = [
 ]
 // The hidden debug options, at the top of /pokemon help only while debug is on
 const DEBUG_HELP = ['Debug', [
-  ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy; an Unown takes a letter, ! or ? too once the 26 are in, as wild unown q'],
+  ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, pink for one as pink as on Pinkan Island, or buddy to send it to a buddy; an Unown takes a letter, ! or ? too once the 26 are in, as wild unown q'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['fault', 'Pause the desktop buttons as a fault would, until the wait passes'],
   ['letter', 'Have your rival Blue write a letter now, into the Journal'],

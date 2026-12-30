@@ -138,6 +138,7 @@ async function keepBest($, key, hits) {
     beaten = hits > orangeBest(key)
     return beaten ? { ...orange, bests: { ...orange.bests, [key]: hits } } : orange
   })
+  if (beaten) panesChanged()
   return beaten ? ' ⭐ ' + t('Your best yet!') : ''
 }
 

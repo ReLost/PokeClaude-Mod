@@ -43,6 +43,9 @@ import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { inPast } from '../past-art.js'
+import { pinkAt } from '../orange.js'
+import { grovePick } from '../islandlife.js'
+import { claimGrove } from './islands.js'
 import { givePresent, yearDone } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, restoreSettled, saveRecords } from './saving.js'
@@ -98,9 +101,9 @@ export async function usualPace($) {
 // How long a claimed pick waits to show while it can't
 const CLAIM_KEEP_MS = 30 * 60 * 1000
 // Where a claimed pick is met, with its region, so one claimed on a trip never comes at the place
-// of the same number in the other: the trip's for one met on it, a ghost, and a courier's scouted
-// mon, the journey's else
-const spotOf = (pick) => (pick.onTrip || pick.ghost || pick.scouted ? visitRegion() + ':' + visitIndex() : journeyRegion() + ':' + placeIndex())
+// of the same number in the other: the trip's for one met on it, a ghost, a pink one, and a
+// courier's scouted mon, the journey's else
+const spotOf = (pick) => (pick.onTrip || pick.ghost || pick.scouted || pick.pink ? visitRegion() + ':' + visitIndex() : journeyRegion() + ':' + placeIndex())
 // The Pokédex as saved, sound
 const dexOf = (dex) => (dex && typeof dex === 'object' ? dex : {})
 
@@ -133,7 +136,7 @@ export async function maybeSpawn($) {
     // One of a place, its legend, its Snorlax, its Lapras, its ghost, or a courier's scouted mon,
     // comes only while you are still there, out of Cozy mode; a ghost the Scope now shows comes as
     // itself
-    if ((pick.place || pick.ghost || pick.scouted) && pick.at !== spotOf(pick)) return
+    if ((pick.place || pick.ghost || pick.scouted || pick.pink) && pick.at !== spotOf(pick)) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
     // The garden's visitor and a courier's scouted mon come out of Cozy mode only, and once a day:
     // marked come as they show, so one claimed here that never shows still comes later
@@ -166,7 +169,7 @@ export async function maybeSpawn($) {
   const waiting = scouting ? scoutedPick(dexOf(await $.store.get(DEX_KEY))) : null
   const scoutWaits = Boolean(waiting && visitOf(waiting))
   // A mon a moment brings comes as it happens, not waiting on the gate
-  const special = scoutWaits || beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
+  const special = scoutWaits || beforeFirstCatch() || now < S.specialsFrom ? null : (grovePick() ?? (await specialFor($, now)))
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, await researchShiny($, special, Math.random), specialVisit)
   // One further ahead than the longest wait, as a clock set back after running ahead leaves, is
@@ -243,7 +246,10 @@ export async function maybeSpawn($) {
   const own = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
   if (!next.ghost && !next.spirit && (await shinyRoll($, next, seenDex, { own }))) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && !next.ghost && !next.scouted) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  // Pinkan Island's own are pink and protected; one a reason brings, or a shiny, comes from elsewhere
+  // in its own colors
+  if (pooled && pinkAt(visitNow()) && !next.runaway && !next.daily && !next.ghost && next.variant !== 'shiny') markPink(next)
+  if (!plain && !next.runaway && !brought && !next.daily && !next.follows && !next.place && !next.ghost && !next.scouted && !next.pink) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
@@ -369,9 +375,15 @@ async function spawnSpecial($, pick, visit) {
   if (stripTaken() || isDown()) return
   // A bird due comes in one session alone, the one taking it
   if (BIRDS.includes(pick.mon) && !(await takeBird($, pick.mon))) return
-  const story = storyNow(pick.mon, S.nowMs, { turns })
+  // The grove's Snorlax too, coming once; the strip taken while it was marked come, it comes again
+  if (pick.grove && !(await claimGrove($))) return
+  if (pick.grove && (stripTaken() || isDown())) {
+    S.groveOver = 'again'
+    return
+  }
+  const story = storyNow(pick.mon, S.nowMs, pick.grove ? { place: pick.place } : { turns })
   S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
-  if (pick.mon === 'snorlax') S.snorlaxCame = true
+  if (pick.mon === 'snorlax' && !pick.grove) S.snorlaxCame = true
   if (pick.mon === 'dratini') S.dratiniCame = true
   if (pick.mon === 'porygon') {
     S.newToolDue = false
@@ -393,6 +405,12 @@ export async function noteFullMoon($, now) {
   if ((await $.store.get(FULL_MOON_KEY)) === night) return
   await $.store.set(FULL_MOON_KEY, night)
   note($, 'moon', t('A full moon tonight. Clefairy and Jigglypuff come out under it.'))
+}
+
+// A pick made one of Pinkan Island's pink ones, no kind to catch nor to stay longer for
+function markPink(pick) {
+  pick.pink = true
+  delete pick.newKind
 }
 
 // A pick marked with where it came from, or none
@@ -606,13 +624,13 @@ export async function metRunaway($, name) {
   await saveRecords($, [name])
 }
 
-// The hidden debug spawn, /pokemon wild [<mon>] [shiny] [buddy]. Null when debug is off,
+// The hidden debug spawn, /pokemon wild [<mon>] [shiny] [pink] [buddy]. Null when debug is off,
 // so it reads as an unknown option. A mon that ran away comes as itself, and buddy sends
 // the foe to the first buddy's row it fits.
 export async function wildCommand($, rest) {
   if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const words = rest.split(/\s+/).filter(Boolean)
-  const name = words.find((word) => word !== 'shiny' && word !== 'buddy')
+  const name = words.find((word) => !['shiny', 'pink', 'buddy'].includes(word))
   // An Unown named comes as the letter named after it, any of the 28
   const letter = name === 'unown' ? words.find((word) => GLYPHS.includes(word)) : undefined
   if (name && !MONS.includes(name)) return { text: 'Unknown mon "' + name + '". See /pokemon list for every mon.' }
@@ -629,6 +647,7 @@ export async function wildCommand($, rest) {
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
   if (!own) markNewKind(pick, dex && typeof dex === 'object' ? dex : {})
   if (fleesFirst(pick.key, dex)) pick.flees = true
+  if (words.includes('pink')) markPink(pick)
   const toBuddy = words.includes('buddy')
   const buddy = toBuddy ? S.buddies.find((b) => buddyBattleFits(b, pick.mon, pick.variant)) : null
   if (toBuddy && !buddy) return { text: 'No buddy row with room for a wild ' + displayName(pick.mon) + '. Pick a buddy, or widen or lengthen the pane.' }

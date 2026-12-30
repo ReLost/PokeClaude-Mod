@@ -425,6 +425,7 @@ test("once Drake is beaten the Orange Crew take rematches, Cissy's shots all at 
   expect(saved.orange.bests?.cissy ?? 0).toBe(hits > 1 ? hits : 0)
   expect(said.includes('⭐ Your best yet!')).toBe(hits > 1)
   await workUntil($, clock, () => saved.rematches?.cissy?.wins === 1, 120)
+  await clock.advance(1600)
   expect(saved.rematches.cissy.wins).toBe(1)
   expect(saved.orange.crew.cissy).toEqual({ at: 1, mon: 'mewtwo' })
   expect(toasts.some((x) => x.startsWith('You won the rematch with ') && x.includes('Cissy'))).toBe(true)

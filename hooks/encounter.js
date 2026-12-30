@@ -42,6 +42,7 @@ export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: t("There's no wild Pokémon here.") }
   if (S.wild.ghost) return { text: t("It's a Ghost! A ball can't catch what no one can see. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.") }
   if (S.wild.spirit) return { text: t(spiritOf(S.wild.spirit).uncaught) }
+  if (S.wild.pink) return { text: '🌸 ' + t('Your ball flies back into your hand! Officer Jenny waves from the beach: "Hold it, trainer! The pink Pokémon of Pinkan Island are protected. A battle is fine, but they all stay here with their berries."') }
   if (S.wild.trainer) return { text: GYMS.some((g) => g.key === S.wild.trainer.key) ? t("You can't catch a Gym Leader's Pokémon!") : t("You can't catch a trainer's Pokémon!") }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: t('Wait for the move to end.') }

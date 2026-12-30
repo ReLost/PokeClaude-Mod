@@ -10,6 +10,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '1.6.3',
+    icon: '🐚',
+    title: 'Island life',
+    rank: 1,
+    items: [
+      '🏝️ Some places at sea have a life of their own now, and Professor Oak tells what to look for as you get there.',
+      '🐚 Something new hangs in your room, and grows along the way.',
+    ],
+  },
+  {
     version: '1.6.2',
     icon: '🛷',
     title: 'Once more at sea',

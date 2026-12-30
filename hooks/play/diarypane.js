@@ -34,7 +34,8 @@ const PAGE_EDGES = 6
 function pageCard({ Box, Svg, Text }, page, columns) {
   const place = pagePlace(page)
   const name = displayName(page.mon)
-  const drawing = drawingOf(page.drawn, { night: page.night === true, kind: page.place === null ? null : placeOfKey(page.place)?.kind, hand: pageHand(page) })
+  const at = page.place === null ? null : placeOfKey(page.place)
+  const drawing = drawingOf(page.drawn, { night: page.night === true, kind: at?.kind, pink: at?.pink, hand: pageHand(page) })
   const px = Math.min(DRAWING_PX, ((columns - PAGE_EDGES) * DESKTOP_CELL_PX) / drawing.size[0])
   const ink = (text, style = {}) => Text({ color: INK, ...style, children: [text] })
   const face = (mon, px) => (Object.hasOwn(SPRITES, dexKey(mon)) ? [Svg({ source: stillSvg(dexKey(mon), 'default'), alt: displayName(mon), width: px, height: px })] : [])

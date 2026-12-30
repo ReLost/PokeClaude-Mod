@@ -20,6 +20,7 @@ import { basketOf, WORKSHOP_SIZE, workshopSvg } from '../kurt-art.js'
 import { nameOf } from '../records.js'
 import { variantOf } from '../ranch.js'
 import { journeyRegion, placeAfter, placesToday, realPlaceIndex, regionOfPlace, regionPlaces, wildOf } from '../routes.js'
+import { pinkAt } from '../orange.js'
 import { S } from '../state.js'
 import { boxNames } from '../status.js'
 import { shownBall } from '../texts.js'
@@ -119,7 +120,8 @@ function orchardPace() {
 
 // The wild mons of the journey's next AHEAD_PLACES places, today's first, that a catch would make new
 // in your Box, as a ball of Kurt's would meet them (encounter.js), one each, a Water mon where a rod
-// fishes as hooked, at the middle of the levels they are met at; with the badges' ball's hold, for
+// fishes as hooked, at the middle of the levels they are met at, Pinkan Island's left out as
+// protected; with the badges' ball's hold, for
 // nextColor. Null before the journey's first place and in Cozy mode.
 const AHEAD_PLACES = 3
 export function kurtAhead() {
@@ -129,7 +131,7 @@ export function kurtAhead() {
   const places = []
   for (let k = 0; k < AHEAD_PLACES; k++, at = placeAfter(at, region)) places.push(regionPlaces(region)[at])
   const wants = new Map()
-  for (const place of places) {
+  for (const place of places.filter((one) => !pinkAt(one))) {
     for (const mon of wildOf(place).filter((key) => caughtAnew(key) && !wants.has(key))) {
       wants.set(mon, kurtWild(mon, { fished: Boolean(place.fishing) && MON_TYPES[mon].includes('Water'), foeLevel: metLevel(mon, S.trainerLevel ?? 1, () => 0.5) }))
     }

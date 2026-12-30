@@ -17,7 +17,7 @@ To call a wild mon without waiting, turn on debug mode:
 2. Add `"debug": true` to the top-level object.
 3. Run `/reload-plugins`.
 
-Then `/pokemon wild`, `/pokemon wild <mon>`, or `/pokemon wild <mon> shiny` calls one in
+Then `/pokemon wild`, `/pokemon wild <mon>`, `/pokemon wild <mon> shiny`, or `/pokemon wild <mon> pink`, as on Pinkan Island, calls one in
 without waiting for the shared timer. `/pokemon kill` faints the mon on show, or loses it for good
 with nuzlocke on. `/pokemon fish`, or `/pokemon fish old`, `good`, or `super`, hooks a bite on
 the line now at the place you're at, on the rod in hand or the one named, your trainer coming
@@ -115,6 +115,10 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/sketch.js` | Tracey's sketchbook, from 1.5.3: whether he's at the lab, the sketches as saved, and the kind he sketches next |
 | `hooks/sketch-art.js` | Tracey's pencil sketches of a sprite, each on its card of paper, and the scenes of the trials won |
 | `hooks/play/sketching.js` | Tracey's sketch of the day, at an answered turn's end |
+| `hooks/islandlife.js` | What the islands have besides their trials, from 1.6.3: the grove's Snorlax, the festival, and the shells, as rules over the save |
+| `hooks/play/islandlife.js` | The same in play, a step at an answered turn's end, and the grove's battle ended |
+| `hooks/island-art.js` | The grove, the spheres, the song's shadow, the twelve shells, and the necklace they hang on |
+| `hooks/pink.js` | A sprite's colors turned to Pinkan Island's pinks |
 | `hooks/glass.js` | The Crystal Onix's glass: a sprite's colors turned to pale blues, and its glint |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |

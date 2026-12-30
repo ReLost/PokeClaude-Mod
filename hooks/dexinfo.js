@@ -6,6 +6,7 @@ import { SPECIAL_HOW } from './events.js'
 import { ELM_STARTERS, goldSilver } from './johto.js'
 import { displayName } from './names.js'
 import { evolutionText } from './texts.js'
+import { pinkAt } from './orange.js'
 import { placesOf } from './routes.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
@@ -48,10 +49,12 @@ function babyLine(key) {
 }
 
 // The places of the routes a mon comes at, like "Found at: 🌲 Viridian Forest, 🌿 Route 2",
-// or null for one found at none or in Cozy mode, which sets the routes aside
+// Pinkan Island's said to be protected, or null for one found at none or in Cozy mode, which sets
+// the routes aside
 function foundAtLine(key) {
   const places = S.cozy ? [] : placesOf(key)
-  return places.length > 0 ? t('Found at: {places}', { places: places.map((place) => place.icon + ' ' + place.name).join(', ') }) : null
+  const named = (place) => (pinkAt(place) ? t('{place} (protected)', { place: place.icon + ' ' + place.name }) : place.icon + ' ' + place.name)
+  return places.length > 0 ? t('Found at: {places}', { places: places.map(named).join(', ') }) : null
 }
 
 // Its family from the first form on, like "Squirtle → Wartortle → Blastoise", branching as

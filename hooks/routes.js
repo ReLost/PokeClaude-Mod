@@ -210,6 +210,11 @@ export const tripPlace = () => (tripIndex() === null ? null : (regionPlaces(trip
 export const visitRegion = () => (S.placeTried === null && tripIndex() !== null ? tripRegion() : journeyRegion())
 export const visitIndex = () => (S.cozy ? -1 : (S.placeTried ?? tripIndex() ?? realPlaceIndex()))
 export const visitNow = () => regionPlaces(visitRegion())[visitIndex()] ?? null
+// The same place's key, leaving out one tried, or null
+export function visitKey() {
+  const [region, index] = tripIndex() === null ? [journeyRegion(), realPlaceIndex()] : [tripRegion(), tripIndex()]
+  return index < 0 ? null : placeKey(region, index)
+}
 // The places where the story's people and the errands' are met today: the journey's, and the
 // day's trip's while on one
 export const placesToday = () => [regionPlaces()[realPlaceIndex()], tripPlace()].filter(Boolean)

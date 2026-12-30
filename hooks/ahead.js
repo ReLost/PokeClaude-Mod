@@ -5,7 +5,8 @@
 import { hasKey } from './keyitems.js'
 import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
-import { sailing } from './orange.js'
+import { pinkAt, PROTECTED, sailing } from './orange.js'
+import { festivalOn, groveOn } from './islandlife.js'
 import { daysBetween, daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, tripIndex, visitNow, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
 import { andList, displayName } from './names.js'
@@ -104,9 +105,17 @@ export function placeDetails(i, dex, region = 'kanto') {
     caught: caught.length > 0 ? t('Caught: {mons}', { mons: caught.map(displayName).join(', ') }) : t('Caught: none yet'),
     missing: missing.length > 0 ? t('Missing: {mons}', { mons: missing.join(', ') }) : t('Every mon of it caught ✓'),
     complete: missing.length === 0,
-    notes: [...journeyWhen(i, region), ...(hint ? [t(hint)] : []), ...legendNote(place.legend, dex)],
+    notes: [...journeyWhen(i, region), ...(hint ? [t(hint)] : []), ...islandNote(place), ...legendNote(place.legend, dex)],
   }
 }
+
+// What an island has of its own, while it lasts: Pinkan's pink mons protected, the grove's Snorlax, and
+// the festival
+const islandNote = (place) => [
+  ...(pinkAt(place) ? [t(PROTECTED)] : []),
+  ...(groveOn(place) && S.orange.snorlax.met === null ? [t('A Snorlax is eating the grove bare in its sleep.')] : []),
+  ...(festivalOn(place) ? [t('The festival of the three spheres waits for you.')] : []),
+]
 
 // The Legend Radar's word on a place's card of the legend living there, once its place is known,
 // named once met
@@ -136,5 +145,5 @@ export function placeLine(dex) {
   const trip = tripIndex() !== null && S.placeTried === null
   const met = S.placeTried === null ? hereWords(place.name) : ''
   const here = place.icon + ' ' + place.name + rod
-  return (trip ? t('✈ On a trip to {place}. ', { place: here }) : t('Today: {place}. ', { place: here })) + (left.length > 0 ? t('Not caught here yet: {mons}.', { mons: andList(left.map(displayName)) }) : t('Every mon of it caught ✓')) + shut + met
+  return (trip ? t('✈ On a trip to {place}. ', { place: here }) : t('Today: {place}. ', { place: here })) + (pinkAt(place) ? t(PROTECTED) : left.length > 0 ? t('Not caught here yet: {mons}.', { mons: andList(left.map(displayName)) }) : t('Every mon of it caught ✓')) + shut + met
 }

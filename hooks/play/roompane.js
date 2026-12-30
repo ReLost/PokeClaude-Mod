@@ -38,6 +38,10 @@ import { claimedAsRead } from './saving.js'
 import { oakTells } from './guide.js'
 import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
+import { ORANGE_ISLANDS } from '../routes-orange.js'
+import { shellsFound } from '../islandlife.js'
+import { SHELL_SIZE, shellStamp } from '../island-art.js'
+import { stampsSvg } from '../svg.js'
 import { bookRoom, PORYGON_CARD, roomPicture, roomSpots } from '../room-art.js'
 import { wordsOf } from '../ruins.js'
 import { binderDue, binderOf, binderPage } from '../binder.js'
@@ -281,6 +285,7 @@ const THINGS = {
   window: { title: '🪟 Window: the curtains' },
   bed: { title: '🛏️ Bed' },
   door: { title: '🚪 Door: do not disturb' },
+  necklace: { title: '🐚 The shell necklace' },
   keyitems: { title: '🎒 From your journey' },
   egg: { title: '🥚 Your Egg' },
   guest: { title: '👋 A friend\'s partner' },
@@ -394,7 +399,7 @@ export async function roomData($) {
     quiet: (await $.store.get(ROOM_QUIET_KEY)) === true,
     tapped: (await $.store.get(ROOM_TAPPED_KEY)) === true,
     shows: roomShows(decor, { favorite, setup }),
-    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null, ornaments: Object.keys(ornaments), postcard: !S.cozy && isWhole(S.unownPreview ?? S.unown) },
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), shells: shellsFound(), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null, ornaments: Object.keys(ornaments), postcard: !S.cozy && isWhole(S.unownPreview ?? S.unown) },
     ornaments,
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
@@ -598,6 +603,14 @@ const badgeLines = (gyms, beaten) =>
   })
 // The mailbox's flag up as a courier brought something today
 const deliveredToday = () => S.courierWork?.day?.delivered === true && S.courierWork.day.key === dayKey(S.nowMs)
+// The necklace's section: how many of the islands' shells it has, over their pictures, and where each
+// is from, an island not reached unnamed
+const shellLines = (found) =>
+  found.length === 0 ? [] : [t('{n} of {total} shells, one from each of the Orange Islands.', { n: found.length, total: ORANGE_ISLANDS.length }), ...ORANGE_ISLANDS.map(({ name }) => (found.includes(name) ? '🐚 ' + name : '· ???'))]
+// The shells in a row, those not found in grey, as the badges are
+const SHELL_PX = 24
+const shellRow = ({ Box, Svg }, found) =>
+  Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: ORANGE_ISLANDS.map(({ name }) => Svg({ source: stampsSvg([shellStamp(name, found.includes(name), 0, 0)], SHELL_SIZE, SHELL_SIZE), alt: found.includes(name) ? name : '???', width: SHELL_PX, height: SHELL_PX })) })
 // The perch's section: who flies from it, what the couriers do, and the mailbox's flag
 function perchLines(data) {
   if (!data.couriers?.some((view) => view.register.length > 0)) return []
@@ -619,6 +632,7 @@ export function detailLines(data, thing) {
   if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
   if (thing === 'carving') return [t('From the wall of the Ho-Oh chamber at the Ruins of Alph, read on {date}.', { date: fullDate(new Date(data.trophies.carving)) })]
   if (thing === 'ornaments') return [...ORNAMENTS.filter((key) => data.ornaments[key]).map((key) => t('{ornament}: dug up on {date}', { ornament: t(ORNAMENT_NAMES[key]), date: fullDate(new Date(data.ornaments[key])) })), t('Found at the dig of the Ruins of Alph: {n} of {all}.', { n: Object.keys(data.ornaments).length, all: ORNAMENTS.length })]
+  if (thing === 'necklace') return shellLines(data.trophies.shells)
   if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) }), ...(isWhole(S.unownPreview ?? S.unown) ? [t('! and ? too: all 28 in it.')] : [])]
   if (thing === 'postcard') return [t('From Professor Birch of Hoenn, far to the south: the sea, the sun, and an island.'), t('He sent it as the relief in the inner chamber of the Ruins of Alph came to light.')]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
@@ -673,14 +687,14 @@ function detailSection(elements, data) {
   const thing = S.roomDetail
   if (!THINGS[thing]) return []
   const title = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [thingTitle(thing)] }), buttonsClient(elements, 'room-thing-close', [{ key: 'room-thing-close', label: '✕', plain: true }])] })
-  const badges = thing === 'badges' ? [badgeRow(elements, S.gyms), ...(departed() ? [badgeRow(elements, S.johtoGyms, JOHTO_GYMS)] : [])] : []
+  const pictures = thing === 'necklace' ? [shellRow(elements, data.trophies.shells)] : thing === 'badges' ? [badgeRow(elements, S.gyms), ...(departed() ? [badgeRow(elements, S.johtoGyms, JOHTO_GYMS)] : [])] : []
   // A thing gone meanwhile, as the Egg hatched or a guest left, has its section closed with it
   const lines = detailLines(data, thing)
   if (lines.length === 0) {
     S.roomDetail = null
     return []
   }
-  return [Box({ flexDirection: 'column', children: [title, ...badges, ...lines.map((line) => Text({ children: [line] }))] })]
+  return [Box({ flexDirection: 'column', children: [title, ...pictures, ...lines.map((line) => Text({ children: [line] }))] })]
 }
 
 // The tab in a terminal: the decorations earned and nearest, the boxes Mom keeps, the TV, and your week
@@ -695,6 +709,7 @@ export function roomText(data) {
     '📺 ' + tvLine(data),
     ...(Number.isFinite(data.binder?.sent) ? ['📒 ' + t("Mom's card binder") + ': ' + binderPage(data.binder, data.dex).join(' ')] : []),
     ...(herbariumDone(data) ? herbariumLines(data.herbarium) : []),
+    ...(data.trophies.shells?.length > 0 ? ['🐚 ' + t('Your shell necklace: {places}.', { places: data.trophies.shells.join(', ') })] : []),
     ...(data.sandwich && onDesk(data.sandwich) ? ['🥪 ' + t("On your desk, Mom's sandwich and her note:") + ' ' + t(MOM_NOTE)] : []),
     ...data.couriers.flatMap((view) => ['', ...roleWords(COURIER_BOARD, view)]),
     ...(data.scout && scoutLine(data.scout) ? [scoutLine(data.scout)] : []),

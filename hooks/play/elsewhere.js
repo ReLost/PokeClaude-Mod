@@ -37,7 +37,7 @@ async function notableNow($) {
   const wild = S.wild
   if (!wild || wild.phase === 'fleeing') return null
   if (wild.trainer) return { kind: 'trainer', name: titled(trainerOf(wild)) }
-  if (wild.phase !== 'battle' || wild.bug || wild.fished || (wild.ghost && !wild.spirit)) return null
+  if (wild.phase !== 'battle' || wild.bug || wild.fished || wild.pink || (wild.ghost && !wild.spirit)) return null
   if (!(await notableWild($))) return null
   return { kind: 'wild', name: (wild.variant === 'shiny' ? '✨ ' : '') + displayName(wild.mon), level: wild.level }
 }

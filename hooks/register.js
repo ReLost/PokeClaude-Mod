@@ -25,6 +25,7 @@ import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
 import { trialTurn } from './play/orange.js'
+import { islandTurn } from './play/islandlife.js'
 import { sketchTurn } from './play/sketching.js'
 import { ringIn } from './play/calling.js'
 import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
@@ -86,7 +87,7 @@ import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
 import { apricornTurn, kurtForged, readApricorns } from './play/apricorns.js'
 import { forgeTurn, forgeUndone } from './play/forgework.js'
-import { journeyRegion, placeKey, realPlaceIndex } from './routes.js'
+import { journeyRegion, placeKey, realPlaceIndex, visitKey } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
@@ -289,14 +290,18 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, workMs])
   const place = realPlaceIndex() >= 0 ? [['places', placeKey(journeyRegion(), realPlaceIndex()), 1]] : []
+  // Where the day is spent, on a trip its place, as the mon's diary tells it
+  const at = visitKey() === null ? [] : [['moments', 'at:' + visitKey(), 1]]
   // The hour it was answered in, two digits so the hours sort as they come, and the day of the
   // week, by its number from Sunday, as the Date has it
   const answeredAt = new Date(await $.clock.now())
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
-  await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ['moments', 'lead:' + S.mon, 1], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
+  await tallyAll($, [['turns', null, 1], ['workMs', null, workMs], ['moments', 'lead:' + S.mon, 1], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...at, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
   // The day's island known, a step of its trial's first part, Cissy's targets or Danny's climb
   await trialTurn($).catch((err) => logOnce($, err))
+  // What else the island has: the grove's Snorlax, the festival, a shell
+  await islandTurn($).catch((err) => logOnce($, err))
   // Tracey's sketch of the day, once he's at Oak's lab
   await sketchTurn($).catch((err) => logOnce($, err))
   // The day's place known, its Apricorn tree picked, and Kurt's ball of the day before given

@@ -16,6 +16,7 @@ import { t } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { ORANGE_TOLD_KEY } from '../storekeys.js'
 import { oakTells } from './guide.js'
+import { tellIsland } from './islandlife.js'
 import { changeOrange, islandToday, takeOnWhen, trialFoe, trialHow } from './islands.js'
 import { orangeLeader } from '../gyms-orange.js'
 import { note } from './journaling.js'
@@ -73,7 +74,7 @@ async function setSail($) {
   $.ui.invalidate('ui.render')
 }
 
-// An island's word, once, Valencia's with the GS Ball
+// An island's word, once, Valencia's with the GS Ball, and Oak's of what is particular to it
 async function arrive($, island) {
   let first = false
   await changeOrange($, (orange) => {
@@ -85,6 +86,7 @@ async function arrive($, island) {
   const words = island.name === 'Valencia Island' ? t(VALENCIA) : t(ARRIVALS[island.name]) + (island.trial ? nextWords(island.trial) : '')
   toast($, island.icon + ' ' + words)
   note($, 'event', island.icon + ' ' + t('Reached {place}', { place: island.name }))
+  await tellIsland($, island.name)
   panesChanged()
   $.ui.invalidate('ui.render')
 }

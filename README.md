@@ -198,6 +198,11 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎯 Each trial is more than a battle: your best Water mon shoots Cissy's five targets as you work, each hit wearing her team; Danny's waits atop Navel's peak, a step up with each answer, then your best Ice mon freezes the geyser there and your mon races him down on a sled, the happier the faster, each stretch won wearing his team; Rudy's is fought on Lapras's back out at sea, where Electric and Grass mons do better and Fire ones worse; Luana's is a double battle, your buddy joining every move, their bond wearing her team sooner; and against Drake your Party fights by turns, six at most and buddies aside, the next stepping in when one can't go on.
 - 🌊 Each island has its beach, its word the first day there, and gen 1 mons, some of the sea; Team Rocket turns up twice.
 - 💎 Something glitters among Sunburst Island's rocks.
+- 🌸 Everyone on Pinkan Island turns pink for the day, your mon too. Officer Jenny protects its pink mons: battle them all you like, but a ball only flies back.
+- 🍊 A Snorlax sleeps in the Grapefruit Islands' grove, eating a fruit with each answer; once they're gone it gets up for a battle, and one that gets away leaves you the islanders' basket of fruit.
+- 🎐 Shamouti Island hides the three spheres of its festival, and its old song plays after 18:00. Keep an eye on the sea.
+- 🐚 Your mon finds a shell on each island, for the necklace on the door in your room; a click on it tells where each is from.
+- 🧑‍🔬 Professor Oak tells what is particular to an island as you reach it.
 - ✏️ Once you're the Orange League's Champion, Tracey stays on at Oak's Lab and sketches one of your kinds a day of work in pencil, newly caught ones first, his sketchbook in the Lab tab, a scene of each trial you won first.
 - 🐚 A young Lapras carries you island to island, shown only while your mon rides it, and the GS Ball from Ivy goes with you to Kurt in Johto.
 - 🏆 Drake's Winner's Trophy brings the S.S. Aqua Ticket and the journey home; Lapras may stay with you.

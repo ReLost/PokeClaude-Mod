@@ -13,6 +13,7 @@ import { t } from '../i18n.js'
 import { displayName, withArticle } from '../names.js'
 import { nameOf } from '../records.js'
 import { isGhostHere, placeWildAnyTime, visitNow } from '../routes.js'
+import { pinkAt, PROTECTED } from '../orange.js'
 import { S } from '../state.js'
 import { weightedPick } from '../weighted.js'
 import { giveOrOwe } from './bag.js'
@@ -67,11 +68,11 @@ const monWords = (key) => ({ an: withArticle(displayName(key)), mon: displayName
 // The errands' people you met, as a postcard comes from one of them
 const metPeople = () => Object.keys(S.errands ?? {}).filter((key) => ERRANDS[key])
 // Today's place's mons a courier may scout, at any time of day as it leads the one it found your
-// way, as wild keys for this Pokédex, none a ghost the Silph Scope would have to tell; none while
-// debug's /pokemon place tries another place, which saves nothing
+// way, as wild keys for this Pokédex, none a ghost the Silph Scope would have to tell; none of
+// Pinkan Island's, protected there, nor while debug's /pokemon place tries another place, which saves nothing
 const scoutableHere = (dex) => {
   const place = S.placeTried === null ? visitNow() : null
-  return place ? scoutable(placeWildAnyTime(place, dex)).filter((key) => !isGhostHere(key)) : []
+  return place && !pinkAt(place) ? scoutable(placeWildAnyTime(place, dex)).filter((key) => !isGhostHere(key)) : []
 }
 
 // The day flown on, the courier and its work given: the day's first turn scouting today's place,
@@ -304,6 +305,7 @@ async function scoutCommand($, typed) {
   await readCourierWork($)
   const view = scoutView((await $.store.get(DEX_KEY)) ?? {})
   if (view.sent) return scoutLine(view)
+  if (pinkAt(visitNow())) return t(PROTECTED)
   if (view.by.length === 0) return t('A courier of the top rank, a Sky courier, can find a mon for you once a day.')
   const choices = t('Today: {mons}.', { mons: view.mons.map(displayName).join(', ') })
   if (!typed) return [scoutLine(view), choices].join('\n')

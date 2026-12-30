@@ -2,6 +2,7 @@ import { stamp } from './art.js'
 import { dexKey } from './dex.js'
 import { lightOf } from './festive.js'
 import { SPRITES } from './frames.js'
+import { pinkColors } from './pink.js'
 import { COLORS } from './sprites.js'
 import { stampsSvg } from './svg.js'
 import { MON_TYPES } from './types.js'
@@ -140,9 +141,11 @@ const flowersOf = (from, to, floor, green) =>
     .map((x, i) => (i === 1 ? stamp(x, floor - TUFT.length, TUFT, { f: green }) : stamp(x, floor - FLOWER.length, FLOWER, { p: i === 0 ? 0xe06a7a : 0x7a8ae0, y: 0xf0c040, f: green })))
 
 // A page's drawing by its writer's hand: the mons side by side, those whose picture is held, as
-// { svg, size } in pixels, the paper wider where the desk wouldn't fit beside them
-export function drawingOf(mons, { night, kind, hand = HAND_FIRST }) {
-  const parts = mons.map(dexKey).filter((name) => Object.hasOwn(SPRITES, name)).map((name) => crayon(name, hand))
+// { svg, size } in pixels, the paper wider where the desk wouldn't fit beside them; the mons pink on a
+// page of Pinkan Island's
+export function drawingOf(mons, { night, kind, pink = false, hand = HAND_FIRST }) {
+  const drawnIn = (part) => (pink ? { ...part, inks: pinkColors(part.inks) } : part)
+  const parts = mons.map(dexKey).filter((name) => Object.hasOwn(SPRITES, name)).map((name) => drawnIn(crayon(name, hand)))
   const best = hand === HAND_BEST
   const spots = parts.map((_, i) => LEFT + parts.slice(0, i).reduce((sum, part) => sum + part.width + BETWEEN, 0))
   const end = parts.length > 0 ? spots.at(-1) + parts.at(-1).width : LEFT

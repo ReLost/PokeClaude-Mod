@@ -34,8 +34,11 @@ const FOE_MOST_PX = 32
 function foeAs(name) {
   const own = SPRITES[name].height
   const shown = SIZES[S.size] >= 1 ? own : Math.max(1, Math.round((own * bandScale(rowsOf(name))) / bandScale()))
-  const height = Math.max(1, Math.min(shown, 2 * (foeRoom() - HEAD_ROWS), S.sceneFills ? Infinity : FOE_MOST_PX))
-  if (height === own) return name
+  return sizedAs(name, Math.max(1, Math.min(shown, 2 * (foeRoom() - HEAD_ROWS), S.sceneFills ? Infinity : FOE_MOST_PX)))
+}
+// A mon's sprite as tall as height, by the name it's kept under
+export function sizedAs(name, height) {
+  if (height === SPRITES[name].height) return name
   const sized = name + '@' + height
   if (!SPRITES[sized]) addSprite(sized, resizedSprite(name, height), false)
   return sized

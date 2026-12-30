@@ -11,7 +11,7 @@ import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
 import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, KANTO_COUNT, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
 import { departed, johtoOf } from '../johto.js'
-import { orangeOf, placeKnown, sailing } from '../orange.js'
+import { orangeOf, pinkAt, placeKnown, PROTECTED, sailing } from '../orange.js'
 import { placeLine, sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
@@ -278,7 +278,7 @@ export async function travelCommand($, typed) {
   await $.store.set(TRIP_KEY, S.trip)
   tripMoved($)
   callTrainerScene('trip')
-  return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) }
+  return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) + (pinkAt(place) ? ' ' + t(PROTECTED) : '') }
 }
 
 // /pokemon travel stay <place>: the journey taken back to the other region for good, from a place

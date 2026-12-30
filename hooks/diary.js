@@ -167,11 +167,13 @@ function darkDay(tally) {
   return turnsIn(hours.filter(([hour]) => Number(hour) >= 20 || Number(hour) < 6)) * 2 > turnsIn(hours)
 }
 
-// The key of the place a day was worked at the most, or null
-const placeKeyOf = (tally) =>
-  Object.entries(tally.places ?? {})
-    .filter(([key]) => placeOfKey(key))
-    .toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null
+// The key of the place a day was spent at the most, on a trip its place, or null; a day from before
+// 1.6.3 has the journey's alone
+function placeKeyOf(tally) {
+  const spent = namesOf(tally, 'at')
+  const places = spent.length > 0 ? spent : Object.entries(tally.places ?? {}).toSorted((a, b) => b[1] - a[1]).map(([key]) => key)
+  return places.find(placeOfKey) ?? null
+}
 
 // What a day leaves for later pages to remember: who won and who was beaten, and the first of what WHAT
 // tells of
@@ -278,12 +280,13 @@ export function pageOf(tally, written, pages = []) {
 
 // The diary with a finished day's page added, or null when that day has none, is written already, or
 // comes before the newest page, as a day of a backup put back does. Pages of days after today, as a clock
-// set wrong once leaves, are passed over; with no today given, none are.
+// set wrong once leaves, are passed over, and one gives way once its day truly comes; with no today
+// given, none are.
 export function withPage(diary, tally, today) {
   const before = diary.pages.filter((page) => !(page.day > today))
   const page = before.at(-1)?.day >= tally.day ? null : pageOf(tally, diary.written, before)
   if (!page) return null
-  const pages = [...diary.pages, page]
+  const pages = [...diary.pages.filter((one) => one.day !== tally.day), page]
   const last = pages.filter((one) => !one.star).slice(-DIARY_MAX)
   return { written: diary.written + 1, pages: pages.filter((one) => one.star || last.includes(one)) }
 }

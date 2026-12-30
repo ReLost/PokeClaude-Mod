@@ -125,6 +125,10 @@ export const PL_NEWS = {
   // 1.3.1
   'One section at a time': 'Jedna sekcja naraz',
   '📂 Each tab opens one folded section at a time: opening one folds the others, so tabs stay light.': '📂 Każda zakładka rozwija jedną sekcję naraz: rozwinięcie jednej zwija pozostałe, więc zakładki są lżejsze.',
+  // 1.6.3
+  'Island life': 'Życie na wyspach',
+  '🏝️ Some places at sea have a life of their own now, and Professor Oak tells what to look for as you get there.': '🏝️ Niektóre miejsca na morzu żyją teraz własnym życiem, a Profesor Oak mówi Ci na miejscu, na co zwrócić uwagę.',
+  '🐚 Something new hangs in your room, and grows along the way.': '🐚 W Twoim pokoju wisi coś nowego i rośnie po drodze.',
   // 1.6.2
   'Once more at sea': 'Jeszcze raz na morze',
   "🛷 What waits at sea has more to it now, and once it's behind you, it takes you on again, once a day.": '🛷 To, co czeka na morzu, ma teraz więcej do zaoferowania, a gdy będzie już za Tobą, można do tego wracać raz dziennie.',

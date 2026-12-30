@@ -53,6 +53,8 @@ export async function reloadSave($, change = null) {
     result = change ? await change() : true
     if (!result) return result
     if (S.wild) fleeWild($)
+    // The grove's battle was the old save's, never ending the one in the save loaded now
+    S.groveOver = null
     S.attack = null
     // One begun meanwhile ends with the save it began on, its items spent in that one
     S.evolving = null

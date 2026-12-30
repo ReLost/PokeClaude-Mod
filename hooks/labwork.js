@@ -17,6 +17,7 @@ import { hashBy, merged } from './periods.js'
 import { levelOf, ownsKind } from './records.js'
 import { entryOf, researchOf, taskParts } from './research.js'
 import { placeWild } from './routes.js'
+import { pinkAt, PROTECTED } from './orange.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
 import { hours } from './texts.js'
@@ -60,16 +61,18 @@ export function assignmentLine(assignment, now) {
   return now.left > 0 ? t('{name}: {task}, {left} to go', { name, task, left: now.left }) : name + ': ' + task
 }
 
-// What to catch next, a short line each: the kinds at today's place still to catch, the Box's mons
-// a few levels short of evolving, as "Charmander +2 → Charmeleon", and the stones a mon of the Box
-// waits for, ✓ for one the Bag holds. Each evolution only into a kind not owned yet.
+// What to catch next, a short line each: the kinds at today's place still to catch, or Pinkan
+// Island's told as protected, the Box's mons a few levels short of evolving, as
+// "Charmander +2 → Charmeleon", and the stones a mon of the Box waits for, ✓ for one the Bag holds.
+// Each evolution only into a kind not owned yet.
 const LEVELS_NEAR = 3
 const NAMED_MOST = 6
 const MONS_MOST = 3
 const JOINED = ' · '
 export function catchAdvice({ dex, place, names, bag, now }) {
   const lines = []
-  if (place) {
+  if (pinkAt(place)) lines.push(t(PROTECTED))
+  else if (place) {
     const here = placeWild(place, dex).filter((key) => !isCaught(dex[key]))
     lines.push('🗺️ ' + (here.length > 0 ? place.name + ': ' + here.slice(0, NAMED_MOST).map(displayName).join(', ') : t('{place}: every kind caught', { place: place.name })))
   }

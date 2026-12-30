@@ -18,6 +18,7 @@ import { stepAnniversaries } from './anniversary.js'
 import { stepElm } from './elm.js'
 import { stepJohto } from './departing.js'
 import { orangeDue, stepOrange } from './orange.js'
+import { stepGrove } from './islandlife.js'
 import { stepJohtoIntro } from './johtointro.js'
 import { stepAwayCatches } from './awaycatch.js'
 import { stepHabitats } from './habitats.js'
@@ -192,6 +193,7 @@ export function tick($) {
     guarded($, () => stepElm($))
     guarded($, () => stepJohto($))
     if (orangeDue() && !reloadingNow()) single($, 'orange', () => stepOrange($))
+    if (S.groveOver) single($, 'grove', () => stepGrove($))
     if (S.tick % MINUTE_TICKS === 0) single($, 'johtoIntro', () => stepJohtoIntro($))
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))

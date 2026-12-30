@@ -1,4 +1,4 @@
-import { lightOf, recolored } from './festive.js'
+import { ramped } from './festive.js'
 
 // The Crystal Onix's glass, from 1.5.2: each of a sprite's colors turned to a pale blue as light
 // as it was, the darkest the glass's edge, and a glint sweeping across it now and then
@@ -8,7 +8,7 @@ const GLASS = [0x2c5c7c, 0x3a7ea4, 0x5a9cbc, 0x7cc0dc, 0x94d4ec, 0xa8e4f4, 0xd8f
 const EDGE = GLASS.slice(0, 2)
 const GLINT = 0xffffff
 const glassed = new WeakMap()
-export const glassColors = (colors) => recolored(colors, (c) => GLASS[Math.min(GLASS.length - 1, Math.floor(lightOf(c) * GLASS.length))], glassed)
+export const glassColors = (colors) => ramped(colors, GLASS, glassed)
 
 // A glass pixel as drawn at x, y of its sprite on a tick: lit as the glint's two-pixel diagonal
 // sweeps over it, a step a tick, once every SWEEP_EVERY ticks, its edge never

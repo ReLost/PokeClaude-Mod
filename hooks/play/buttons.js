@@ -215,11 +215,12 @@ export function battleButtons(elements) {
   const dimColor = battleWait() !== null
   // A foe asleep across the way wakes to the Poké Flute, one in the bag as the panes last read it
   const flute = S.wild.asleep && !S.cozy && isOpen('bag') && S.bagRead?.bag?.['Poké Flute'] > 0
-  // A leader's mon can't be caught, so a gym battle has no Catch
+  // A leader's mon can't be caught, so a gym battle has no Catch; Pinkan Island's protected ones have
+  // it dim, a press saying why
   return [
     buttonsClient(elements, 'battle', [
       ...(flute ? [{ key: 'play-flute', label: '🎶 ' + itemName('Poké Flute'), variant: 'primary', dimColor }] : []),
-      ...(S.wild.trainer ? [] : [{ key: 'catch', label: t('Catch'), ...(flute ? {} : { variant: 'primary' }), dimColor }]),
+      ...(S.wild.trainer ? [] : [{ key: 'catch', label: t('Catch'), ...(flute || S.wild.pink ? {} : { variant: 'primary' }), dimColor: dimColor || Boolean(S.wild.pink) }]),
       { key: 'attack', label: t('Attack'), dimColor },
     ]),
   ]

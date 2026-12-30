@@ -8,6 +8,7 @@ import { dexKey, encounterOf, isCaught, wildForm, wildWith } from '../dex.js'
 import { hasKey } from '../keyitems.js'
 import { anyWild, placeWild, visitNow } from '../routes.js'
 import { errandWantsCatch } from '../errands.js'
+import { pinkAt } from '../orange.js'
 import { ownsKind } from '../records.js'
 import { MON_TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
@@ -68,9 +69,9 @@ export async function chainCaught($, caught, plain = plainWild(caught)) {
 }
 
 // A wild mon of the chain's species getting away ends the chain; a Ditto in its shape, a ghost,
-// or your own come back isn't one
+// your own come back, or a protected pink one isn't one
 export async function chainFled($, wild) {
-  if (wild.ditto || wild.ghost || wild.spirit || wild.runaway) return
+  if (wild.ditto || wild.ghost || wild.spirit || wild.runaway || wild.pink) return
   const before = chainOf(await $.store.get(CATCH_CHAIN_KEY))
   if (!before || before.key !== keyOf(wild)) return
   await $.store.delete(CATCH_CHAIN_KEY)
@@ -94,6 +95,8 @@ export function chainPick(dex, random) {
   const chain = S.catchChain
   if (!chain || random() >= chainShare(chain)) return null
   const place = visitNow()
+  // Pinkan Island's can't be caught, so the chain waits there
+  if (pinkAt(place)) return null
   const pool = place ? placeWild(place, dex) : wildWith(anyWild(), dex)
   if (!SPRITES[chain.key] || !pool.includes(chain.key)) return null
   if (hasKey('repel') && random() < 1 / 2) return null

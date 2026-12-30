@@ -19,11 +19,27 @@ export async function loadOrange($) {
   S.orange = orangeOf(await $.store.get(ORANGE_KEY))
   return S.orange
 }
-// The chapter changed as change has it, saved, from the store's
-export async function changeOrange($, change) {
-  const next = change(await loadOrange($))
-  await $.store.set(ORANGE_KEY, next)
-  S.orange = orangeOf(next)
+// The chapter changed as change has it, saved, from the store's; one change at a time, as a new
+// island's word and a turn's own steps come together, and neither may write over the other
+let orangeWrites = Promise.resolve()
+export function changeOrange($, change) {
+  const run = orangeWrites.then(async () => {
+    const next = change(await loadOrange($))
+    await $.store.set(ORANGE_KEY, next)
+    S.orange = orangeOf(next)
+  })
+  orangeWrites = run.catch(() => {})
+  return run
+}
+
+// The grove's Snorlax brought to battle by this session, which no other then does; answers whether it was
+export async function claimGrove($) {
+  let mine = false
+  await changeOrange($, (orange) => {
+    mine = orange.snorlax.end === null && orange.snorlax.met === null
+    return mine ? { ...orange, snorlax: { ...orange.snorlax, met: S.nowMs } } : orange
+  })
+  return mine
 }
 
 // The island the journey is at today, while sailing, or null

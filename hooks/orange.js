@@ -7,9 +7,14 @@
 // and, from 1.5.1, the first part of a trial done as you work: Cissy's target practice as
 // { shots, hits } and Danny's climb as { steps }, with from 1.6.2 his geyser frozen and the sled race
 // down, as { ice, runs, wins }. From 1.6.2 also bests, the most targets hit and stretches won in a
-// rematch, by leader.
+// rematch, by leader. From 1.6.3 also snorlax, the one in Grapefruit's grove, as { eaten, met, end }:
+// its fruit eaten, when it came to battle, and how that ended, 'caught' or 'basket'; festival,
+// Shamouti's, as { spheres, day, seen }: the spheres found, the day the last one was, and whether
+// its song was heard; shells, how many of the islands reached gave theirs; and told, the islands
+// Professor Oak told what is particular to.
 
 import { TICK_MS } from './constants.js'
+import { ORANGE_ISLANDS } from './routes-orange.js'
 import { S } from './state.js'
 
 // The chapter as saved, made sound
@@ -17,8 +22,8 @@ export function orangeOf(saved) {
   const s = saved && typeof saved === 'object' ? saved : {}
   const crew = s.crew && typeof s.crew === 'object' && !Array.isArray(s.crew) ? s.crew : {}
   const kept = Object.fromEntries(Object.entries(crew).filter(([, won]) => Number.isFinite(won?.at) && typeof won.mon === 'string'))
-  const arrived = Array.isArray(s.arrived) ? s.arrived.filter((name) => typeof name === 'string') : []
-  return { set: typeof s.set === 'string' ? s.set : null, ivy: Number.isFinite(s.ivy) ? s.ivy : null, arrived, crew: kept, stages: stagesOf(s.stages), bests: { cissy: countIn(s.bests?.cissy, FIRST_TRIES), danny: countIn(s.bests?.danny, FIRST_TRIES) } }
+  const names = (list) => (Array.isArray(list) ? list.filter((name) => typeof name === 'string') : [])
+  return { set: typeof s.set === 'string' ? s.set : null, ivy: Number.isFinite(s.ivy) ? s.ivy : null, arrived: names(s.arrived), told: names(s.told), crew: kept, stages: stagesOf(s.stages), snorlax: snorlaxOf(s.snorlax), festival: festivalOf(s.festival), shells: countIn(s.shells, ORANGE_ISLANDS.length), bests: { cissy: countIn(s.bests?.cissy, FIRST_TRIES), danny: countIn(s.bests?.danny, FIRST_TRIES) } }
 }
 // The trials' first parts as saved, made sound: counts from 0 to their most, none for a save from
 // before 1.5.1, and for the race before 1.6.2. FIRST_TRIES is the shots at Cissy's targets, and the
@@ -35,6 +40,13 @@ function stagesOf(saved) {
   const runs = ice ? countIn(s.danny?.runs, FIRST_TRIES) : 0
   return { cissy: { shots, hits: Math.min(shots, countIn(s.cissy?.hits, FIRST_TRIES)) }, danny: { steps, ice, runs, wins: Math.min(runs, countIn(s.danny?.wins, FIRST_TRIES)) } }
 }
+// The grove's Snorlax and the festival as saved, made sound, not begun for a save from before 1.6.3.
+// FRUITS is how many it eats before it gets up, and SPHERES how many the festival asks for.
+export const FRUITS = 6
+export const SPHERES = 3
+const ENDS = ['caught', 'basket']
+const snorlaxOf = (saved) => ({ eaten: countIn(saved?.eaten, FRUITS), met: Number.isFinite(saved?.met) ? saved.met : null, end: ENDS.includes(saved?.end) ? saved.end : null })
+const festivalOf = (saved) => ({ spheres: countIn(saved?.spheres, SPHERES), day: typeof saved?.day === 'string' ? saved.day : null, seen: saved?.seen === true })
 // The tries of a trial's first part made so far and how many succeeded, or none for a trial without one
 export function orangeFirst(key) {
   const { cissy, danny } = S.orange.stages
@@ -51,6 +63,10 @@ export const stageDone = (key) => !['cissy', 'danny'].includes(key) || orangeFir
 export const islandsKnown = () => !S.cozy && S.orange.set !== null
 // Whether a place may be named or shown: an island only once you set sail, and any other
 export const placeKnown = (place) => !place.orange || islandsKnown()
+// Whether all are pink at a place, from Pinkan Island's berries, its wild mons protected, as
+// PROTECTED tells
+export const pinkAt = (place) => !S.cozy && Boolean(place?.pink)
+export const PROTECTED = '🌸 The pink Pokémon here are protected: battle them, but a ball only comes flying back.'
 // One of the Orange Crew beaten, by key
 export const crewWon = (key) => Boolean(S.orange.crew[key])
 // The S.S. Aqua Ticket held from before the islands: a Champion told of Johto before setting sail,
@@ -83,7 +99,7 @@ export const onLapras = (place) => (islandRide() && Boolean(place?.orange)) || s
 // down, till SLED_ENDS ticks after its last stretch
 const GEYSER_TICKS = 8000 / TICK_MS
 const SLED_ENDS = 12000 / TICK_MS
-const lately = (at, ticks) => Number.isFinite(at) && S.tick - at < ticks
+export const lately = (at, ticks) => Number.isFinite(at) && S.tick - at < ticks
 const onSlope = (place) => place?.trial === 'danny' && !crewWon('danny') && !S.wild && S.orange.stages.danny.ice
 export const geyserShows = (place) => onSlope(place) && lately(S.geyser?.at, GEYSER_TICKS)
 export const onSled = (place) => onSlope(place) && !geyserShows(place) && (!stageDone('danny') || lately(S.sled?.at, SLED_ENDS))

@@ -297,3 +297,5 @@ export function recolored(colors, turn, cache) {
   }
   return cache.get(colors)
 }
+// The same onto a ramp of colors, darkest first, each color as light as it was
+export const ramped = (colors, ramp, cache) => recolored(colors, (c) => ramp[Math.min(ramp.length - 1, Math.floor(lightOf(c) * ramp.length))], cache)

@@ -150,17 +150,16 @@ export function boxOf(rows, colors) {
 
 // Where a frame's pupils land in strip pixels, as [x, y, color, eye], for a sprite drawn
 // unscaled at left and top, mirrored or not, with eye the box around it as [x, y, width,
-// height, skin color, the box's other colors], or null for a line. Each frame's pupils
-// are cached.
+// height, skin color, the box's other colors], or null for a line, in the mon's colors unless
+// it's drawn in others. Each frame's pupils are cached.
 const framePupils = new WeakMap()
-export function pupilsAt(name, shade, view, rows, { left, top, mirrored }) {
+export function pupilsAt(name, shade, view, rows, { left, top, mirrored, colors = COLORS[name][shade] }) {
   const sheet = SPRITES[name].variants[shade]
   if (!framePupils.has(rows)) {
     const index = Math.max(0, sheet[view].findIndex((f) => f.rows === rows))
     framePupils.set(rows, sheet[view][index].pupils ?? pupilsOf(rows, sheet.palette, keptEyesOf(name, shade, view, index)))
   }
   const { width } = SPRITES[name]
-  const colors = COLORS[name][shade]
   return framePupils.get(rows).map(([px, py, box, skin, inked]) => {
     const eye = box && [left + (mirrored ? width - box[0] - box[2] : box[0]), top + box[1], box[2], box[3], colors[skin], [...inked].map((l) => colors[l])]
     return [left + (mirrored ? width - 1 - px : px), top + py, colors[rows[py][px]], eye]
@@ -218,10 +217,12 @@ export function faintedColors(shown) {
   return FAINTED_COLORS[shown][S.variant]
 }
 
-// The most common color of a frame, leaving out dark outlines and shading, cached per frame
+// The most common color of a frame, leaving out dark outlines and shading, cached per frame and the
+// colors it was last drawn in
 const bodies = new WeakMap()
 export function bodyOf(rows, colors) {
-  if (bodies.has(rows)) return bodies.get(rows)
+  const known = bodies.get(rows)
+  if (known?.colors === colors) return known.body
   const counts = new Map()
   for (const row of rows) {
     for (const ch of row) if (colors[ch] !== undefined) counts.set(ch, (counts.get(ch) ?? 0) + 1)
@@ -233,7 +234,7 @@ export function bodyOf(rows, colors) {
     const luma = 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)
     if (luma >= 72 && n > most) [body, most] = [c, n]
   }
-  bodies.set(rows, body)
+  bodies.set(rows, { colors, body })
   return body
 }
 

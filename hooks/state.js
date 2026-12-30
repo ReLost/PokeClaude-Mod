@@ -144,7 +144,7 @@ export const S = {
   mapRegion: null,
   // The Orange Islands chapter, as orange.js keeps it under orange, and whether Professor Oak told
   // of Johto, as a Champion from before the islands was, the S.S. Aqua Ticket theirs since
-  orange: { set: null, ivy: null, arrived: [], crew: {}, stages: { cissy: { shots: 0, hits: 0 }, danny: { steps: 0, ice: false, runs: 0, wins: 0 } }, bests: { cissy: 0, danny: 0 } },
+  orange: { set: null, ivy: null, arrived: [], told: [], crew: {}, stages: { cissy: { shots: 0, hits: 0 }, danny: { steps: 0, ice: false, runs: 0, wins: 0 } }, snorlax: { eaten: 0, met: null, end: null }, festival: { spheres: 0, day: null, seen: false }, shells: 0, bests: { cissy: 0, danny: 0 } },
   johtoTold: false,
   // Till when your mon rides Lapras to a new island, in this session
   islandRideUntil: 0,
@@ -155,6 +155,11 @@ export const S = {
   // were before it, in this session
   geyser: null,
   sled: null,
+  // The tick Shamouti's song began, in this session (islandlife.js)
+  songAt: null,
+  // How the battle with the grove's Snorlax just ended, 'caught' or 'basket', or 'again' for one that
+  // never got here, till play/islandlife.js keeps it
+  groveOver: null,
   // The day Tracey's sketch was last seen made, in this session, so a turn on a day sketched
   // already reads nothing
   sketchedDay: null,

@@ -24,6 +24,7 @@ import { clockTime, journalOf, tallyFor } from '../journal.js'
 import { levelOf, nameOf } from '../records.js'
 import { nearestTask, nearestToStar, RESEARCHED_AT, researchFacts, researchFrom, researchOn, taskParts } from '../research.js'
 import { placeWild, visitNow } from '../routes.js'
+import { pinkAt } from '../orange.js'
 import { S } from '../state.js'
 import { onDesktop } from '../surface.js'
 import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
@@ -247,7 +248,7 @@ async function oakFacts($) {
   const stored = await $.store.get(DEX_KEY)
   const dex = stored && typeof stored === 'object' ? stored : {}
   const place = visitNow()
-  const mons = place ? placeWild(place, dex).filter((key) => !isCaught(dex[key])) : []
+  const mons = place && !pinkAt(place) ? placeWild(place, dex).filter((key) => !isCaught(dex[key])) : []
   const [type, at] = missingHint(dex)
   return oakTopics({
     here: mons.length > 0 ? { place: place.icon + ' ' + place.name, mons } : null,

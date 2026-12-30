@@ -30,7 +30,7 @@ import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { LORE_QUIZ, loreQuizNewsOf } from './lorequiz.js'
 import { DAWN_NEWS, dawnNewsOf } from '../dawn.js'
 import { elmNewsOf, johtoWaitsNewsOf } from './departing.js'
-import { ORANGE_HOME_NEWS, ORANGE_NEWS, orangeHomeNewsOf, orangeNewsOf } from './orangenews.js'
+import { islandNewsOf, ORANGE_HOME_NEWS, ORANGE_NEWS, orangeHomeNewsOf, orangeNewsOf } from './orangenews.js'
 import { ELM_NEWS, JOHTO_WAITS_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
 import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
@@ -255,6 +255,7 @@ const oakOf = (news) => {
   if (news === JOHTO_WAITS_NEWS) return johtoWaitsNewsOf(news)
   if (news === ORANGE_NEWS) return orangeNewsOf(news)
   if (news.startsWith(ORANGE_HOME_NEWS)) return orangeHomeNewsOf(news)
+  if (news.startsWith('orange:')) return islandNewsOf(news)
   if (news.startsWith(AWAY_CAUGHT_NEWS)) return awayCaughtNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)
@@ -383,23 +384,32 @@ export function oakTells($, news) {
 // the latest of them is told
 export function oakTellsAnew($, news, outdated, noted = news) {
   return oakInTurn(async () => {
-    const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
-    const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !outdated(n))
-    if (kept.length !== waiting.length) {
-      S.oakNews = kept
-      await $.store.set(OAK_NEWS_KEY, kept)
-    }
+    await dropOutdated($, news, outdated)
     await addNews($, news, noted)
   })
 }
+// The same, told before all that waits, as it's of today
+export function oakTellsNow($, news, outdated) {
+  return oakInTurn(async () => {
+    await dropOutdated($, news, outdated)
+    await addNews($, news, news, true)
+  })
+}
+async function dropOutdated($, news, outdated) {
+  const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
+  const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !outdated(n))
+  if (kept.length === waiting.length) return
+  S.oakNews = kept
+  await $.store.set(OAK_NEWS_KEY, kept)
+}
 // The same, as a change already in turn, noted in his notes as noted says, the news itself unless
-// it takes in some told before
-export async function addNews($, news, noted = news) {
+// it takes in some told before, and told first of all that waits if asked
+export async function addNews($, news, noted = news, first = false) {
   const told = oakOf(news)
   if (!told || (S.cozy && !told.cozy)) return
   const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
   const kept = waiting.filter((n) => n !== news)
-  S.oakNews = trimmed([...kept, news], news)
+  S.oakNews = trimmed(first ? [news, ...kept] : [...kept, news], news)
   await $.store.set(OAK_NEWS_KEY, S.oakNews)
   // Told for the first time, it goes in his notes, as the desktop has it and a terminal does; Mom's
   // in the journal, as a terminal has it, naming no button
